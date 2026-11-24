@@ -160,13 +160,16 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 | S2 | như trên | `depth=16` + `potential` 0.75/1.0 | ≈ | ≈ |
 | S2 | như trên | `depth=16,death=4` | 29–45 | 39–22 |
 | S2 | như trên | `depth=18,potential=1.0` | 43–31 | 31–32 |
-| N (40 ván) | `depth=16` | `nearest_only=true`, cùng 6000 lượt lặp | — | 16–20, chết 0.43 so với 0.35/ghế |
-| N | như trên | `nearest_only=true`, 21000 lượt lặp (≈ nhanh hơn 3.5×) | — | 17–18, hạng TB 2.53 so với 2.21, chết 0.59 so với 0.30 |
-| N | như trên | `nearest_only=true`, 10000 lượt lặp, 3 người | — | 17–18 (hạng TB 1.87 so với 1.98) |
+| N (40 ván) | `depth=16` | `nearest=1`, cùng 6000 lượt lặp | — | 16–20, chết 0.43 so với 0.35/ghế |
+| N | như trên | `nearest=1`, 21000 lượt lặp (≈ nhanh hơn 3.5×) | — | 17–18, hạng TB 2.53 so với 2.21, chết 0.59 so với 0.30 |
+| N | như trên | `nearest=1`, 10000 lượt lặp, 3 người | — | 17–18 (hạng TB 1.87 so với 1.98) |
+| N2 (80 ván, 4 người, 6000 lượt lặp) | `depth=16` | `nearest=2` (đối thủ xa đứng yên), seed 17 / 23 | — | 35–21 / 25–36 → gộp 60–57, hoà |
+| N2 | như trên | `nearest=1,far_rollout=true`, seed 23 | — | 26–40, chết 0.51 so với 0.36/ghế |
+| N2 | như trên | `nearest=2,far_rollout=true`, seed 23 / 29 | — | 43–24 (hạng TB 2.20 so với 2.39) / 33–28 (hạng TB 2.34 so với 2.24) |
 
 Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); log `logs/arena-silver-round*.txt`.
 
-`nearest_only` (chỉ mô phỏng mình + đối thủ gần nhất, các đối thủ khác đứng yên): nhanh hơn ~3.5× ở 4 người nhưng không thắng hơn, và chết gần gấp đôi vì không lường trước bom của đối thủ xa → giữ tắt (mặc định `false`). Arena có thêm `--iters-b` để cho biến thể B số lượt lặp riêng khi so sánh công bằng theo thời gian.
+`nearest=k` (chỉ mô phỏng mình + k đối thủ gần nhất theo Manhattan; đối thủ xa không có cây, không tính vào phần thưởng, đứng yên — hoặc chạy rollout với `far_rollout=true`). Chỉ có tác dụng khi còn nhiều đối thủ hơn k. `nearest=1`: nhanh hơn ~3.5× ở 4 người nhưng chết gần gấp đôi, có rollout vẫn thua. `nearest=2` đứng yên: hoà. `nearest=2,far_rollout=true`: 160 ván gộp 76–52 số ván thắng nhưng hạng TB gần bằng (2.27 so với 2.32) → chưa đủ chắc để đổi mặc định (vẫn `nearest=0`). Arena có thêm `--iters-b` để cho biến thể B số lượt lặp riêng khi so sánh công bằng theo thời gian.
 
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
