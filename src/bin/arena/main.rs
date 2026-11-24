@@ -6,6 +6,9 @@
 //! `--iters-b` gives variant B its own iteration budget (default: `--iters`), e.g. to
 //! credit a variant that searches faster with the iterations it would get in 70 ms.
 //!
+//! `--ms N` replaces the iteration budgets with N ms of wall clock per move (use
+//! fewer `--threads` than cores so timing stays fair).
+//!
 //! Each map is played twice with the seats swapped, so neither variant gets the
 //! better corners. With 4 players the seats alternate A, B, A, B.
 
@@ -38,6 +41,7 @@ struct Args {
     players: usize,
     iters: u32,
     iters_b: Option<u32>,
+    ms: u64,
     seed: u64,
     threads: usize,
     a: SearchConfig,
@@ -51,6 +55,7 @@ fn parse_args() -> Result<Args, String> {
         players: 2,
         iters: 6000,
         iters_b: None,
+        ms: 0,
         seed: 1,
         threads,
         a: SearchConfig::default(),
@@ -65,6 +70,7 @@ fn parse_args() -> Result<Args, String> {
             "--players" => args.players = value.parse().map_err(|_| bad())?,
             "--iters" => args.iters = value.parse().map_err(|_| bad())?,
             "--iters-b" => args.iters_b = Some(value.parse().map_err(|_| bad())?),
+            "--ms" => args.ms = value.parse().map_err(|_| bad())?,
             "--seed" => args.seed = value.parse().map_err(|_| bad())?,
             "--threads" => args.threads = value.parse().map_err(|_| bad())?,
             "--a" => args.a = SearchConfig::parse(value)?,
@@ -105,7 +111,7 @@ fn main() {
                 let configs = std::array::from_fn(|p| if is_b(p, swap) { args.b } else { args.a });
                 let map_seed = args.seed.wrapping_mul(1_000_003).wrapping_add((g / 2) as u64);
                 let iters = std::array::from_fn(|p| if is_b(p, swap) { args.iters_b.unwrap_or(args.iters) } else { args.iters });
-                let result = play(map_seed, args.players, &configs, &iters);
+                let result = play(map_seed, args.players, &configs, &iters, args.ms);
                 results.lock().unwrap().push((swap, result));
             });
         }
@@ -130,11 +136,12 @@ fn report(args: &Args, results: &[(usize, GameResult)], secs: f32) {
     }
     let games = results.len().max(1) as f32;
     println!(
-        "{} games, {} players, {}/{} iters/move (A/B), {:.0}s, avg {:.0} turns",
+        "{} games, {} players, {}/{} iters/move (A/B), {} ms/move (0 = iters), {:.0}s, avg {:.0} turns",
         results.len(),
         args.players,
         args.iters,
         args.iters_b.unwrap_or(args.iters),
+        args.ms,
         secs,
         turns as f32 / games
     );

@@ -17,8 +17,17 @@ pub struct GameResult {
     pub turns: usize,
 }
 
-/// `iters[p]`: search iterations per move for seat `p`.
-pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: &[u32; P]) -> GameResult {
+fn budget(iters: u32, ms: u64) -> Budget {
+    if ms > 0 {
+        Budget::Until(std::time::Instant::now() + std::time::Duration::from_millis(ms))
+    } else {
+        Budget::Iterations(iters)
+    }
+}
+
+/// `iters[p]`: search iterations per move for seat `p`; `ms > 0` replaces them with
+/// a wall-clock budget per move (so a variant that searches faster gets more iterations).
+pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: &[u32; P], ms: u64) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
     let mut searches: Vec<Search> =
         (0..players).map(|p| Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p])).collect();
@@ -32,7 +41,7 @@ pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: &[u32
         let mut acts = [0usize; P];
         for (p, search) in searches.iter_mut().enumerate() {
             if s.players[p].alive {
-                acts[p] = search.run(&s, p, Budget::Iterations(iters[p])).actions[p];
+                acts[p] = search.run(&s, p, budget(iters[p], ms)).actions[p];
             }
         }
         let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);

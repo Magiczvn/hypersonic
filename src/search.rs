@@ -78,7 +78,7 @@ impl Search {
     /// `cfg.nearest` nearest living opponents (Manhattan distance, lowest id on ties).
     fn simulated(&self, root: &State, me: usize) -> [bool; P] {
         let alive: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
-        if self.cfg.nearest == 0 {
+        if self.cfg.nearest == 0 && self.cfg.radius <= 0 {
             return alive;
         }
         let (mx, my) = xy(root.players[me].pos);
@@ -90,7 +90,12 @@ impl Search {
         opponents.sort_by_key(|&p| (dist(p), p));
         let mut sim = [false; P];
         sim[me] = true;
-        for &p in opponents.iter().take(self.cfg.nearest) {
+        if self.cfg.radius > 0 {
+            opponents.retain(|&p| dist(p) <= self.cfg.radius);
+        } else {
+            opponents.truncate(self.cfg.nearest);
+        }
+        for &p in &opponents {
             sim[p] = true;
         }
         sim

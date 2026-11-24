@@ -168,6 +168,8 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 | N2 (80 ván, 4 người, 6000 lượt lặp) | `depth=16` | `nearest=2` (đối thủ xa đứng yên), seed 17 / 23 | — | 35–21 / 25–36 → gộp 60–57, hoà |
 | N2 | như trên | `nearest=1,far_rollout=true`, seed 23 | — | 26–40, chết 0.51 so với 0.36/ghế |
 | N2 | như trên | `nearest=2,far_rollout=true`, seed 23 / 29 | — | 43–24 (hạng TB 2.20 so với 2.39) / 33–28 (hạng TB 2.34 so với 2.24) |
+| R (120 ván, 4 người, **20 ms/nước**) | mặc định | `radius=r,far_rollout=true`, seed 7: r=3/4/5/6/8/10 | — | 44–56 / 45–53 / 38–59 / 54–39 / 51–49 / 48–46 (B–A) |
+| R | như trên | `radius=6` seed 11 / 13; `radius=7` seed 11 / 13 | — | 49–46 (hạng TB 2.42 so với 2.28) / 43–57; 47–52 / 41–59 → thua
 | W (2p 80 ván, 4p 40 ván) | `depth=16` | `win=10` / `20` / `30` (thưởng người sống cuối cùng) | 20–59 / 14–66 / 12–68 | 7–23 / 14–18 / 8–20 |
 | PO | như trên | `play_on=true`, seed 37 / 41 | **42–29 / 43–30**, chết 0.28 so với 0.50/ghế | 13–18 / 32–26 (hạng TB kém hơn 0.04 / 0.16) |
 | PO | như trên | `play_on=true,death=10` | 24–53 | 5–31 |
@@ -175,7 +177,7 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); log `logs/arena-silver-round*.txt`.
 
 `nearest=k` (chỉ mô phỏng mình + k đối thủ gần nhất theo Manhattan; đối thủ xa không có cây, không tính vào phần thưởng, đứng yên — hoặc chạy rollout với `far_rollout=true`). Chỉ có tác dụng khi còn nhiều đối thủ hơn k. `nearest=1`: nhanh hơn ~3.5× ở 4 người nhưng chết gần gấp đôi, có rollout vẫn thua. `nearest=2` đứng yên: hoà. `nearest=2,far_rollout=true`: 160 ván gộp 76–52 số ván thắng nhưng hạng TB gần bằng (2.27 so với 2.32) → chưa đủ chắc để đổi mặc định (vẫn `nearest=0`). Arena có thêm `--iters-b` để cho biến thể B số lượt lặp riêng khi so sánh công bằng theo thời gian.
-
+ `radius=r` (chỉ mô phỏng đối thủ trong khoảng cách Manhattan ≤ r, đối thủ xa chạy rollout): so theo thời gian thật (`--ms 20`) — r ≤ 5 thua rõ (không kịp tránh bom của đối thủ ở 4–6 ô), r ≥ 8 hoà (gần như ai cũng trong tầm), r = 6 thắng ở seed 7 nhưng thua khi chạy lại ở seed 11/13 → nhiễu; giữ `radius=0`. Arena có thêm `--ms N` (ngân sách thời gian mỗi nước thay cho số lượt lặp).
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
 ## 7b. Replay một trận thật

@@ -39,7 +39,10 @@ pub struct SearchConfig {
     /// opponents stand still (their bombs already on the map still go off) and are
     /// left out of the reward. 0 = simulate everyone.
     pub nearest: usize,
-    /// Opponents left out by `nearest` play the rollout policy instead of standing still.
+    /// r > 0: only opponents within Manhattan distance r of us are simulated
+    /// (overrides `nearest`); the rest are handled as `nearest` leaves them. 0 = off.
+    pub radius: i32,
+    /// Opponents left out by `nearest` or `radius` play the rollout policy instead of standing still.
     pub far_rollout: bool,
 }
 
@@ -57,6 +60,7 @@ impl Default for SearchConfig {
             bomb_odds: 8,
             opponent_trees: true,
             nearest: 0,
+            radius: 0,
             far_rollout: false,
         }
     }
@@ -86,6 +90,7 @@ impl SearchConfig {
                 "bomb_odds" => c.bomb_odds = num(key, value)?,
                 "opp_trees" => c.opponent_trees = num(key, value)?,
                 "nearest" => c.nearest = num(key, value)?,
+                "radius" => c.radius = num(key, value)?,
                 "far_rollout" => c.far_rollout = num(key, value)?,
                 _ => return Err(format!("unknown key `{key}`")),
             }
