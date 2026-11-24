@@ -174,6 +174,12 @@ Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); lo
 
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
+## 7b. Replay một trận thật
+
+`cargo run --release --bin replay -- logs/<game>.log <turn> [--iters N] [--cfg key=value,...]` dựng lại trận từ log test game (cần dòng `MAP` trên stderr của bot, chỉ có trong test game) bằng bộ mô phỏng, in bản đồ, bom, người chơi ở lượt `turn` (lượt thứ t của bot, frame 2t+1 khi 2 người) và thống kê gốc của search (số lượt thăm, phần thưởng TB mỗi hành động).
+
+Ví dụ trận 928445002 (bot tự sát ở frame 77): ở lượt 36 bot còn đường thoát (lên rồi rẽ sang hàng 2) nhưng search chọn đi xuống vào ngõ cụt trong vùng nổ bom của chính mình (`down` 19939 lượt thăm, −0.435; `up` 33, −0.856). Nguyên nhân: khi 2 người, chết làm mô phỏng kết thúc (`alive_count ≤ 1`) nên điểm của đối thủ bị "đóng băng"; khi bot đang thua hộp, chết sớm với phạt chỉ 5 hộp trông có lợi hơn sống tiếp. Với `death=15` hoặc `30` bot chọn thoát.
+
 ## 8. Quy trình làm việc
 
 ```powershell

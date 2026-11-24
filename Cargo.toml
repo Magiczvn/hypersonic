@@ -11,3 +11,10 @@ edition = "2021"
 name = "arena"
 path = "src/bin/arena/main.rs"
 test = false
+
+# Rebuilds a CodinGame game from its text log and shows what the search thinks
+# at a given turn (src/bin/replay).
+[[bin]]
+name = "replay"
+path = "src/bin/replay/main.rs"
+test = false

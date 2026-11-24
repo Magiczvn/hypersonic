@@ -1,0 +1,122 @@
+//! Rebuilds a CodinGame game from its text log with the exact simulator and shows
+//! what the search thinks at a given turn.
+//!
+//! cargo run --release --bin replay -- logs/928445002.log 38 [--iters 20000] [--seed 1] [--cfg death=30]
+//!
+//! Turn t is the state our bot read on its t-th move (0-based; frame 2t+1 in a
+//! 2-player log). Needs a test-game log: only those carry our first-turn MAP dump.
+
+#![allow(dead_code)]
+
+#[path = "../../bitboard.rs"]
+mod bitboard;
+#[path = "../../game.rs"]
+mod game;
+mod game_log;
+#[path = "../../heuristic.rs"]
+mod heuristic;
+#[path = "../../rollout.rs"]
+mod rollout;
+#[path = "../../search.rs"]
+mod search;
+#[path = "../../search_config.rs"]
+mod search_config;
+
+use game::{idx, neighbor, xy, State, H, P, W};
+use game_log::{GameLog, Move};
+use search::{Budget, Search};
+use search_config::SearchConfig;
+
+const DIR_NAMES: [&str; 5] = ["stay", "right", "left", "down", "up"];
+
+fn action_name(a: usize) -> String {
+    format!("{}{}", DIR_NAMES[a % 5], if a >= 5 { "+bomb" } else { "" })
+}
+
+/// Action slot that turns the logged move of player `p` into a simulator action.
+fn action_of(s: &State, p: usize, m: Move) -> usize {
+    let dir = m.to.and_then(|to| (1..5).find(|&d| neighbor(s.players[p].pos, d) == Some(to))).unwrap_or(0);
+    dir + if m.bomb { 5 } else { 0 }
+}
+
+/// Plays the first `turns` rounds of the log. Warns when the simulator disagrees.
+fn rebuild(log: &GameLog, turns: usize) -> State {
+    let mut s = log.start.clone();
+    for (t, round) in log.rounds.iter().take(turns).enumerate() {
+        let acts: [usize; P] = std::array::from_fn(|p| action_of(&s, p, round[p]));
+        s.explode();
+        s.act(acts);
+        for (p, m) in round.iter().enumerate() {
+            if let Some(to) = m.to.filter(|_| s.players[p].alive) {
+                if s.players[p].pos != to {
+                    eprintln!("warning: turn {t}: player {p} at {:?}, log says {:?}", xy(s.players[p].pos), xy(to));
+                }
+            }
+        }
+    }
+    s
+}
+
+fn print_state(s: &State, players: usize) {
+    println!("   {}", (0..W).map(|x| (x % 10).to_string()).collect::<String>());
+    for y in 0..H {
+        let row: String = (0..W)
+            .map(|x| {
+                let c = idx(x, y);
+                let ci = c as usize;
+                if let Some(p) = (0..players).find(|&p| s.players[p].alive && s.players[p].pos == c) {
+                    return char::from(b'A' + p as u8);
+                }
+                match (s.walls[ci], s.boxes[ci], s.bomb_at(c), s.items[ci]) {
+                    (true, ..) => 'X',
+                    (_, true, ..) => '#',
+                    (_, _, true, _) => 'o',
+                    (_, _, _, 1) => 'r',
+                    (_, _, _, 2) => 'b',
+                    _ => '.',
+                }
+            })
+            .collect();
+        println!("{y:2} {row}");
+    }
+    println!("players (A = id 0, B = id 1, ...; # box, o bomb, r/b range/bomb item):");
+    for (p, pl) in s.players.iter().enumerate().take(players) {
+        println!("  {p}: pos {:?} alive {} bombs_left {} range {}", xy(pl.pos), pl.alive, pl.bombs_left, pl.range);
+    }
+    for b in s.bombs() {
+        println!("  bomb {:?} owner {} timer {} range {}", xy(b.pos), b.owner, b.timer, b.range);
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (Some(path), Some(turn)) = (args.first(), args.get(1).and_then(|t| t.parse::<usize>().ok())) else {
+        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...]");
+        std::process::exit(2);
+    };
+    let opt = |name: &str, default: u64| {
+        args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(default)
+    };
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
+    let log = game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+    println!("{} players, me = {}, {} rounds in the log", log.players, log.me, log.rounds.len());
+    let s = rebuild(&log, turn);
+    println!("== turn {turn} (state before round {turn})");
+    print_state(&s, log.players);
+    if let Some(r) = log.rounds.get(turn) {
+        let acts: Vec<String> = (0..log.players).map(|p| format!("{p}:{}", action_name(action_of(&s, p, r[p])))).collect();
+        println!("actually played: {}", acts.join(" "));
+    }
+    let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
+    let cfg = SearchConfig::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
+    let mut search = Search::new(opt("--seed", 1), cfg);
+    let result = search.run(&s, log.me, Budget::Iterations(opt("--iters", 20_000) as u32));
+    let mut stats: Vec<(usize, (u32, f32))> = search.root_stats(log.me).into_iter().enumerate().filter(|(_, (v, _))| *v > 0).collect();
+    stats.sort_by_key(|&(_, (v, _))| std::cmp::Reverse(v));
+    println!("search for me ({} iterations), visits and mean reward per action:", result.iterations);
+    for (a, (v, mean)) in stats {
+        println!("  {:<11} {v:>7} {mean:>8.3}", action_name(a));
+    }
+    let preds: Vec<String> = (0..log.players).filter(|&p| p != log.me).map(|p| format!("{p}:{}", action_name(result.actions[p]))).collect();
+    println!("predicted opponents: {}", preds.join(" "));
+}

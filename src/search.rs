@@ -121,6 +121,13 @@ impl Search {
         SearchResult { actions: std::array::from_fn(|p| best(&self.trees[p])), iterations }
     }
 
+    /// Root statistics of player `p` after `run`: (visits, mean reward) per action slot.
+    #[allow(dead_code)] // used by the replay binary
+    pub fn root_stats(&self, p: usize) -> [(u32, f32); ACTIONS] {
+        let n = &self.trees[p][0];
+        std::array::from_fn(|a| (n.visits[a], n.value[a] / n.visits[a].max(1) as f32))
+    }
+
     fn select(&mut self, p: usize, node: u32, mask: u16) -> usize {
         let n = &self.trees[p][node as usize];
         let unvisited = (0..ACTIONS).filter(|&a| mask & (1 << a) != 0 && n.visits[a] == 0);
