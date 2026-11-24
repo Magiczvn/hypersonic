@@ -31,8 +31,8 @@ impl Default for SearchConfig {
             depth: 14,
             gamma: 0.95,
             ucb_c: 0.8,
-            item_value: 0.6,
-            death_value: 30.0,
+            item_value: 1.5, // arena round 3 (was 0.6)
+            death_value: 5.0, // arena rounds 1-3 (was 30: far too cautious)
             potential_weight: 0.5,
             bomb_odds: 8,
             opponent_trees: true,

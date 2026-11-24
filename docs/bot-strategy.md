@@ -10,6 +10,7 @@ League hiện tại: **Bronze** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 | 41801675 | 2026-11-24 | Rust, Smitsimax + mô phỏng luật Wood 2 (vật phẩm) → #1 Wood 2, thăng hạng |
 | 41801876 | 2026-11-24 | + luật Wood 1: tường, bom đối thủ giết người, phần thưởng sống/chết → #1 Wood 1, thăng hạng |
 | 41802590 | 2026-11-24 | + luật Bronze: tối đa 4 người, bom mình cũng giết mình; rollout có định hướng; 70 ms/lượt |
+| 41803072 | 2026-11-24 | Tinh chỉnh bằng arena: `death 30→5`, `item 0.6→1.5` → hạng 1 cả 6 trận test với boss Bronze |
 
 ## 1. Luật đang áp dụng (Bronze)
 
@@ -70,7 +71,7 @@ Kết quả: **0 desync** trên 3 trận test liên tiếp.
   - `(hộp mình phá − hộp đối thủ phá)`
   - `+ 0.6 × (vật phẩm mình nhặt − vật phẩm đối thủ nhặt)`
   - `+ 0.5 × (tiềm năng vị trí mình − của đối thủ)` ở lá: tiềm năng = max `hộp/(khoảng cách+2)` (chính là bot tham lam cũ).
-  - **Sống/chết**: có người bị loại → mô phỏng dừng (trạng thái kết thúc), thưởng `±30` (tính bằng hộp) cho bên sống sót. Nhờ cây UCB riêng của đối thủ cố tối đa phần của nó, search tự tìm cách **né bom và gài bẫy** đối thủ, không cần luật né bom viết tay.
+  - **Sống/chết**: người bị loại bị trừ `death_value` (5 hộp); còn ≤ 1 người → mô phỏng dừng. Nhờ cây UCB riêng của đối thủ cố tối đa phần của nó, search tự tìm cách **né bom và gài bẫy** đối thủ, không cần luật né bom viết tay.
   - Ở pha cho bom còn lại nổ hết sau lá, người chơi đứng yên → bỏ qua cái chết ở pha này (thực tế họ vẫn né được).
 - Lan truyền ngược: mỗi người chơi `p` nhận `r_p = điểm_p − trung bình điểm các người chơi khác` (2 người → đúng bằng zero-sum). Mỗi bên đều cố tối đa phần của mình → **đối thủ được mô hình như một người chơi hợp lý**.
 - **Rollout** (ra khỏi cây): không còn ngẫu nhiên thuần. Từ Bronze bom mình cũng giết mình; rollout ngẫu nhiên (một nửa số nước là đặt bom) tự sát liên tục làm search sợ đặt bom. `rollout.rs` chọn ngẫu nhiên trong các nước đi ra **ngoài tầm nổ của mọi quả bom** (nếu có), và chỉ đặt bom với xác suất 1/8.
@@ -81,15 +82,16 @@ Kết quả: **0 desync** trên 3 trận test liên tiếp.
 - Lượt sau, `sync_check` suy ra nước thật của đối thủ (từ vị trí mới và bom mới) và đếm số lần đoán đúng: `pred_hits=x/y` trong stderr.
 - Hiện đoán đúng ~15–25% so với boss: boss không chơi "hợp lý" theo hàm thưởng của mình, và nhiều nước gần như tương đương (đi vòng trái hay phải đều tới cùng chỗ). Dự đoán chủ yếu giúp mình **chọn nước tốt khi đối thủ chơi tốt**, không phải đoán chính xác từng bước.
 
-### Tham số (`search.rs`)
+### Tham số (`search_config.rs`, `SearchConfig::default()`)
 | Hằng số | Giá trị | Ý nghĩa |
 |---|---|---|
-| `DEPTH` | 14 | số lượt nhìn trước |
-| `GAMMA` | 0.95 | chiết khấu: được điểm sớm tốt hơn |
-| `UCB_C` | 0.8 | cân bằng khám phá / khai thác |
-| `ITEM_VALUE` | 0.6 | giá trị 1 vật phẩm (tính bằng hộp) |
-| `POTENTIAL_WEIGHT` | 0.5 | trọng số tiềm năng vị trí ở lá |
-| `DEATH_VALUE` | 30 | thưởng khi đối thủ bị loại / phạt khi mình bị loại |
+| `depth` | 14 | số lượt nhìn trước |
+| `gamma` | 0.95 | chiết khấu: được điểm sớm tốt hơn |
+| `ucb_c` | 0.8 | cân bằng khám phá / khai thác |
+| `item_value` | 1.5 | giá trị 1 vật phẩm (tính bằng hộp) — tinh chỉnh bằng arena (cũ 0.6) |
+| `potential_weight` | 0.5 | trọng số tiềm năng vị trí ở lá |
+| `bomb_odds` | 8 | rollout đặt bom 1/8 số lượt |
+| `death_value` | 5 | phạt khi bị loại — tinh chỉnh bằng arena (cũ 30: quá sợ chết, phá ít hộp) |
 
 Hiệu năng: ~1.500–4.000 vòng lặp/lượt trên server CodinGame trong 85 ms.
 
@@ -102,10 +104,12 @@ Hiệu năng: ~1.500–4.000 vòng lặp/lượt trên server CodinGame trong 85
 | Bossura (boss Wood 1), Smitsimax + luật chết | thắng 4/4, **cả 4 trận tiêu diệt boss** (lượt 76–125), 0 desync |
 | Boss Bronze, 2 người | 1 thắng (tiêu diệt boss), 1 hoà-thua (cùng chết, ít hộp hơn), 0 desync |
 | Boss Bronze, 4 người | sống sót đến cuối nhưng phá ít hộp (5–7 so với 13–24) → hạng 2–4, 0 desync |
+| Boss Bronze, sau tinh chỉnh arena | **hạng 1 cả 6 trận** (3 trận 2 người — 2 lần tiêu diệt boss; 3 trận 4 người — 12–17 hộp, nhiều nhất) |
 
 ## 6. Hạn chế & hướng tiếp theo
 
-- **Phá hộp kém ở Bronze** (vấn đề chính hiện tại): với 4 người chỉ ~1.000–3.000 vòng lặp/lượt cho 4 cây → cây mỏng; cây đối thủ khám phá nhiều nước đặt bom gần mình → bot quá thận trọng. Hướng sửa: mô phỏng đối thủ bằng chính sách rollout thay vì cây (khi > 2 người), tăng tốc mô phỏng, tinh chỉnh `DEATH_VALUE`/`ITEM_VALUE`, và xây **arena local** dùng bộ mô phỏng (đã 0 desync) để thử tham số không tốn lượt test của CodinGame.
+- ~~Phá hộp kém ở Bronze~~ — đã sửa bằng arena: nguyên nhân chính là `death_value = 30` quá lớn (xem mục 7).
+- Với 4 người chỉ ~1.000–3.000 vòng lặp/lượt → tăng tốc mô phỏng (mảng cố định thay `Vec<Bomb>`, bitboard) sẽ giúp thêm.
 - Chưa mô phỏng luật kết thúc "20 lượt sau khi hết hộp" (ít ảnh hưởng với độ sâu 14).
 - Rollout ngẫu nhiên thuần → có thể thay bằng rollout có định hướng (ưu tiên đi về phía hộp) để tăng chất lượng.
 - Tăng số vòng lặp: thay `Vec<Bomb>` bằng mảng cố định, bitboard cho bom, tái sử dụng cây giữa các lượt.
@@ -125,6 +129,25 @@ cargo run --release --bin arena -- --games 40 --players 2 --iters 4000 --b "deat
 ```
 
 Kết quả in: số ván thắng tuyệt đối, hạng trung bình, hộp/ghế, số lần chết/ghế cho A và B. Arena tự đấu dễ "học tủ" lối chơi của chính mình → biến thể thắng phải được kiểm lại với boss trên CodinGame trước khi nộp.
+
+### Kết quả tinh chỉnh (2026-11-24, 40 ván/biến thể, 4000 vòng lặp/nước 2 người, 2000 cho 4 người)
+
+Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
+
+| Vòng | A | B | 2 người | 4 người |
+|---|---|---|---|---|
+| 1 | mặc định | `death=10` | **39–1** | **34–4** |
+| 1 | mặc định | `death=60` | 5–35 | 4–32 |
+| 1 | mặc định | `depth=10` / `depth=18` | 1–38 / 7–28 | 2–33 / 7–29 |
+| 1 | mặc định | `opp_trees=false` | 17–20 | 16–17 |
+| 1 | mặc định | `bomb_odds`, `potential`, `item`, `ucb` | chênh nhỏ | chênh nhỏ |
+| 2 | `death=10` | `death=5` | **32–6** | **27–6** |
+| 2 | `death=10` | `death=2` | 4–36 (chết 0.9/ván) | 33–4 |
+| 2 | `death=10` | `death=10,item=1.5` | 27–8 | 27–8 |
+| 3 | `death=5` | `death=5,item=1.5` | **22–15** | **25–13** |
+| 3 | `death=5` | `death=7,item=1.5` / `item=2.5` / `death=3.5` | thua | ≈ / thắng nhẹ |
+
+Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
 ## 8. Quy trình làm việc
 

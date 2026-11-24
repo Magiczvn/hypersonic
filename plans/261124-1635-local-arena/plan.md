@@ -10,8 +10,8 @@ destroys fewer boxes than the boss.
 | 2 | Real map layout via first-turn `MAP` stderr dump | done: walls odd/odd, boxes mirrored on 2 axes, ~2/3 hold items, starts 0:(0,0) 1:(12,10) 2:(12,0) 3:(0,10) |
 | 3 | `src/bin/arena/` — `map_gen.rs`, `match_runner.rs`, `main.rs` (threads, seat swap, stats) | done |
 | 4 | Sanity: default vs default = 50% | done |
-| 5 | Round 1: one-parameter variants vs default, 2p and 4p | running |
-| 6 | Confirm the best variant against the Bronze boss on CodinGame, submit if better | pending |
+| 5 | Rounds 1-3 of variants vs baseline, 2p and 4p | done: `death 30→5`, `item 0.6→1.5` (docs/bot-strategy.md §7) |
+| 6 | Confirm the best variant against the Bronze boss on CodinGame, submit if better | done: 1st in 6/6 test games, submitted 41803072 |
 
 ## Design
 - Fixed iterations per move (not wall clock): reproducible and independent of machine load.
