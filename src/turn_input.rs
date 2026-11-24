@@ -1,6 +1,6 @@
 //! Parses the referee's stdin into a `State`.
 
-use crate::game::{idx, Bomb, State, H, P};
+use crate::game::{idx, Bomb, State, H, P, W};
 
 pub fn read_ints(line: &str) -> Vec<i32> {
     line.split_whitespace().filter_map(|t| t.parse().ok()).collect()
@@ -46,4 +46,22 @@ pub fn read_turn(lines: &mut impl Iterator<Item = String>) -> Option<State> {
         }
     }
     Some(s)
+}
+
+/// The grid back as input-style rows (`.`, `X`, box digits) for debug dumps.
+pub fn grid_rows(s: &State) -> Vec<String> {
+    (0..H)
+        .map(|y| {
+            (0..W)
+                .map(|x| {
+                    let c = idx(x, y) as usize;
+                    match (s.walls[c], s.boxes[c]) {
+                        (true, _) => 'X',
+                        (_, true) => (b'0' + s.items[c]) as char,
+                        _ => '.',
+                    }
+                })
+                .collect()
+        })
+        .collect()
 }

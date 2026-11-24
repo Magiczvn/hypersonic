@@ -4,3 +4,10 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+
+# Local arena (src/bin/arena): includes the bot modules with #[path]; their unit
+# tests already run with the main binary.
+[[bin]]
+name = "arena"
+path = "src/bin/arena/main.rs"
+test = false

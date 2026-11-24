@@ -6,9 +6,6 @@
 
 use crate::game::{neighbor, State, N};
 
-/// 1 in `BOMB_ODDS` rollout actions places a bomb (when legal).
-const BOMB_ODDS: u64 = 8;
-
 /// Cells inside the blast of any bomb on the map (whatever its timer).
 pub fn danger_map(s: &State) -> [bool; N] {
     let mut danger = [false; N];
@@ -19,8 +16,8 @@ pub fn danger_map(s: &State) -> [bool; N] {
 }
 
 /// Picks a rollout action for player `p`: a random legal move whose target cell
-/// is out of danger (any legal move if none is), plus a bomb now and then.
-pub fn rollout_action(s: &State, p: usize, danger: &[bool; N], rnd: u64) -> usize {
+/// is out of danger (any legal move if none is), plus a bomb 1 time in `bomb_odds`.
+pub fn rollout_action(s: &State, p: usize, danger: &[bool; N], bomb_odds: u64, rnd: u64) -> usize {
     let mask = s.legal_mask(p);
     let pos = s.players[p].pos;
     let mut safe = 0u16;
@@ -44,6 +41,6 @@ pub fn rollout_action(s: &State, p: usize, danger: &[bool; N], rnd: u64) -> usiz
     }
     let dir = m.trailing_zeros() as usize;
     #[allow(clippy::manual_is_multiple_of)] // `is_multiple_of` is too new for CodinGame's rustc
-    let bomb = rnd % BOMB_ODDS == 0 && mask & (1 << (dir + 5)) != 0;
+    let bomb = rnd % bomb_odds == 0 && mask & (1 << (dir + 5)) != 0;
     dir + if bomb { 5 } else { 0 }
 }

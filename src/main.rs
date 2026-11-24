@@ -7,11 +7,13 @@ mod game;
 mod heuristic;
 mod rollout;
 mod search;
+mod search_config;
 mod sync_check;
 mod turn_input;
 
 use game::{neighbor, xy, State};
-use search::Search;
+use search::{Budget, Search};
+use search_config::SearchConfig;
 use std::io::{self, BufRead, Write};
 use std::time::{Duration, Instant};
 use sync_check::SyncCheck;
@@ -39,15 +41,20 @@ fn main() {
     let mut lines = stdin.lock().lines().map_while(Result::ok);
     let Some(init) = lines.next() else { return };
     let my_id = turn_input::read_ints(&init).get(2).copied().unwrap_or(0) as usize;
-    let mut search = Search::new(0x9E37_79B9_7F4A_7C15);
+    let mut search = Search::new(0x9E37_79B9_7F4A_7C15, SearchConfig::default());
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
     let mut budget = Duration::from_millis(FIRST_TURN_MS);
 
     while let Some(state) = turn_input::read_turn(&mut lines) {
         let start = Instant::now();
+        if budget.as_millis() == FIRST_TURN_MS as u128 {
+            // First turn: dump the map and player spots (used to model maps in the arena).
+            let spots: Vec<_> = state.players.iter().filter(|p| p.alive).map(|p| xy(p.pos)).collect();
+            eprintln!("MAP {} players={spots:?}", turn_input::grid_rows(&state).join("/"));
+        }
         sync.observe(&state);
-        let res = search.run(&state, start + budget);
+        let res = search.run(&state, my_id, Budget::Until(start + budget));
         budget = Duration::from_millis(TURN_MS);
         let mine = res.actions[my_id];
         // Predicted move of each living opponent, e.g. `P:1R+B,2S`.

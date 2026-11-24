@@ -1,0 +1,61 @@
+//! Plays one full game between search configs with the rules simulator.
+
+use crate::game::{State, P};
+use crate::map_gen;
+use crate::search::{Budget, Search};
+use crate::search_config::SearchConfig;
+
+const MAX_TURNS: usize = 200;
+/// The game stops this many turns after the last box is destroyed.
+const TURNS_AFTER_LAST_BOX: usize = 20;
+
+pub struct GameResult {
+    /// 1 = best. Equal outcomes share a rank.
+    pub rank: [usize; P],
+    pub boxes: [i32; P],
+    pub died: [bool; P],
+    pub turns: usize,
+}
+
+pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: u32) -> GameResult {
+    let mut s: State = map_gen::generate(seed, players);
+    let mut searches: Vec<Search> =
+        (0..players).map(|p| Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p])).collect();
+    let mut boxes = [0i32; P];
+    // Turn of elimination; survivors keep usize::MAX (they outlived everyone dead).
+    let mut death_turn = [usize::MAX; P];
+    let mut no_box_since: Option<usize> = None;
+    let mut turn = 0;
+    while turn < MAX_TURNS {
+        // Every bot sees the state the referee would send, then all act at once.
+        let mut acts = [0usize; P];
+        for (p, search) in searches.iter_mut().enumerate() {
+            if s.players[p].alive {
+                acts[p] = search.run(&s, p, Budget::Iterations(iters)).actions[p];
+            }
+        }
+        let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
+        let gains = s.explode();
+        for p in 0..P {
+            boxes[p] += gains[p];
+            if was_alive[p] && !s.players[p].alive {
+                death_turn[p] = turn;
+            }
+        }
+        turn += 1;
+        if s.alive_count() <= 1 {
+            break;
+        }
+        s.act(acts);
+        if !s.boxes.iter().any(|&b| b) {
+            let since = *no_box_since.get_or_insert(turn);
+            if turn - since >= TURNS_AFTER_LAST_BOX {
+                break;
+            }
+        }
+    }
+    let key = |p: usize| (death_turn[p], boxes[p]);
+    let rank = std::array::from_fn(|p| 1 + (0..players).filter(|&q| key(q) > key(p)).count());
+    let died = std::array::from_fn(|p| p < players && death_turn[p] != usize::MAX);
+    GameResult { rank, boxes, died, turns: turn }
+}

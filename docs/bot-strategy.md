@@ -27,6 +27,8 @@ League hiện tại: **Bronze** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 | `game.rs` | Bộ mô phỏng luật chính xác (`explode()` + `act()`) |
 | `game_tests.rs` | 15 unit test cho luật |
 | `rollout.rs` | Chính sách rollout: tránh ô trong tầm nổ, thỉnh thoảng đặt bom |
+| `search_config.rs` | Mọi tham số search (`SearchConfig`), parse `key=value` cho arena |
+| `bin/arena/` | Arena local: sinh bản đồ, chơi ván, thống kê (mục 7) |
 | `turn_input.rs` | Đọc stdin → `State` |
 | `search.rs` | Smitsimax (MCTS tách đôi) |
 | `heuristic.rs` | Tiềm năng vị trí ở lá (thuật toán tham lam cũ) |
@@ -109,7 +111,22 @@ Hiệu năng: ~1.500–4.000 vòng lặp/lượt trên server CodinGame trong 85
 - Tăng số vòng lặp: thay `Vec<Bomb>` bằng mảng cố định, bitboard cho bom, tái sử dụng cây giữa các lượt.
 - Tinh chỉnh tham số bằng cách chạy nhiều test game cùng seed (`--seed`).
 
-## 7. Quy trình làm việc
+## 7. Arena local (tinh chỉnh không tốn lượt test)
+
+`src/bin/arena/` cho các biến thể bot đấu với nhau bằng chính bộ mô phỏng (đã 0 desync với server), chạy song song trên mọi nhân CPU.
+
+- `map_gen.rs`: bản đồ giống thật (lấy từ dòng `MAP` bot in ra stderr ở lượt đầu): tường ở mọi ô x lẻ & y lẻ; 30–65 hộp đối xứng 2 trục, ~1/3 rỗng / tăng tầm / thêm bom; xuất phát 0:(0,0) 1:(12,10) 2:(12,0) 3:(0,10).
+- `match_runner.rs`: chơi 1 ván đến khi còn ≤ 1 người, hết 200 lượt, hoặc 20 lượt sau khi hết hộp. Xếp hạng như referee: chết muộn hơn thắng; cùng lượt / hết giờ → nhiều hộp hơn.
+- `main.rs`: mỗi bản đồ chơi 2 lần đổi ghế (không bên nào được góc tốt hơn); 4 người: ghế A, B, A, B. Mỗi nước đi dùng **số vòng lặp cố định** (`--iters`) thay cho thời gian → kết quả lặp lại được, không phụ thuộc máy bận.
+- Tham số biến thể: `SearchConfig::parse` nhận `depth, gamma, ucb, item, death, potential, bomb_odds, opp_trees` (vd `--b "death=15,opp_trees=false"`). Mặc định = bot đang nộp.
+
+```powershell
+cargo run --release --bin arena -- --games 40 --players 2 --iters 4000 --b "death=15"
+```
+
+Kết quả in: số ván thắng tuyệt đối, hạng trung bình, hộp/ghế, số lần chết/ghế cho A và B. Arena tự đấu dễ "học tủ" lối chơi của chính mình → biến thể thắng phải được kiểm lại với boss trên CodinGame trước khi nộp.
+
+## 8. Quy trình làm việc
 
 ```powershell
 cargo test --release

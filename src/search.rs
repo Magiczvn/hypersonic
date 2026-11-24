@@ -9,17 +9,10 @@
 use crate::game::{State, ACTIONS, P};
 use crate::heuristic::bombing_potential;
 use crate::rollout::{danger_map, rollout_action};
+use crate::search_config::{SearchConfig, MAX_DEPTH};
 use std::time::Instant;
 
-const DEPTH: usize = 14;
-const GAMMA: f32 = 0.95;
-const POTENTIAL_WEIGHT: f32 = 0.5;
-/// Reward for picking an item, in boxes (more range / bombs = more boxes later).
-const ITEM_VALUE: f32 = 0.6;
-/// Reward for outliving the opponent (game over), in boxes.
-const DEATH_VALUE: f32 = 30.0;
 const REWARD_SCALE: f32 = 0.2;
-const UCB_C: f32 = 0.8;
 const MAX_NODES: usize = 100_000;
 const NONE: u32 = u32::MAX;
 
@@ -58,26 +51,47 @@ pub struct SearchResult {
     pub iterations: u32,
 }
 
+/// How long a search may run.
+#[derive(Clone, Copy)]
+pub enum Budget {
+    /// Wall clock (the real bot).
+    Until(Instant),
+    /// Fixed iteration count (the local arena: reproducible, load-independent).
+    #[allow(dead_code)] // used by the arena binary
+    Iterations(u32),
+}
+
 pub struct Search {
     trees: [Vec<Node>; P],
     rng: Rng,
+    cfg: SearchConfig,
 }
 
 impl Search {
-    pub fn new(seed: u64) -> Search {
-        Search { trees: std::array::from_fn(|_| Vec::with_capacity(MAX_NODES)), rng: Rng(seed | 1) }
+    pub fn new(seed: u64, cfg: SearchConfig) -> Search {
+        // Grown on demand: the arena runs many searches with small trees.
+        let trees = std::array::from_fn(|_| Vec::new());
+        Search { trees, rng: Rng(seed | 1), cfg }
     }
 
-    pub fn run(&mut self, root: &State, deadline: Instant) -> SearchResult {
+    /// Searches from `root` for player `me` (whose tree always exists).
+    pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
         for t in &mut self.trees {
             t.clear();
             t.push(Node::default());
         }
         let mut iterations = 0u32;
-        // Check the clock every 32 iterations. (`is_multiple_of` is too new for CodinGame's rustc.)
-        #[allow(clippy::manual_is_multiple_of)]
-        while iterations % 32 != 0 || Instant::now() < deadline {
-            self.iterate(root);
+        loop {
+            let done = match budget {
+                // Check the clock every 32 iterations. (`is_multiple_of` is too new for CodinGame's rustc.)
+                #[allow(clippy::manual_is_multiple_of)]
+                Budget::Until(deadline) => iterations % 32 == 0 && Instant::now() >= deadline,
+                Budget::Iterations(n) => iterations >= n,
+            };
+            if done {
+                break;
+            }
+            self.iterate(root, me);
             iterations += 1;
         }
         let best = |t: &Vec<Node>| (0..ACTIONS).max_by_key(|&a| t[0].visits[a]).unwrap_or(0);
@@ -94,7 +108,7 @@ impl Search {
         let log_total = (n.total.max(1) as f32).ln();
         let ucb = |a: usize| {
             let v = n.visits[a] as f32;
-            n.value[a] / v + UCB_C * (log_total / v).sqrt()
+            n.value[a] / v + self.cfg.ucb_c * (log_total / v).sqrt()
         };
         (0..ACTIONS)
             .filter(|&a| mask & (1 << a) != 0)
@@ -102,25 +116,27 @@ impl Search {
             .unwrap_or(0)
     }
 
-    fn iterate(&mut self, root: &State) {
+    fn iterate(&mut self, root: &State, me: usize) {
+        let cfg = self.cfg;
         let mut s = root.clone();
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
-        let mut node: [u32; P] = std::array::from_fn(|p| if in_game[p] { 0 } else { NONE });
+        let has_tree = |p: usize| in_game[p] && (p == me || cfg.opponent_trees);
+        let mut node: [u32; P] = std::array::from_fn(|p| if has_tree(p) { 0 } else { NONE });
         let mut expanded = [false; P];
-        let mut path = [[(0u32, 0u8); DEPTH]; P];
+        let mut path = [[(0u32, 0u8); MAX_DEPTH]; P];
         let mut path_len = [0usize; P];
         // Per-player score in boxes: boxes + items - death penalty, discounted by turn.
         let mut score = [0.0f32; P];
         let mut discount = 1.0f32;
 
         let mut game_over = false;
-        for _ in 0..DEPTH {
+        for _ in 0..cfg.depth {
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
             let gains = s.explode();
             for p in 0..P {
                 score[p] += discount * gains[p] as f32;
                 if was_alive[p] && !s.players[p].alive {
-                    score[p] -= discount * DEATH_VALUE;
+                    score[p] -= discount * cfg.death_value;
                 }
             }
             if s.alive_count() <= 1 {
@@ -133,7 +149,7 @@ impl Search {
                 let mask = s.legal_mask(p);
                 if node[p] == NONE {
                     acts[p] = match &danger {
-                        Some(d) if s.players[p].alive => rollout_action(&s, p, d, self.rng.next()),
+                        Some(d) if s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, self.rng.next()),
                         _ => 0,
                     };
                     continue;
@@ -146,9 +162,9 @@ impl Search {
             }
             let picked = s.act(acts);
             for p in 0..P {
-                score[p] += discount * ITEM_VALUE * picked[p] as f32;
+                score[p] += discount * cfg.item_value * picked[p] as f32;
             }
-            discount *= GAMMA;
+            discount *= cfg.gamma;
         }
         if !game_over {
             // Let bombs still ticking go off so their boxes are credited. Players stand
@@ -164,7 +180,7 @@ impl Search {
                 s.act([0; P]);
             }
             for p in (0..P).filter(|&p| s.players[p].alive) {
-                score[p] += discount * POTENTIAL_WEIGHT * bombing_potential(&s, p);
+                score[p] += discount * cfg.potential_weight * bombing_potential(&s, p);
             }
         }
 
