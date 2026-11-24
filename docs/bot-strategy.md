@@ -29,6 +29,7 @@ Silver không thêm luật mới so với Bronze (đã so sánh statement: chỉ
 | File | Vai trò |
 |---|---|
 | `game.rs` | Bộ mô phỏng luật chính xác (`explode()` + `act()`) |
+| `bitboard.rs` | `Bits`: bitboard 143 ô (3 × u64). Dùng cho ô có bom (`bomb_at` O(1) thay vì quét danh sách bom), vùng nổ (`blast`), vùng bị trúng theo từng người chơi trong `explode()` và `danger_map` của rollout. Một ô có thể chứa nhiều bom (hai người đứng chung ô cùng đặt), nên bitboard được dựng lại sau khi bom nổ được gỡ. Cùng seed cho kết quả arena giống hệt trước khi đổi; nhanh hơn ~13% ở 2 người, gần như ngang ở 4 người |
 | `game_tests.rs` | 15 unit test cho luật |
 | `rollout.rs` | Chính sách rollout: tránh ô trong tầm nổ, thỉnh thoảng đặt bom |
 | `search_config.rs` | Mọi tham số search (`SearchConfig`), parse `key=value` cho arena |

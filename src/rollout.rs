@@ -4,20 +4,17 @@
 //! actions place a bomb and random walks rarely leave its blast. This policy
 //! steps out of every bomb's blast when it can and only bombs occasionally.
 
-use crate::game::{neighbor, State, N};
+use crate::bitboard::Bits;
+use crate::game::{neighbor, State};
 
 /// Cells inside the blast of any bomb on the map (whatever its timer).
-pub fn danger_map(s: &State) -> [bool; N] {
-    let mut danger = [false; N];
-    for b in &s.bombs {
-        s.for_blast(b.pos, b.range, |c| danger[c as usize] = true);
-    }
-    danger
+pub fn danger_map(s: &State) -> Bits {
+    s.bombs().iter().fold(Bits::EMPTY, |acc, b| acc | s.blast(b.pos, b.range))
 }
 
 /// Picks a rollout action for player `p`: a random legal move whose target cell
 /// is out of danger (any legal move if none is), plus a bomb 1 time in `bomb_odds`.
-pub fn rollout_action(s: &State, p: usize, danger: &[bool; N], bomb_odds: u64, rnd: u64) -> usize {
+pub fn rollout_action(s: &State, p: usize, danger: &Bits, bomb_odds: u64, rnd: u64) -> usize {
     let mask = s.legal_mask(p);
     let pos = s.players[p].pos;
     let mut safe = 0u16;
@@ -28,7 +25,7 @@ pub fn rollout_action(s: &State, p: usize, danger: &[bool; N], bomb_odds: u64, r
         }
         moves |= 1 << dir;
         if let Some(n) = neighbor(pos, dir) {
-            if !danger[n as usize] {
+            if !danger.has(n) {
                 safe |= 1 << dir;
             }
         }

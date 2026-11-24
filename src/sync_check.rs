@@ -21,12 +21,12 @@ fn infer_action(before: &State, after: &State, p: usize) -> usize {
     let (from, to) = (before.players[p].pos, after.players[p].pos);
     let dir = (0..5).find(|&d| neighbor(from, d) == Some(to)).unwrap_or(0);
     let placed = !before.bomb_at(from)
-        && after.bombs.iter().any(|b| b.pos == from && b.owner as usize == p && b.timer == BOMB_TIMER);
+        && after.bombs().iter().any(|b| b.pos == from && b.owner as usize == p && b.timer == BOMB_TIMER);
     dir + if placed { 5 } else { 0 }
 }
 
 fn sorted_bombs(s: &State) -> Vec<Bomb> {
-    let mut v = s.bombs.clone();
+    let mut v = s.bombs().to_vec();
     v.sort_by_key(|b| (b.pos, b.owner));
     v
 }

@@ -170,7 +170,7 @@ impl Search {
             // Let bombs still ticking go off so their boxes are credited. Players stand
             // still here, so deaths are ignored (they could still dodge in reality).
             for _ in 0..8 {
-                if s.bombs.is_empty() {
+                if s.bombs().is_empty() {
                     break;
                 }
                 let gains = s.explode();

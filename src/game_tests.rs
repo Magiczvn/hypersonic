@@ -39,7 +39,7 @@ fn blast_is_clipped_at_grid_edge() {
 fn bomb_explodes_when_timer_hits_zero_and_is_refunded() {
     let mut s = State::empty();
     s.players[0].bombs_left = 0;
-    s.bombs.push(bomb(3, 3, 0, 2));
+    s.add_bomb(bomb(3, 3, 0, 2));
     s.boxes[idx(4, 3) as usize] = true;
     assert_eq!(s.step([0, 0, 0, 0]), [0, 0, 0, 0]);
     assert_eq!(s.bombs[0].timer, 1);
@@ -52,8 +52,8 @@ fn bomb_explodes_when_timer_hits_zero_and_is_refunded() {
 #[test]
 fn chain_reaction_credits_each_owner() {
     let mut s = State::empty();
-    s.bombs.push(bomb(3, 3, 0, 1));
-    s.bombs.push(bomb(5, 3, 1, 6)); // in range of the first bomb
+    s.add_bomb(bomb(3, 3, 0, 1));
+    s.add_bomb(bomb(5, 3, 1, 6)); // in range of the first bomb
     s.boxes[idx(5, 5) as usize] = true; // only the second bomb reaches it
     assert_eq!(s.explode(), [0, 1, 0, 0]);
     s.act([0, 0, 0, 0]);
@@ -64,8 +64,8 @@ fn chain_reaction_credits_each_owner() {
 #[test]
 fn box_hit_by_both_players_scores_for_both() {
     let mut s = State::empty();
-    s.bombs.push(bomb(3, 3, 0, 1));
-    s.bombs.push(bomb(3, 5, 1, 1));
+    s.add_bomb(bomb(3, 3, 0, 1));
+    s.add_bomb(bomb(3, 5, 1, 1));
     s.boxes[idx(3, 4) as usize] = true; // shields the bombs from each other
     assert_eq!(s.explode(), [1, 1, 0, 0]);
 }
@@ -74,7 +74,7 @@ fn box_hit_by_both_players_scores_for_both() {
 fn destroyed_box_still_blocks_moves_this_round() {
     let mut s = State::empty();
     s.players[0].pos = idx(4, 4);
-    s.bombs.push(bomb(5, 2, 1, 1));
+    s.add_bomb(bomb(5, 2, 1, 1));
     s.boxes[idx(5, 4) as usize] = true;
     s.step([1, 0, 0, 0]); // try to move right into the exploding box
     assert_eq!(s.players[0].pos, idx(4, 4));
@@ -85,7 +85,7 @@ fn destroyed_box_still_blocks_moves_this_round() {
 fn destroyed_box_reveals_item_after_moves_and_it_can_be_picked() {
     let mut s = State::empty();
     s.players[0].pos = idx(4, 4);
-    s.bombs.push(bomb(5, 2, 1, 1));
+    s.add_bomb(bomb(5, 2, 1, 1));
     s.boxes[idx(5, 4) as usize] = true;
     s.items[idx(5, 4) as usize] = ITEM_BOMB;
     s.step([1, 0, 0, 0]);
@@ -111,7 +111,7 @@ fn floor_item_stops_and_is_destroyed_by_blast() {
     let mut s = State::empty();
     s.items[idx(4, 3) as usize] = ITEM_RANGE;
     s.boxes[idx(5, 3) as usize] = true;
-    s.bombs.push(bomb(3, 3, 0, 1));
+    s.add_bomb(bomb(3, 3, 0, 1));
     assert_eq!(s.explode(), [0, 0, 0, 0], "item shields the box behind it");
     assert_eq!(s.items[idx(4, 3) as usize], 0);
 }
@@ -133,7 +133,7 @@ fn bomb_placed_then_player_moves_and_bomb_blocks() {
 fn exploded_bomb_comes_back_only_at_end_of_round() {
     let mut s = State::empty();
     s.players[0].bombs_left = 0;
-    s.bombs.push(bomb(3, 3, 0, 1));
+    s.add_bomb(bomb(3, 3, 0, 1));
     s.explode();
     assert_eq!(s.legal_mask(0) >> 5, 0, "no bomb available this round");
     assert!(!s.walkable(idx(3, 3)), "exploded bomb holds its cell until the end of the round");
@@ -157,7 +157,7 @@ fn any_bomb_kills_its_owner_included() {
     let mut s = State::empty();
     s.players[0].pos = idx(3, 4);
     s.players[1].pos = idx(4, 3);
-    s.bombs.push(bomb(3, 3, 0, 1));
+    s.add_bomb(bomb(3, 3, 0, 1));
     s.explode();
     assert!(!s.players[0].alive, "own bomb kills");
     assert!(!s.players[1].alive);
@@ -174,7 +174,7 @@ fn four_players_score_and_die_independently() {
     s.players[1].pos = idx(12, 0);
     s.players[2].pos = idx(6, 7); // in the blast of player 3's bomb
     s.players[3].pos = idx(12, 10);
-    s.bombs.push(bomb(6, 5, 3, 1));
+    s.add_bomb(bomb(6, 5, 3, 1));
     s.boxes[idx(4, 5) as usize] = true;
     assert_eq!(s.explode(), [0, 0, 0, 1]);
     assert!(!s.players[2].alive && s.players[3].alive);

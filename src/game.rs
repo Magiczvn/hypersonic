@@ -5,6 +5,8 @@
 //! placed, players move and pick items, destroyed boxes vanish and reveal their
 //! item, new bombs appear).
 
+use crate::bitboard::Bits;
+
 pub const W: i32 = 13;
 pub const H: i32 = 11;
 pub const N: usize = (W * H) as usize;
@@ -39,7 +41,10 @@ pub struct State {
     pub boxes: [bool; N],
     /// Item in a cell: inside the box if `boxes[c]`, else lying on the floor. 0 = none.
     pub items: [u8; N],
-    pub bombs: Vec<Bomb>,
+    /// Bombs on the map; written only through `add_bomb` / `act` to keep `bomb_cells` in sync.
+    bombs: Vec<Bomb>,
+    /// Cells holding at least one bomb (players sharing a cell can each drop one).
+    bomb_cells: Bits,
     pub players: [Player; P],
     /// Boxes hit this round: they still block moves, removed at the end of `act()`.
     doomed: Vec<u8>,
@@ -65,11 +70,22 @@ impl State {
         let p = Player { pos: 0, bombs_left: 1, range: 3, alive: true };
         let gone = Player { alive: false, ..p };
         // Two players by default (tests); the input parser sets who is really in the game.
-        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), players: [p, p, gone, gone], doomed: Vec::new() }
+        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), bomb_cells: Bits::EMPTY, players: [p, p, gone, gone], doomed: Vec::new() }
     }
 
+    pub fn bombs(&self) -> &[Bomb] {
+        &self.bombs
+    }
+
+    /// Puts a bomb on the map (input parsing, tests, `act`).
+    pub fn add_bomb(&mut self, b: Bomb) {
+        self.bomb_cells.set(b.pos);
+        self.bombs.push(b);
+    }
+
+    #[inline]
     pub fn bomb_at(&self, pos: u8) -> bool {
-        self.bombs.iter().any(|b| b.pos == pos)
+        self.bomb_cells.has(pos)
     }
 
     pub fn walkable(&self, pos: u8) -> bool {
@@ -94,6 +110,13 @@ impl State {
                 }
             }
         }
+    }
+
+    /// Cells hit by a bomb at `pos` with `range` (see `for_blast`).
+    pub fn blast(&self, pos: u8, range: u8) -> Bits {
+        let mut area = Bits::EMPTY;
+        self.for_blast(pos, range, |c| area.set(c));
+        area
     }
 
     /// Bit `a` set when action slot `a` is legal for player `p` right now.
@@ -134,40 +157,38 @@ impl State {
                 sp += 1;
             }
         }
-        // Bit k of hit[c] = cell c is hit by an explosion of player k.
-        let mut hit = [0u8; N];
+        // hit[k] = cells hit by an explosion of player k's bombs.
+        let mut hit = [Bits::EMPTY; P];
         while sp > 0 {
             sp -= 1;
             let b = self.bombs[stack[sp]];
-            self.for_blast(b.pos, b.range, |c| {
-                hit[c as usize] |= 1 << b.owner;
-                for (j, other) in self.bombs.iter().enumerate() {
-                    if other.pos == c && exploded & (1 << j) == 0 {
-                        exploded |= 1 << j;
-                        stack[sp] = j;
-                        sp += 1;
-                    }
+            let area = self.blast(b.pos, b.range);
+            hit[b.owner as usize] |= area;
+            // Chain: every bomb inside the blast goes off this round too.
+            for (j, other) in self.bombs.iter().enumerate() {
+                if exploded & (1 << j) == 0 && area.has(other.pos) {
+                    exploded |= 1 << j;
+                    stack[sp] = j;
+                    sp += 1;
                 }
-            });
+            }
         }
+        let all = hit[0] | hit[1] | hit[2] | hit[3];
         // Any explosion eliminates the players it hits, the bomb's owner included.
         for pl in &mut self.players {
-            if hit[pl.pos as usize] != 0 {
+            if all.has(pl.pos) {
                 pl.alive = false;
             }
         }
         let mut gains = [0i32; P];
-        for (c, &h) in hit.iter().enumerate() {
-            if h == 0 {
-                continue;
-            }
-            if self.boxes[c] {
+        for c in all.iter() {
+            if self.boxes[c as usize] {
                 for (p, g) in gains.iter_mut().enumerate() {
-                    *g += ((h >> p) & 1) as i32;
+                    *g += hit[p].has(c) as i32;
                 }
-                self.doomed.push(c as u8);
+                self.doomed.push(c);
             } else {
-                self.items[c] = 0; // floor item destroyed
+                self.items[c as usize] = 0; // floor item destroyed
             }
         }
         // Exploded bombs (timer 0) keep their cell until the end of `act()`.
@@ -222,13 +243,23 @@ impl State {
         }
         // Exploded bombs leave and go back to their owner only now.
         let players = &mut self.players;
+        let before = self.bombs.len();
         self.bombs.retain(|b| {
             if b.timer == 0 {
                 players[b.owner as usize].bombs_left += 1;
             }
             b.timer > 0
         });
-        self.bombs.extend(placed.into_iter().flatten());
+        if self.bombs.len() != before {
+            // Rebuilt rather than cleared bit by bit: a cell may still hold another bomb.
+            self.bomb_cells = self.bombs.iter().fold(Bits::EMPTY, |mut acc, b| {
+                acc.set(b.pos);
+                acc
+            });
+        }
+        for b in placed.into_iter().flatten() {
+            self.add_bomb(b);
+        }
         picked
     }
 

@@ -3,6 +3,7 @@
 //! Source is split in modules; `scripts/bundle-rust.py` inlines them into the
 //! single file CodinGame needs (`submission/hypersonic-bot.rs`).
 
+mod bitboard;
 mod game;
 mod heuristic;
 mod rollout;

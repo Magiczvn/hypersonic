@@ -9,6 +9,8 @@
 // The bot modules are shared with the real bot; the arena uses only part of them.
 #![allow(dead_code)]
 
+#[path = "../../bitboard.rs"]
+mod bitboard;
 #[path = "../../game.rs"]
 mod game;
 #[path = "../../heuristic.rs"]

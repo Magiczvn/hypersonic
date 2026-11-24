@@ -40,7 +40,7 @@ pub fn read_turn(lines: &mut impl Iterator<Item = String>) -> Option<State> {
                 p.bombs_left = e[4] as u8;
                 p.range = e[5] as u8;
             }
-            1 => s.bombs.push(Bomb { pos, owner: owner as u8, timer: e[4] as u8, range: e[5] as u8 }),
+            1 => s.add_bomb(Bomb { pos, owner: owner as u8, timer: e[4] as u8, range: e[5] as u8 }),
             2 => s.items[pos as usize] = e[4] as u8,
             _ => {}
         }
