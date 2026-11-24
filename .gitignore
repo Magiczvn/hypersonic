@@ -1,0 +1,9 @@
+# Rust build output
+/target/
+
+# Generated: bundled single-file submission (python scripts/bundle-rust.py)
+/submission/
+
+# Local CodinGame logs, statement and progress snapshots
+/logs/
+progress.json
