@@ -74,11 +74,11 @@ impl Search {
         Search { trees, rng: Rng(seed | 1), cfg }
     }
 
-    /// Players the search simulates: everyone alive, or only `me` and the nearest
-    /// living opponent (Manhattan distance, lowest id on ties) with `nearest_only`.
+    /// Players the search simulates: everyone alive, or only `me` and the
+    /// `cfg.nearest` nearest living opponents (Manhattan distance, lowest id on ties).
     fn simulated(&self, root: &State, me: usize) -> [bool; P] {
         let alive: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
-        if !self.cfg.nearest_only {
+        if self.cfg.nearest == 0 {
             return alive;
         }
         let (mx, my) = xy(root.players[me].pos);
@@ -86,8 +86,14 @@ impl Search {
             let (x, y) = xy(root.players[p].pos);
             (x - mx).abs() + (y - my).abs()
         };
-        let nearest = (0..P).filter(|&p| p != me && alive[p]).min_by_key(|&p| (dist(p), p));
-        std::array::from_fn(|p| p == me || Some(p) == nearest)
+        let mut opponents: Vec<usize> = (0..P).filter(|&p| p != me && alive[p]).collect();
+        opponents.sort_by_key(|&p| (dist(p), p));
+        let mut sim = [false; P];
+        sim[me] = true;
+        for &p in opponents.iter().take(self.cfg.nearest) {
+            sim[p] = true;
+        }
+        sim
     }
 
     /// Searches from `root` for player `me` (whose tree always exists).
@@ -133,7 +139,8 @@ impl Search {
             .unwrap_or(0)
     }
 
-    /// One iteration; players with `sim[p] == false` stand still and get no reward.
+    /// One iteration; players with `sim[p] == false` get no tree and no reward, and
+    /// stand still unless `far_rollout`.
     fn iterate(&mut self, root: &State, me: usize, sim: &[bool; P]) {
         let cfg = self.cfg;
         let mut s = root.clone();
@@ -162,13 +169,15 @@ impl Search {
                 break;
             }
             let mut acts = [0usize; P];
-            // Only simulated players without a tree play the rollout policy; the rest stand still.
-            let danger = (0..P).any(|p| in_game[p] && node[p] == NONE).then(|| danger_map(&s));
+            // Players without a tree play the rollout policy: simulated ones always,
+            // far opponents (outside `nearest`) only with `far_rollout`, else they stand still.
+            let moves = |p: usize| in_game[p] || cfg.far_rollout;
+            let danger = (0..P).any(|p| moves(p) && node[p] == NONE).then(|| danger_map(&s));
             for p in 0..P {
                 let mask = s.legal_mask(p);
                 if node[p] == NONE {
                     acts[p] = match &danger {
-                        Some(d) if in_game[p] && s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, self.rng.next()),
+                        Some(d) if moves(p) && s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, self.rng.next()),
                         _ => 0,
                     };
                     continue;
