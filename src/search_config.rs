@@ -28,7 +28,7 @@ pub struct SearchConfig {
 impl Default for SearchConfig {
     fn default() -> SearchConfig {
         SearchConfig {
-            depth: 14,
+            depth: 16,
             gamma: 0.95,
             ucb_c: 0.8,
             item_value: 1.5, // arena round 3 (was 0.6)

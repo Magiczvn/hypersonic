@@ -11,6 +11,7 @@ League hiện tại: **Silver** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 | 41801876 | 2026-11-24 | + luật Wood 1: tường, bom đối thủ giết người, phần thưởng sống/chết → #1 Wood 1, thăng hạng |
 | 41802590 | 2026-11-24 | + luật Bronze: tối đa 4 người, bom mình cũng giết mình; rollout có định hướng; 70 ms/lượt |
 | 41803072 | 2026-11-24 | Tinh chỉnh bằng arena: `death 30→5`, `item 0.6→1.5` → hạng 1 cả 6 trận test với boss Bronze |
+| 41805037 | 2026-11-24 | Silver: `depth 14→16` (arena 80 trận: 2 người thắng 60% so với 32.5%, 4 người ngang) |
 
 ## 1. Luật đang áp dụng (Bronze = Silver)
 
@@ -87,7 +88,7 @@ Kết quả: **0 desync** trên 3 trận test liên tiếp.
 ### Tham số (`search_config.rs`, `SearchConfig::default()`)
 | Hằng số | Giá trị | Ý nghĩa |
 |---|---|---|
-| `depth` | 14 | số lượt nhìn trước |
+| `depth` | 16 | số lượt nhìn trước |
 | `gamma` | 0.95 | chiết khấu: được điểm sớm tốt hơn |
 | `ucb_c` | 0.8 | cân bằng khám phá / khai thác |
 | `item_value` | 1.5 | giá trị 1 vật phẩm (tính bằng hộp) — tinh chỉnh bằng arena (cũ 0.6) |
@@ -107,6 +108,7 @@ Hiệu năng: ~1.500–4.000 vòng lặp/lượt trên server CodinGame trong 85
 | Boss Bronze, 2 người | 1 thắng (tiêu diệt boss), 1 hoà-thua (cùng chết, ít hộp hơn), 0 desync |
 | Boss Bronze, 4 người | sống sót đến cuối nhưng phá ít hộp (5–7 so với 13–24) → hạng 2–4, 0 desync |
 | Boss Silver (chưa có submit mới), 2 người / 4 người | 2 trận 2 người: 1 tiêu diệt boss, 1 thắng 17–13 hộp; 1 trận 4 người: hạng 2 (11 hộp so với 12); 0 desync |
+| Boss Silver, depth 16 | 2 người: 1 thắng, 1 thua hộp 15–22, 1 thua (chết); 4 người: hạng 1 cả 2 trận; 0 desync |
 | Boss Bronze, sau tinh chỉnh arena | **hạng 1 cả 6 trận** (3 trận 2 người — 2 lần tiêu diệt boss; 3 trận 4 người — 12–17 hộp, nhiều nhất) |
 
 ## 6. Hạn chế & hướng tiếp theo
@@ -149,6 +151,16 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 | 2 | `death=10` | `death=10,item=1.5` | 27–8 | 27–8 |
 | 3 | `death=5` | `death=5,item=1.5` | **22–15** | **25–13** |
 | 3 | `death=5` | `death=7,item=1.5` / `item=2.5` / `death=3.5` | thua | ≈ / thắng nhẹ |
+| S1 (Silver, 40 ván) | `death=5,item=1.5` | `depth=16` | 20–15 | 17–10 |
+| S1 | như trên | `potential=1.0` | 13–21 | 17–7 |
+| S1 | như trên | `death=2` / `death=8` | 4–36 / 21–17 | 27–9 / 7–26 |
+| S1 | như trên | `item=2.5`, `gamma` 0.9/0.98, `ucb=0.6`, `bomb_odds=6` | thua / ≈ | ≈ |
+| S2 (80 ván) | như trên | `depth=16` | **48–26** | 25–28 |
+| S2 | như trên | `depth=16` + `potential` 0.75/1.0 | ≈ | ≈ |
+| S2 | như trên | `depth=16,death=4` | 29–45 | 39–22 |
+| S2 | như trên | `depth=18,potential=1.0` | 43–31 | 31–32 |
+
+Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); log `logs/arena-silver-round*.txt`.
 
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
