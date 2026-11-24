@@ -5,6 +5,7 @@
 
 mod game;
 mod heuristic;
+mod rollout;
 mod search;
 mod sync_check;
 mod turn_input;
@@ -16,7 +17,8 @@ use std::time::{Duration, Instant};
 use sync_check::SyncCheck;
 
 const FIRST_TURN_MS: u64 = 900;
-const TURN_MS: u64 = 85;
+/// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once).
+const TURN_MS: u64 = 70;
 
 /// Short label of an action for the viewer message, e.g. `R+B` = bomb then go right.
 fn label(a: usize) -> String {
@@ -37,7 +39,6 @@ fn main() {
     let mut lines = stdin.lock().lines().map_while(Result::ok);
     let Some(init) = lines.next() else { return };
     let my_id = turn_input::read_ints(&init).get(2).copied().unwrap_or(0) as usize;
-    let opp = 1 - my_id;
     let mut search = Search::new(0x9E37_79B9_7F4A_7C15);
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
@@ -48,7 +49,12 @@ fn main() {
         sync.observe(&state);
         let res = search.run(&state, start + budget);
         budget = Duration::from_millis(TURN_MS);
-        let (mine, predicted) = (res.actions[my_id], res.actions[opp]);
+        let mine = res.actions[my_id];
+        // Predicted move of each living opponent, e.g. `P:1R+B,2S`.
+        let predictions: Vec<String> = (0..game::P)
+            .filter(|&p| p != my_id && state.players[p].alive)
+            .map(|p| format!("{p}{}", label(res.actions[p])))
+            .collect();
         eprintln!(
             "iters={} ms={} pred_hits={}/{} desyncs={}",
             res.iterations,
@@ -57,8 +63,8 @@ fn main() {
             sync.predictions,
             sync.desyncs
         );
-        writeln!(out, "{} P:{}", command(&state, my_id, mine), label(predicted)).unwrap();
+        writeln!(out, "{} P:{}", command(&state, my_id, mine), predictions.join(",")).unwrap();
         out.flush().unwrap();
-        sync.record(state, mine, predicted);
+        sync.record(state, mine, res.actions);
     }
 }

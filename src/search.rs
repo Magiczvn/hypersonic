@@ -2,12 +2,13 @@
 //!
 //! Each player has its own tree over its own actions. Every iteration both
 //! players pick an action by UCB1 in their own tree (random rollout once out of
-//! tree), the joint actions are simulated, and the reward is backed up:
-//! +reward for player 0, -reward for player 1 (zero-sum on score difference).
-//! The opponent's most visited root action is our prediction of its move.
+//! tree), the joint actions are simulated, and each player backs up its own
+//! reward: its score minus the mean score of the others (zero-sum for 2 players).
+//! Each opponent's most visited root action is our prediction of its move.
 
-use crate::game::{State, ACTIONS};
+use crate::game::{State, ACTIONS, P};
 use crate::heuristic::bombing_potential;
+use crate::rollout::{danger_map, rollout_action};
 use std::time::Instant;
 
 const DEPTH: usize = 14;
@@ -19,7 +20,7 @@ const ITEM_VALUE: f32 = 0.6;
 const DEATH_VALUE: f32 = 30.0;
 const REWARD_SCALE: f32 = 0.2;
 const UCB_C: f32 = 0.8;
-const MAX_NODES: usize = 150_000;
+const MAX_NODES: usize = 100_000;
 const NONE: u32 = u32::MAX;
 
 #[derive(Clone, Copy, Default)]
@@ -53,19 +54,18 @@ impl Rng {
 
 pub struct SearchResult {
     /// Best action per player id (most visited at the root).
-    pub actions: [usize; 2],
+    pub actions: [usize; P],
     pub iterations: u32,
 }
 
 pub struct Search {
-    trees: [Vec<Node>; 2],
+    trees: [Vec<Node>; P],
     rng: Rng,
 }
 
 impl Search {
     pub fn new(seed: u64) -> Search {
-        let pool = || Vec::with_capacity(MAX_NODES);
-        Search { trees: [pool(), pool()], rng: Rng(seed | 1) }
+        Search { trees: std::array::from_fn(|_| Vec::with_capacity(MAX_NODES)), rng: Rng(seed | 1) }
     }
 
     pub fn run(&mut self, root: &State, deadline: Instant) -> SearchResult {
@@ -81,7 +81,7 @@ impl Search {
             iterations += 1;
         }
         let best = |t: &Vec<Node>| (0..ACTIONS).max_by_key(|&a| t[0].visits[a]).unwrap_or(0);
-        SearchResult { actions: [best(&self.trees[0]), best(&self.trees[1])], iterations }
+        SearchResult { actions: std::array::from_fn(|p| best(&self.trees[p])), iterations }
     }
 
     fn select(&mut self, p: usize, node: u32, mask: u16) -> usize {
@@ -104,28 +104,38 @@ impl Search {
 
     fn iterate(&mut self, root: &State) {
         let mut s = root.clone();
-        let mut node = [0u32; 2];
-        let mut expanded = [false; 2];
-        let mut path = [[(0u32, 0u8); DEPTH]; 2];
-        let mut path_len = [0usize; 2];
-        let (mut reward, mut discount) = (0.0f32, 1.0f32);
+        let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        let mut node: [u32; P] = std::array::from_fn(|p| if in_game[p] { 0 } else { NONE });
+        let mut expanded = [false; P];
+        let mut path = [[(0u32, 0u8); DEPTH]; P];
+        let mut path_len = [0usize; P];
+        // Per-player score in boxes: boxes + items - death penalty, discounted by turn.
+        let mut score = [0.0f32; P];
+        let mut discount = 1.0f32;
 
         let mut game_over = false;
         for _ in 0..DEPTH {
-            let g = s.explode();
-            reward += discount * (g[0] - g[1]) as f32;
-            let alive = [s.players[0].alive, s.players[1].alive];
-            if alive != [true, true] {
-                // Survivor wins; both dead = decided by boxes (already counted).
-                reward += discount * DEATH_VALUE * (alive[0] as i32 - alive[1] as i32) as f32;
-                game_over = true;
+            let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
+            let gains = s.explode();
+            for p in 0..P {
+                score[p] += discount * gains[p] as f32;
+                if was_alive[p] && !s.players[p].alive {
+                    score[p] -= discount * DEATH_VALUE;
+                }
+            }
+            if s.alive_count() <= 1 {
+                game_over = true; // last one standing wins; ties decided by boxes
                 break;
             }
-            let mut acts = [0usize; 2];
-            for p in 0..2 {
+            let mut acts = [0usize; P];
+            let danger = node.contains(&NONE).then(|| danger_map(&s));
+            for p in 0..P {
                 let mask = s.legal_mask(p);
                 if node[p] == NONE {
-                    acts[p] = self.rng.pick(mask);
+                    acts[p] = match &danger {
+                        Some(d) if s.players[p].alive => rollout_action(&s, p, d, self.rng.next()),
+                        _ => 0,
+                    };
                     continue;
                 }
                 let a = self.select(p, node[p], mask);
@@ -135,30 +145,39 @@ impl Search {
                 node[p] = self.descend(p, node[p], a, &mut expanded[p]);
             }
             let picked = s.act(acts);
-            reward += discount * ITEM_VALUE * (picked[0] - picked[1]) as f32;
+            for p in 0..P {
+                score[p] += discount * ITEM_VALUE * picked[p] as f32;
+            }
             discount *= GAMMA;
         }
-        // Let bombs still ticking go off so their boxes are credited. Players stand
-        // still here, so deaths are ignored (they could still dodge in reality).
-        for _ in 0..8 {
-            if game_over || s.bombs.is_empty() {
-                break;
-            }
-            let g = s.explode();
-            reward += discount * (g[0] - g[1]) as f32;
-            s.act([0, 0]);
-        }
         if !game_over {
-            reward += discount * POTENTIAL_WEIGHT * (bombing_potential(&s, 0) - bombing_potential(&s, 1));
+            // Let bombs still ticking go off so their boxes are credited. Players stand
+            // still here, so deaths are ignored (they could still dodge in reality).
+            for _ in 0..8 {
+                if s.bombs.is_empty() {
+                    break;
+                }
+                let gains = s.explode();
+                for p in 0..P {
+                    score[p] += discount * gains[p] as f32;
+                }
+                s.act([0; P]);
+            }
+            for p in (0..P).filter(|&p| s.players[p].alive) {
+                score[p] += discount * POTENTIAL_WEIGHT * bombing_potential(&s, p);
+            }
         }
-        let r = reward * REWARD_SCALE;
 
-        for p in 0..2 {
-            let signed = if p == 0 { r } else { -r };
+        // Reward of p = own score - mean score of the other players in the game
+        // (zero-sum with two players).
+        let players = in_game.iter().filter(|&&g| g).count().max(2) as f32;
+        let total: f32 = (0..P).filter(|&p| in_game[p]).map(|p| score[p]).sum();
+        for p in (0..P).filter(|&p| in_game[p]) {
+            let r = REWARD_SCALE * (score[p] - (total - score[p]) / (players - 1.0));
             for &(n, a) in &path[p][..path_len[p]] {
                 let node = &mut self.trees[p][n as usize];
                 node.visits[a as usize] += 1;
-                node.value[a as usize] += signed;
+                node.value[a as usize] += r;
                 node.total += 1;
             }
         }

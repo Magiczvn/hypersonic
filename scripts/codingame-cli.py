@@ -1,6 +1,6 @@
 """Small CodinGame API client for the Hypersonic bot (token from ~/.config/codingame/token).
 
-  python scripts/codingame-cli.py test [--games 3] [--opponent default] [--file submission/hypersonic-bot.rs]
+  python scripts/codingame-cli.py test [--games 3] [--opponent default] [--players 2-4] [--file submission/hypersonic-bot.rs]
   python scripts/codingame-cli.py submit [--file ...]
   python scripts/codingame-cli.py progress | opponents | statement
 
@@ -80,7 +80,7 @@ def cmd_test(args) -> None:
     logs = ROOT / "logs"
     logs.mkdir(exist_ok=True)
     for _ in range(args.games):
-        body = {**code_body(args), "opponents": [args.opponent]}
+        body = {**code_body(args), "opponents": [args.opponent] * (args.players - 1)}
         if args.seed:
             body["game_options"] = f"seed={args.seed}"
         res = call("POST", f"/puzzles/{PUZZLE}/test-games?wait=30", body)
@@ -97,6 +97,7 @@ def main() -> None:
     parser.add_argument("command", choices=["test", "submit", "progress", "opponents", "statement"])
     parser.add_argument("--games", type=int, default=1)
     parser.add_argument("--opponent", default="default")
+    parser.add_argument("--players", type=int, default=2, choices=[2, 3, 4], help="players per test game")
     parser.add_argument("--seed")
     parser.add_argument("--file", default="submission/hypersonic-bot.rs")
     args = parser.parse_args()

@@ -1,6 +1,6 @@
 //! Parses the referee's stdin into a `State`.
 
-use crate::game::{idx, Bomb, State, H};
+use crate::game::{idx, Bomb, State, H, P};
 
 pub fn read_ints(line: &str) -> Vec<i32> {
     line.split_whitespace().filter_map(|t| t.parse().ok()).collect()
@@ -9,6 +9,10 @@ pub fn read_ints(line: &str) -> Vec<i32> {
 /// Reads one turn (grid rows, entity count, entities). `None` at end of input.
 pub fn read_turn(lines: &mut impl Iterator<Item = String>) -> Option<State> {
     let mut s = State::empty();
+    // Only players listed this turn are in the game.
+    for p in &mut s.players {
+        p.alive = false;
+    }
     for y in 0..H {
         let row = lines.next()?;
         // '.' floor, 'X' wall, digit = box holding that item (0 = empty box).
@@ -29,8 +33,9 @@ pub fn read_turn(lines: &mut impl Iterator<Item = String>) -> Option<State> {
         }
         let (etype, owner, pos) = (e[0], e[1] as usize, idx(e[2], e[3]));
         match etype {
-            0 if owner < 2 => {
+            0 if owner < P => {
                 let p = &mut s.players[owner];
+                p.alive = true;
                 p.pos = pos;
                 p.bombs_left = e[4] as u8;
                 p.range = e[5] as u8;

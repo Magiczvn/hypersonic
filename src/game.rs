@@ -1,4 +1,4 @@
-//! Hypersonic rules simulator (Wood 1: walls, items, enemy bombs kill).
+//! Hypersonic rules simulator (Bronze: up to 4 players, walls, items, every bomb kills).
 //!
 //! A round is split in two so the search can pick actions with exact legality:
 //! `explode()` (timers tick, chain explosions, scoring) then `act()` (bombs are
@@ -9,6 +9,8 @@ pub const W: i32 = 13;
 pub const H: i32 = 11;
 pub const N: usize = (W * H) as usize;
 pub const BOMB_TIMER: u8 = 8;
+/// Player slots. Absent / eliminated players have `alive == false`.
+pub const P: usize = 4;
 /// Action slots: direction (0 stay, 1 right, 2 left, 3 down, 4 up), +5 = place a bomb first.
 pub const ACTIONS: usize = 10;
 pub const DIRS: [(i32, i32); 5] = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)];
@@ -38,7 +40,7 @@ pub struct State {
     /// Item in a cell: inside the box if `boxes[c]`, else lying on the floor. 0 = none.
     pub items: [u8; N],
     pub bombs: Vec<Bomb>,
-    pub players: [Player; 2],
+    pub players: [Player; P],
     /// Boxes hit this round: they still block moves, removed at the end of `act()`.
     doomed: Vec<u8>,
 }
@@ -61,7 +63,9 @@ pub fn neighbor(pos: u8, dir: usize) -> Option<u8> {
 impl State {
     pub fn empty() -> State {
         let p = Player { pos: 0, bombs_left: 1, range: 3, alive: true };
-        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), players: [p, p], doomed: Vec::new() }
+        let gone = Player { alive: false, ..p };
+        // Two players by default (tests); the input parser sets who is really in the game.
+        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), players: [p, p, gone, gone], doomed: Vec::new() }
     }
 
     pub fn bomb_at(&self, pos: u8) -> bool {
@@ -112,12 +116,12 @@ impl State {
     }
 
     /// Round phase 1: tick timers and resolve explosions. Returns boxes scored per player.
-    pub fn explode(&mut self) -> [i32; 2] {
+    pub fn explode(&mut self) -> [i32; P] {
         for b in &mut self.bombs {
             b.timer = b.timer.saturating_sub(1);
         }
         if !self.bombs.iter().any(|b| b.timer == 0) {
-            return [0, 0];
+            return [0; P];
         }
         debug_assert!(self.bombs.len() <= 64);
         let mut exploded: u64 = 0;
@@ -146,21 +150,21 @@ impl State {
                 }
             });
         }
-        // Enemy explosions eliminate (own bombs never hurt their owner).
-        for p in 0..2 {
-            let enemy_bit = 1 << (1 - p);
-            if hit[self.players[p].pos as usize] & enemy_bit != 0 {
-                self.players[p].alive = false;
+        // Any explosion eliminates the players it hits, the bomb's owner included.
+        for pl in &mut self.players {
+            if hit[pl.pos as usize] != 0 {
+                pl.alive = false;
             }
         }
-        let mut gains = [0i32; 2];
+        let mut gains = [0i32; P];
         for (c, &h) in hit.iter().enumerate() {
             if h == 0 {
                 continue;
             }
             if self.boxes[c] {
-                gains[0] += (h & 1) as i32;
-                gains[1] += ((h >> 1) & 1) as i32;
+                for (p, g) in gains.iter_mut().enumerate() {
+                    *g += ((h >> p) & 1) as i32;
+                }
                 self.doomed.push(c as u8);
             } else {
                 self.items[c] = 0; // floor item destroyed
@@ -175,10 +179,10 @@ impl State {
         gains
     }
 
-    /// Round phase 2: both players act simultaneously (`actions` indexed by player id).
+    /// Round phase 2: all players act simultaneously (`actions` indexed by player id).
     /// Returns the number of items picked up per player.
-    pub fn act(&mut self, actions: [usize; 2]) -> [i32; 2] {
-        let mut placed: [Option<Bomb>; 2] = [None, None];
+    pub fn act(&mut self, actions: [usize; P]) -> [i32; P] {
+        let mut placed: [Option<Bomb>; P] = [None; P];
         for (p, &a) in actions.iter().enumerate() {
             let pl = self.players[p];
             if a >= 5 && pl.alive && pl.bombs_left > 0 && !self.bomb_at(pl.pos) {
@@ -194,9 +198,12 @@ impl State {
             }
         }
         // Items are picked by every player standing on them (simultaneous arrival shares).
-        let mut picked = [0i32; 2];
-        for p in 0..2 {
+        let mut picked = [0i32; P];
+        for p in 0..P {
             let c = self.players[p].pos as usize;
+            if !self.players[p].alive {
+                continue;
+            }
             match self.items[c] {
                 ITEM_RANGE if !self.boxes[c] => self.players[p].range += 1,
                 ITEM_BOMB if !self.boxes[c] => self.players[p].bombs_left += 1,
@@ -204,7 +211,7 @@ impl State {
             }
             picked[p] += 1;
         }
-        for p in 0..2 {
+        for p in (0..P).filter(|&p| self.players[p].alive) {
             let c = self.players[p].pos as usize;
             if !self.boxes[c] {
                 self.items[c] = 0;
@@ -225,8 +232,12 @@ impl State {
         picked
     }
 
+    pub fn alive_count(&self) -> usize {
+        self.players.iter().filter(|p| p.alive).count()
+    }
+
     /// Full round: `explode()` then `act()`. Returns boxes scored per player.
-    pub fn step(&mut self, actions: [usize; 2]) -> [i32; 2] {
+    pub fn step(&mut self, actions: [usize; P]) -> [i32; P] {
         let gains = self.explode();
         self.act(actions);
         gains

@@ -1,23 +1,24 @@
 # Thuật toán & chiến thuật bot Hypersonic
 
 Code: `src/*.rs` (Rust). CodinGame chỉ nhận 1 file → `scripts/bundle-rust.py` gộp thành `submission/hypersonic-bot.rs`.
-League hiện tại: **Wood 1** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → Wood 1).
+League hiện tại: **Bronze** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #1/190 Wood 1 → Bronze).
 
 | Submission | Ngày | Thuật toán |
 |---|---|---|
 | 41801444 | 2026-11-24 | Python, tham lam 1 bước |
 | 41801457 | 2026-11-24 | Rust, tham lam 1 bước → #1 Wood 3, thăng hạng |
 | 41801675 | 2026-11-24 | Rust, Smitsimax + mô phỏng luật Wood 2 (vật phẩm) → #1 Wood 2, thăng hạng |
-| 41801876 | 2026-11-24 | + luật Wood 1: tường, bom đối thủ giết người, phần thưởng sống/chết |
+| 41801876 | 2026-11-24 | + luật Wood 1: tường, bom đối thủ giết người, phần thưởng sống/chết → #1 Wood 1, thăng hạng |
+| 41802590 | 2026-11-24 | + luật Bronze: tối đa 4 người, bom mình cũng giết mình; rollout có định hướng; 70 ms/lượt |
 
-## 1. Luật đang áp dụng (Wood 1)
+## 1. Luật đang áp dụng (Bronze)
 
 - Lưới 13×11. `.` sàn, `X` tường (không đi qua, chặn nổ, không phá được), chữ số = hộp (`0` rỗng, `1` chứa vật phẩm tăng tầm, `2` chứa vật phẩm thêm bom).
-- 2 người chơi, hành động **đồng thời**.
-- **Bom đối thủ giết người** (kể cả khi bom của mình bị kích nổ dây chuyền bởi bom đối thủ, tia của bom mình vẫn không hại mình). Bom của mình vô hại với mình.
+- **2–4 người chơi**, mỗi người ở một góc, hành động **đồng thời**.
+- **Mọi vụ nổ giết người đứng trong tia nổ — kể cả chủ quả bom.**
 - Bom nổ sau 8 lượt, tầm nổ `range` (ban đầu 3), nổ dây chuyền.
 - Vật phẩm: `1` = +1 tầm nổ (cho bom đặt sau), `2` = +1 bom mang được.
-- Thắng = **sống lâu hơn đối thủ**. Cả hai chết cùng lúc hoặc hết 200 lượt → so số hộp đã phá. 100 ms/lượt (lượt đầu 1000 ms).
+- Thắng = **người cuối cùng sống sót**. Chết cùng lượt → xếp theo số hộp đã phá. Hết 200 lượt, hoặc 20 lượt sau khi hộp cuối bị phá, hoặc trạng thái không đổi 20 lượt → mọi người còn sống coi như bị loại cùng lúc (xếp theo hộp). 100 ms/lượt (lượt đầu 1000 ms).
 
 ## 2. Kiến trúc
 
@@ -25,6 +26,7 @@ League hiện tại: **Wood 1** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 |---|---|
 | `game.rs` | Bộ mô phỏng luật chính xác (`explode()` + `act()`) |
 | `game_tests.rs` | 15 unit test cho luật |
+| `rollout.rs` | Chính sách rollout: tránh ô trong tầm nổ, thỉnh thoảng đặt bom |
 | `turn_input.rs` | Đọc stdin → `State` |
 | `search.rs` | Smitsimax (MCTS tách đôi) |
 | `heuristic.rs` | Tiềm năng vị trí ở lá (thuật toán tham lam cũ) |
@@ -35,7 +37,7 @@ League hiện tại: **Wood 1** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 
 Search chỉ tốt khi mô phỏng **giống hệt** server. Mỗi lượt chia 2 pha để chọn nước đi hợp lệ chính xác:
 
-1. `explode()`: mọi bom −1; bom về 0 nổ ngay, nổ dây chuyền. Tia nổ = ô tâm + `range−1` ô mỗi hướng, dừng ở (và tính cả) hộp / vật phẩm / bom, dừng **trước** tường. Hộp trúng: +1 điểm cho **mỗi** chủ của vụ nổ trúng nó. Vật phẩm trên sàn trúng nổ bị phá. Người chơi đứng trong tia nổ của **đối thủ** bị loại (người chết chỉ còn nước "đứng yên").
+1. `explode()`: mọi bom −1; bom về 0 nổ ngay, nổ dây chuyền. Tia nổ = ô tâm + `range−1` ô mỗi hướng, dừng ở (và tính cả) hộp / vật phẩm / bom, dừng **trước** tường. Hộp trúng: +1 điểm cho **mỗi** chủ của vụ nổ trúng nó. Vật phẩm trên sàn trúng nổ bị phá. Người chơi đứng trong tia nổ (của bất kỳ ai, kể cả mình) bị loại; người chết chỉ còn nước "đứng yên". Tối đa 4 người chơi (`P = 4`); người không có trong input = `alive: false`.
 2. `act()`: đặt bom (nếu còn bom và ô chưa có bom) → di chuyển → nhặt vật phẩm → hộp bị phá biến mất, lộ vật phẩm bên trong → bom đã nổ rời bản đồ và trả lại cho chủ → bom mới xuất hiện (timer 8).
 
 ### Các chi tiết luật tìm ra nhờ đối chiếu với game thật (statement không nói rõ)
@@ -68,11 +70,12 @@ Kết quả: **0 desync** trên 3 trận test liên tiếp.
   - `+ 0.5 × (tiềm năng vị trí mình − của đối thủ)` ở lá: tiềm năng = max `hộp/(khoảng cách+2)` (chính là bot tham lam cũ).
   - **Sống/chết**: có người bị loại → mô phỏng dừng (trạng thái kết thúc), thưởng `±30` (tính bằng hộp) cho bên sống sót. Nhờ cây UCB riêng của đối thủ cố tối đa phần của nó, search tự tìm cách **né bom và gài bẫy** đối thủ, không cần luật né bom viết tay.
   - Ở pha cho bom còn lại nổ hết sau lá, người chơi đứng yên → bỏ qua cái chết ở pha này (thực tế họ vẫn né được).
-- Lan truyền ngược: cây người chơi 0 cộng `+r`, cây người chơi 1 cộng `−r` (tổng bằng 0). Mỗi bên đều cố tối đa phần của mình → **đối thủ được mô hình như một người chơi hợp lý**.
-- Hết giờ (85 ms, lượt đầu 900 ms): chọn nước được thăm nhiều nhất ở gốc cây mình.
+- Lan truyền ngược: mỗi người chơi `p` nhận `r_p = điểm_p − trung bình điểm các người chơi khác` (2 người → đúng bằng zero-sum). Mỗi bên đều cố tối đa phần của mình → **đối thủ được mô hình như một người chơi hợp lý**.
+- **Rollout** (ra khỏi cây): không còn ngẫu nhiên thuần. Từ Bronze bom mình cũng giết mình; rollout ngẫu nhiên (một nửa số nước là đặt bom) tự sát liên tục làm search sợ đặt bom. `rollout.rs` chọn ngẫu nhiên trong các nước đi ra **ngoài tầm nổ của mọi quả bom** (nếu có), và chỉ đặt bom với xác suất 1/8.
+- Hết giờ (70 ms, lượt đầu 900 ms — 85 ms từng bị timeout trên máy CodinGame): chọn nước được thăm nhiều nhất ở gốc cây mình.
 
 ### Dự đoán đối thủ
-- Nước được thăm nhiều nhất ở gốc **cây đối thủ** = dự đoán nước đi của đối thủ. In kèm lệnh, ví dụ `MOVE 3 4 P:R+B` (dự đoán: đặt bom rồi sang phải) — hiện trong viewer.
+- Nước được thăm nhiều nhất ở gốc **cây của từng đối thủ** = dự đoán nước đi của đối thủ đó. In kèm lệnh, ví dụ `MOVE 3 4 P:1R+B,2S` (dự đoán: người 1 đặt bom rồi sang phải, người 2 đứng yên) — hiện trong viewer.
 - Lượt sau, `sync_check` suy ra nước thật của đối thủ (từ vị trí mới và bom mới) và đếm số lần đoán đúng: `pred_hits=x/y` trong stderr.
 - Hiện đoán đúng ~15–25% so với boss: boss không chơi "hợp lý" theo hàm thưởng của mình, và nhiều nước gần như tương đương (đi vòng trái hay phải đều tới cùng chỗ). Dự đoán chủ yếu giúp mình **chọn nước tốt khi đối thủ chơi tốt**, không phải đoán chính xác từng bước.
 
@@ -95,11 +98,13 @@ Hiệu năng: ~1.500–4.000 vòng lặp/lượt trên server CodinGame trong 85
 | Bossonic (boss Wood 3), bot tham lam | thắng 6/6 (vd 26–4) |
 | HyperBoss (boss Wood 2), Smitsimax | thắng 3/3: 24–8, 22–8, 21–4 (0 desync) |
 | Bossura (boss Wood 1), Smitsimax + luật chết | thắng 4/4, **cả 4 trận tiêu diệt boss** (lượt 76–125), 0 desync |
+| Boss Bronze, 2 người | 1 thắng (tiêu diệt boss), 1 hoà-thua (cùng chết, ít hộp hơn), 0 desync |
+| Boss Bronze, 4 người | sống sót đến cuối nhưng phá ít hộp (5–7 so với 13–24) → hạng 2–4, 0 desync |
 
 ## 6. Hạn chế & hướng tiếp theo
 
-- Né bom phụ thuộc vào việc search có thăm đủ nhánh nguy hiểm không; nếu thấy chết oan trong log → thêm bộ lọc an toàn (loại nước đi mà mọi nhánh con đều chết).
-- Bronze+: có thể nhiều hơn 2 người chơi → `State.players` đang cố định 2, cần tổng quát hoá.
+- **Phá hộp kém ở Bronze** (vấn đề chính hiện tại): với 4 người chỉ ~1.000–3.000 vòng lặp/lượt cho 4 cây → cây mỏng; cây đối thủ khám phá nhiều nước đặt bom gần mình → bot quá thận trọng. Hướng sửa: mô phỏng đối thủ bằng chính sách rollout thay vì cây (khi > 2 người), tăng tốc mô phỏng, tinh chỉnh `DEATH_VALUE`/`ITEM_VALUE`, và xây **arena local** dùng bộ mô phỏng (đã 0 desync) để thử tham số không tốn lượt test của CodinGame.
+- Chưa mô phỏng luật kết thúc "20 lượt sau khi hết hộp" (ít ảnh hưởng với độ sâu 14).
 - Rollout ngẫu nhiên thuần → có thể thay bằng rollout có định hướng (ưu tiên đi về phía hộp) để tăng chất lượng.
 - Tăng số vòng lặp: thay `Vec<Bomb>` bằng mảng cố định, bitboard cho bom, tái sử dụng cây giữa các lượt.
 - Tinh chỉnh tham số bằng cách chạy nhiều test game cùng seed (`--seed`).
@@ -120,6 +125,10 @@ python scripts/bundle-rust.py
 
 ```powershell
 python scripts/codingame-cli.py test --games 3
+```
+
+```powershell
+python scripts/codingame-cli.py test --games 2 --players 4
 ```
 
 ```powershell

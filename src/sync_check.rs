@@ -5,11 +5,12 @@
 //! turn we infer the opponent's real action from the new input, replay the
 //! round in the simulator and compare with what the referee sent.
 
-use crate::game::{neighbor, Bomb, State, BOMB_TIMER};
+use crate::game::{neighbor, Bomb, State, BOMB_TIMER, P};
 
 pub struct SyncCheck {
     my_id: usize,
-    prev: Option<(State, usize, usize)>,
+    /// Last turn: state, my action, predicted action of every player.
+    prev: Option<(State, usize, [usize; P])>,
     pub predictions: u32,
     pub hits: u32,
     pub desyncs: u32,
@@ -37,14 +38,13 @@ impl SyncCheck {
 
     pub fn observe(&mut self, now: &State) {
         let Some((before, mine, predicted)) = self.prev.take() else { return };
-        let opp = 1 - self.my_id;
-        let real = infer_action(&before, now, opp);
-        self.predictions += 1;
-        self.hits += (real == predicted) as u32;
-
-        let mut acts = [0; 2];
+        let mut acts = [0; P];
+        for p in (0..P).filter(|&p| p != self.my_id && before.players[p].alive) {
+            acts[p] = infer_action(&before, now, p);
+            self.predictions += 1;
+            self.hits += (acts[p] == predicted[p]) as u32;
+        }
         acts[self.my_id] = mine;
-        acts[opp] = real;
         let mut sim = before;
         sim.step(acts);
         let mut diffs = Vec::new();
@@ -55,8 +55,10 @@ impl SyncCheck {
             let cells: Vec<usize> = (0..sim.items.len()).filter(|&c| sim.items[c] != now.items[c]).collect();
             diffs.push(format!("items at {cells:?}"));
         }
-        if sim.players != now.players {
-            diffs.push(format!("players sim={:?} real={:?}", sim.players, now.players));
+        // Eliminated players vanish from the input: compare the living ones only.
+        let living = |s: &State| s.players.iter().filter(|p| p.alive).copied().collect::<Vec<_>>();
+        if living(&sim) != living(now) {
+            diffs.push(format!("players sim={:?} real={:?}", living(&sim), living(now)));
         }
         if sorted_bombs(&sim) != sorted_bombs(now) {
             diffs.push(format!("bombs sim={:?} real={:?}", sorted_bombs(&sim), sorted_bombs(now)));
@@ -67,7 +69,7 @@ impl SyncCheck {
         }
     }
 
-    pub fn record(&mut self, state: State, mine: usize, predicted_opp: usize) {
-        self.prev = Some((state, mine, predicted_opp));
+    pub fn record(&mut self, state: State, mine: usize, predicted: [usize; P]) {
+        self.prev = Some((state, mine, predicted));
     }
 }
