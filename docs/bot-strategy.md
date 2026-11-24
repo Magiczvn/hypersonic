@@ -167,6 +167,9 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 | N2 (80 ván, 4 người, 6000 lượt lặp) | `depth=16` | `nearest=2` (đối thủ xa đứng yên), seed 17 / 23 | — | 35–21 / 25–36 → gộp 60–57, hoà |
 | N2 | như trên | `nearest=1,far_rollout=true`, seed 23 | — | 26–40, chết 0.51 so với 0.36/ghế |
 | N2 | như trên | `nearest=2,far_rollout=true`, seed 23 / 29 | — | 43–24 (hạng TB 2.20 so với 2.39) / 33–28 (hạng TB 2.34 so với 2.24) |
+| W (2p 80 ván, 4p 40 ván) | `depth=16` | `win=10` / `20` / `30` (thưởng người sống cuối cùng) | 20–59 / 14–66 / 12–68 | 7–23 / 14–18 / 8–20 |
+| PO | như trên | `play_on=true`, seed 37 / 41 | **42–29 / 43–30**, chết 0.28 so với 0.50/ghế | 13–18 / 32–26 (hạng TB kém hơn 0.04 / 0.16) |
+| PO | như trên | `play_on=true,death=10` | 24–53 | 5–31 |
 
 Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); log `logs/arena-silver-round*.txt`.
 
@@ -179,6 +182,10 @@ Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp
 `cargo run --release --bin replay -- logs/<game>.log <turn> [--iters N] [--cfg key=value,...]` dựng lại trận từ log test game (cần dòng `MAP` trên stderr của bot, chỉ có trong test game) bằng bộ mô phỏng, in bản đồ, bom, người chơi ở lượt `turn` (lượt thứ t của bot, frame 2t+1 khi 2 người) và thống kê gốc của search (số lượt thăm, phần thưởng TB mỗi hành động).
 
 Ví dụ trận 928445002 (bot tự sát ở frame 77): ở lượt 36 bot còn đường thoát (lên rồi rẽ sang hàng 2) nhưng search chọn đi xuống vào ngõ cụt trong vùng nổ bom của chính mình (`down` 19939 lượt thăm, −0.435; `up` 33, −0.856). Nguyên nhân: khi 2 người, chết làm mô phỏng kết thúc (`alive_count ≤ 1`) nên điểm của đối thủ bị "đóng băng"; khi bot đang thua hộp, chết sớm với phạt chỉ 5 hộp trông có lợi hơn sống tiếp. Với `death=15` hoặc `30` bot chọn thoát.
+
+Sửa: `play_on=true` (mặc định từ 2026-11-25): khi gốc còn ≤ 2 người sống, mô phỏng chạy tiếp sau khi một bên chết để người sống tiếp tục được cộng hộp; chỉ dừng khi không còn ai. Lượt 36 của trận trên giờ chọn `up` (thoát). Thử `win` (thưởng người sống cuối) thay thế: hết tự sát nhưng thụ động, thua đậm cả arena lẫn boss Gold (4/4 ván 2 người thua hộp 7–13 so với 25–37, cùng seed bản cũ thắng 3) → bỏ (`win=0`). Với 4 người ở gốc `play_on` làm hạng TB hơi kém nên chỉ bật khi ≤ 2 người.
+
+Còn tồn tại: hai bên cùng chết một lượt thì phạt chết triệt tiêu nhau, nên bot sẵn sàng đổi mạng khi ngang hộp (gặp 2 lần trong test với boss Gold: hoà 20–20, thua 23–25).
 
 ## 8. Quy trình làm việc
 

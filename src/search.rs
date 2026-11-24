@@ -161,6 +161,7 @@ impl Search {
         let mut score = [0.0f32; P];
         let mut discount = 1.0f32;
 
+        let play_on = cfg.play_on && root.alive_count() <= 2;
         let mut game_over = false;
         for _ in 0..cfg.depth {
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
@@ -171,7 +172,14 @@ impl Search {
                     score[p] -= discount * cfg.death_value;
                 }
             }
-            if s.alive_count() <= 1 {
+            let alive = s.alive_count();
+            if alive <= 1 && was_alive.iter().filter(|&&a| a).count() > 1 {
+                // The last elimination: the one left standing wins the real game.
+                for p in (0..P).filter(|&p| s.players[p].alive) {
+                    score[p] += discount * cfg.win_value;
+                }
+            }
+            if alive == 0 || (alive == 1 && !play_on) {
                 game_over = true; // last one standing wins; ties decided by boxes
                 break;
             }

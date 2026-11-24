@@ -16,6 +16,18 @@ pub struct SearchConfig {
     pub item_value: f32,
     /// Penalty for being eliminated, in boxes.
     pub death_value: f32,
+    /// Bonus for the last player standing when the simulated game ends with
+    /// eliminations, in boxes. Elimination order decides the real ranking whatever
+    /// the boxes, and without it dying ends the simulation and freezes the
+    /// opponent's score, which can make suicide look good when behind on boxes.
+    pub win_value: f32,
+    /// true, with at most 2 players alive at the root: the simulation goes on after
+    /// the last elimination while anyone is alive, so the survivor keeps scoring.
+    /// Without it the survivor's score is frozen, which made suicide look good when
+    /// behind on boxes (game 928445002). Arena: 2 players 85-59 outright wins over
+    /// 160 games, deaths 0.28 vs 0.50 per seat; with 4 players at the root it was
+    /// slightly worse on average rank, hence the 2-player gate.
+    pub play_on: bool,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
@@ -39,6 +51,8 @@ impl Default for SearchConfig {
             ucb_c: 0.8,
             item_value: 1.5, // arena round 3 (was 0.6)
             death_value: 5.0, // arena rounds 1-3 (was 30: far too cautious)
+            win_value: 0.0,
+            play_on: true,
             potential_weight: 0.5,
             bomb_odds: 8,
             opponent_trees: true,
@@ -66,6 +80,8 @@ impl SearchConfig {
                 "ucb" => c.ucb_c = num(key, value)?,
                 "item" => c.item_value = num(key, value)?,
                 "death" => c.death_value = num(key, value)?,
+                "play_on" => c.play_on = num(key, value)?,
+                "win" => c.win_value = num(key, value)?,
                 "potential" => c.potential_weight = num(key, value)?,
                 "bomb_odds" => c.bomb_odds = num(key, value)?,
                 "opp_trees" => c.opponent_trees = num(key, value)?,
