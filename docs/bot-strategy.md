@@ -1,7 +1,7 @@
 # Thuật toán & chiến thuật bot Hypersonic
 
 Code: `src/*.rs` (Rust). CodinGame chỉ nhận 1 file → `scripts/bundle-rust.py` gộp thành `submission/hypersonic-bot.rs`.
-League hiện tại: **Bronze** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #1/190 Wood 1 → Bronze).
+League hiện tại: **Silver** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #1/190 Wood 1 → #2/915 Bronze, trên boss Bossanova #3 → Silver).
 
 | Submission | Ngày | Thuật toán |
 |---|---|---|
@@ -12,7 +12,9 @@ League hiện tại: **Bronze** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 | 41802590 | 2026-11-24 | + luật Bronze: tối đa 4 người, bom mình cũng giết mình; rollout có định hướng; 70 ms/lượt |
 | 41803072 | 2026-11-24 | Tinh chỉnh bằng arena: `death 30→5`, `item 0.6→1.5` → hạng 1 cả 6 trận test với boss Bronze |
 
-## 1. Luật đang áp dụng (Bronze)
+## 1. Luật đang áp dụng (Bronze = Silver)
+
+Silver không thêm luật mới so với Bronze (đã so sánh statement: chỉ khác phần tóm tắt). Bộ mô phỏng giữ nguyên; 3 trận test ở Silver (2 trận 2 người, 1 trận 4 người) đều 0 desync, 0 timeout.
 
 - Lưới 13×11. `.` sàn, `X` tường (không đi qua, chặn nổ, không phá được), chữ số = hộp (`0` rỗng, `1` chứa vật phẩm tăng tầm, `2` chứa vật phẩm thêm bom).
 - **2–4 người chơi**, mỗi người ở một góc, hành động **đồng thời**.
@@ -104,6 +106,7 @@ Hiệu năng: ~1.500–4.000 vòng lặp/lượt trên server CodinGame trong 85
 | Bossura (boss Wood 1), Smitsimax + luật chết | thắng 4/4, **cả 4 trận tiêu diệt boss** (lượt 76–125), 0 desync |
 | Boss Bronze, 2 người | 1 thắng (tiêu diệt boss), 1 hoà-thua (cùng chết, ít hộp hơn), 0 desync |
 | Boss Bronze, 4 người | sống sót đến cuối nhưng phá ít hộp (5–7 so với 13–24) → hạng 2–4, 0 desync |
+| Boss Silver (chưa có submit mới), 2 người / 4 người | 2 trận 2 người: 1 tiêu diệt boss, 1 thắng 17–13 hộp; 1 trận 4 người: hạng 2 (11 hộp so với 12); 0 desync |
 | Boss Bronze, sau tinh chỉnh arena | **hạng 1 cả 6 trận** (3 trận 2 người — 2 lần tiêu diệt boss; 3 trận 4 người — 12–17 hộp, nhiều nhất) |
 
 ## 6. Hạn chế & hướng tiếp theo
