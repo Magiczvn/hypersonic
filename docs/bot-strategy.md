@@ -1,7 +1,7 @@
 # Thuật toán & chiến thuật bot Hypersonic
 
 Code: `src/*.rs` (Rust). CodinGame chỉ nhận 1 file → `scripts/bundle-rust.py` gộp thành `submission/hypersonic-bot.rs`.
-League hiện tại: **Silver** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #1/190 Wood 1 → #2/915 Bronze, trên boss Bossanova #3 → Silver).
+League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #1/190 Wood 1 → #2/915 Bronze, trên boss Bossanova #3 → Silver → Gold với submission 41805037; boss Gold: RiverBoss).
 
 | Submission | Ngày | Thuật toán |
 |---|---|---|
@@ -11,11 +11,12 @@ League hiện tại: **Silver** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 →
 | 41801876 | 2026-11-24 | + luật Wood 1: tường, bom đối thủ giết người, phần thưởng sống/chết → #1 Wood 1, thăng hạng |
 | 41802590 | 2026-11-24 | + luật Bronze: tối đa 4 người, bom mình cũng giết mình; rollout có định hướng; 70 ms/lượt |
 | 41803072 | 2026-11-24 | Tinh chỉnh bằng arena: `death 30→5`, `item 0.6→1.5` → hạng 1 cả 6 trận test với boss Bronze |
-| 41805037 | 2026-11-24 | Silver: `depth 14→16` (arena 80 trận: 2 người thắng 60% so với 32.5%, 4 người ngang) |
+| 41805037 | 2026-11-24 | Silver: `depth 14→16` (arena 80 trận: 2 người thắng 60% so với 32.5%, 4 người ngang) → lên Gold |
+| 41805910 | 2026-11-24 | Gold: bitboard cho bom (cùng hành vi, nhanh hơn ~13% ở 2 người); `nearest`/`far_rollout` có nhưng tắt |
 
-## 1. Luật đang áp dụng (Bronze = Silver)
+## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
-Silver không thêm luật mới so với Bronze (đã so sánh statement: chỉ khác phần tóm tắt). Bộ mô phỏng giữ nguyên; 3 trận test ở Silver (2 trận 2 người, 1 trận 4 người) đều 0 desync, 0 timeout.
+Silver và Gold không thêm luật mới so với Bronze (đã so sánh statement: chỉ khác phần tóm tắt). Bộ mô phỏng giữ nguyên; 3 trận test ở Silver (2 trận 2 người, 1 trận 4 người) đều 0 desync, 0 timeout.
 
 - Lưới 13×11. `.` sàn, `X` tường (không đi qua, chặn nổ, không phá được), chữ số = hộp (`0` rỗng, `1` chứa vật phẩm tăng tầm, `2` chứa vật phẩm thêm bom).
 - **2–4 người chơi**, mỗi người ở một góc, hành động **đồng thời**.
