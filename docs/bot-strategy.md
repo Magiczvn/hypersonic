@@ -12,7 +12,8 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41802590 | 2026-11-24 | + luật Bronze: tối đa 4 người, bom mình cũng giết mình; rollout có định hướng; 70 ms/lượt |
 | 41803072 | 2026-11-24 | Tinh chỉnh bằng arena: `death 30→5`, `item 0.6→1.5` → hạng 1 cả 6 trận test với boss Bronze |
 | 41805037 | 2026-11-24 | Silver: `depth 14→16` (arena 80 trận: 2 người thắng 60% so với 32.5%, 4 người ngang) → lên Gold |
-| 41805910 | 2026-11-24 | Gold: bitboard cho bom (cùng hành vi, nhanh hơn ~13% ở 2 người); `nearest`/`far_rollout` có nhưng tắt |
+| 41805910 | 2026-11-24 | Gold: bitboard cho bom (cùng hành vi, nhanh hơn ~13% ở 2 người); `nearest`/`far_rollout` có nhưng tắt — hạng 17/259 Gold |
+| 41807015 | 2026-11-25 | Gold: sửa tự sát (`play_on` khi ≤ 2 người còn sống) — **hạng 1/259 Gold** (23.77 điểm, boss RiverBoss 22.9 hạng 2), đủ điều kiện lên Legend |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
