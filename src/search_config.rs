@@ -23,6 +23,10 @@ pub struct SearchConfig {
     /// true: every player gets a UCB tree (Smitsimax, predicts opponents).
     /// false: only we get a tree, opponents play the rollout policy.
     pub opponent_trees: bool,
+    /// true: only we and the nearest opponent are simulated; the other opponents
+    /// stand still (their bombs already on the map still go off) and are left out
+    /// of the reward.
+    pub nearest_only: bool,
 }
 
 impl Default for SearchConfig {
@@ -36,6 +40,7 @@ impl Default for SearchConfig {
             potential_weight: 0.5,
             bomb_odds: 8,
             opponent_trees: true,
+            nearest_only: false,
         }
     }
 }
@@ -61,6 +66,7 @@ impl SearchConfig {
                 "potential" => c.potential_weight = num(key, value)?,
                 "bomb_odds" => c.bomb_odds = num(key, value)?,
                 "opp_trees" => c.opponent_trees = num(key, value)?,
+                "nearest_only" => c.nearest_only = num(key, value)?,
                 _ => return Err(format!("unknown key `{key}`")),
             }
         }

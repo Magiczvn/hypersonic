@@ -17,7 +17,8 @@ pub struct GameResult {
     pub turns: usize,
 }
 
-pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: u32) -> GameResult {
+/// `iters[p]`: search iterations per move for seat `p`.
+pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: &[u32; P]) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
     let mut searches: Vec<Search> =
         (0..players).map(|p| Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p])).collect();
@@ -31,7 +32,7 @@ pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: u32) 
         let mut acts = [0usize; P];
         for (p, search) in searches.iter_mut().enumerate() {
             if s.players[p].alive {
-                acts[p] = search.run(&s, p, Budget::Iterations(iters)).actions[p];
+                acts[p] = search.run(&s, p, Budget::Iterations(iters[p])).actions[p];
             }
         }
         let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);

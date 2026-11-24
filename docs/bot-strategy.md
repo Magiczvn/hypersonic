@@ -160,8 +160,13 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 | S2 | như trên | `depth=16` + `potential` 0.75/1.0 | ≈ | ≈ |
 | S2 | như trên | `depth=16,death=4` | 29–45 | 39–22 |
 | S2 | như trên | `depth=18,potential=1.0` | 43–31 | 31–32 |
+| N (40 ván) | `depth=16` | `nearest_only=true`, cùng 6000 lượt lặp | — | 16–20, chết 0.43 so với 0.35/ghế |
+| N | như trên | `nearest_only=true`, 21000 lượt lặp (≈ nhanh hơn 3.5×) | — | 17–18, hạng TB 2.53 so với 2.21, chết 0.59 so với 0.30 |
+| N | như trên | `nearest_only=true`, 10000 lượt lặp, 3 người | — | 17–18 (hạng TB 1.87 so với 1.98) |
 
 Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); log `logs/arena-silver-round*.txt`.
+
+`nearest_only` (chỉ mô phỏng mình + đối thủ gần nhất, các đối thủ khác đứng yên): nhanh hơn ~3.5× ở 4 người nhưng không thắng hơn, và chết gần gấp đôi vì không lường trước bom của đối thủ xa → giữ tắt (mặc định `false`). Arena có thêm `--iters-b` để cho biến thể B số lượt lặp riêng khi so sánh công bằng theo thời gian.
 
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 

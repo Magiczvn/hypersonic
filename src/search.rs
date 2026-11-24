@@ -6,7 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
-use crate::game::{State, ACTIONS, P};
+use crate::game::{xy, State, ACTIONS, P};
 use crate::heuristic::bombing_potential;
 use crate::rollout::{danger_map, rollout_action};
 use crate::search_config::{SearchConfig, MAX_DEPTH};
@@ -74,8 +74,25 @@ impl Search {
         Search { trees, rng: Rng(seed | 1), cfg }
     }
 
+    /// Players the search simulates: everyone alive, or only `me` and the nearest
+    /// living opponent (Manhattan distance, lowest id on ties) with `nearest_only`.
+    fn simulated(&self, root: &State, me: usize) -> [bool; P] {
+        let alive: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        if !self.cfg.nearest_only {
+            return alive;
+        }
+        let (mx, my) = xy(root.players[me].pos);
+        let dist = |p: usize| {
+            let (x, y) = xy(root.players[p].pos);
+            (x - mx).abs() + (y - my).abs()
+        };
+        let nearest = (0..P).filter(|&p| p != me && alive[p]).min_by_key(|&p| (dist(p), p));
+        std::array::from_fn(|p| p == me || Some(p) == nearest)
+    }
+
     /// Searches from `root` for player `me` (whose tree always exists).
     pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
+        let sim = self.simulated(root, me);
         for t in &mut self.trees {
             t.clear();
             t.push(Node::default());
@@ -91,7 +108,7 @@ impl Search {
             if done {
                 break;
             }
-            self.iterate(root, me);
+            self.iterate(root, me, &sim);
             iterations += 1;
         }
         let best = |t: &Vec<Node>| (0..ACTIONS).max_by_key(|&a| t[0].visits[a]).unwrap_or(0);
@@ -116,10 +133,11 @@ impl Search {
             .unwrap_or(0)
     }
 
-    fn iterate(&mut self, root: &State, me: usize) {
+    /// One iteration; players with `sim[p] == false` stand still and get no reward.
+    fn iterate(&mut self, root: &State, me: usize, sim: &[bool; P]) {
         let cfg = self.cfg;
         let mut s = root.clone();
-        let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        let in_game = *sim;
         let has_tree = |p: usize| in_game[p] && (p == me || cfg.opponent_trees);
         let mut node: [u32; P] = std::array::from_fn(|p| if has_tree(p) { 0 } else { NONE });
         let mut expanded = [false; P];
@@ -144,12 +162,13 @@ impl Search {
                 break;
             }
             let mut acts = [0usize; P];
-            let danger = node.contains(&NONE).then(|| danger_map(&s));
+            // Only simulated players without a tree play the rollout policy; the rest stand still.
+            let danger = (0..P).any(|p| in_game[p] && node[p] == NONE).then(|| danger_map(&s));
             for p in 0..P {
                 let mask = s.legal_mask(p);
                 if node[p] == NONE {
                     acts[p] = match &danger {
-                        Some(d) if s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, self.rng.next()),
+                        Some(d) if in_game[p] && s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, self.rng.next()),
                         _ => 0,
                     };
                     continue;
