@@ -11,9 +11,10 @@ pub fn read_turn(lines: &mut impl Iterator<Item = String>) -> Option<State> {
     let mut s = State::empty();
     for y in 0..H {
         let row = lines.next()?;
-        // '.' floor, digit = box holding that item (0 = empty box).
+        // '.' floor, 'X' wall, digit = box holding that item (0 = empty box).
         for (x, ch) in row.trim().bytes().enumerate() {
             let c = idx(x as i32, y) as usize;
+            s.walls[c] = ch == b'X';
             if ch.is_ascii_digit() {
                 s.boxes[c] = true;
                 s.items[c] = ch - b'0';

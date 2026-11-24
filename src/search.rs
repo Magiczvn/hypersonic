@@ -15,6 +15,8 @@ const GAMMA: f32 = 0.95;
 const POTENTIAL_WEIGHT: f32 = 0.5;
 /// Reward for picking an item, in boxes (more range / bombs = more boxes later).
 const ITEM_VALUE: f32 = 0.6;
+/// Reward for outliving the opponent (game over), in boxes.
+const DEATH_VALUE: f32 = 30.0;
 const REWARD_SCALE: f32 = 0.2;
 const UCB_C: f32 = 0.8;
 const MAX_NODES: usize = 150_000;
@@ -108,9 +110,17 @@ impl Search {
         let mut path_len = [0usize; 2];
         let (mut reward, mut discount) = (0.0f32, 1.0f32);
 
+        let mut game_over = false;
         for _ in 0..DEPTH {
             let g = s.explode();
             reward += discount * (g[0] - g[1]) as f32;
+            let alive = [s.players[0].alive, s.players[1].alive];
+            if alive != [true, true] {
+                // Survivor wins; both dead = decided by boxes (already counted).
+                reward += discount * DEATH_VALUE * (alive[0] as i32 - alive[1] as i32) as f32;
+                game_over = true;
+                break;
+            }
             let mut acts = [0usize; 2];
             for p in 0..2 {
                 let mask = s.legal_mask(p);
@@ -128,16 +138,19 @@ impl Search {
             reward += discount * ITEM_VALUE * (picked[0] - picked[1]) as f32;
             discount *= GAMMA;
         }
-        // Let bombs still ticking go off so their boxes are credited.
+        // Let bombs still ticking go off so their boxes are credited. Players stand
+        // still here, so deaths are ignored (they could still dodge in reality).
         for _ in 0..8 {
-            if s.bombs.is_empty() {
+            if game_over || s.bombs.is_empty() {
                 break;
             }
             let g = s.explode();
             reward += discount * (g[0] - g[1]) as f32;
             s.act([0, 0]);
         }
-        reward += discount * POTENTIAL_WEIGHT * (bombing_potential(&s, 0) - bombing_potential(&s, 1));
+        if !game_over {
+            reward += discount * POTENTIAL_WEIGHT * (bombing_potential(&s, 0) - bombing_potential(&s, 1));
+        }
         let r = reward * REWARD_SCALE;
 
         for p in 0..2 {

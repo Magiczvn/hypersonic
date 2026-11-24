@@ -141,3 +141,36 @@ fn exploded_bomb_comes_back_only_at_end_of_round() {
     assert!(s.bombs.is_empty());
     assert_eq!(s.players[0].bombs_left, 1);
 }
+
+#[test]
+fn wall_blocks_blast_and_movement() {
+    let mut s = State::empty();
+    s.walls[idx(4, 3) as usize] = true;
+    let cells = blast(&s, 3, 3);
+    assert!(!cells.contains(&idx(4, 3)) && !cells.contains(&idx(5, 3)));
+    s.players[0].pos = idx(3, 3);
+    assert_eq!(s.legal_mask(0) & (1 << 1), 0, "cannot walk into a wall");
+}
+
+#[test]
+fn enemy_bomb_kills_own_bomb_does_not() {
+    let mut s = State::empty();
+    s.players[0].pos = idx(3, 4);
+    s.players[1].pos = idx(4, 3);
+    s.bombs.push(bomb(3, 3, 0, 1));
+    s.explode();
+    assert!(s.players[0].alive, "immune to own bomb");
+    assert!(!s.players[1].alive, "hit by enemy bomb");
+    assert_eq!(s.legal_mask(1), 1, "dead player can only stay");
+}
+
+#[test]
+fn own_bomb_set_off_by_enemy_chain_still_spares_owner() {
+    let mut s = State::empty();
+    s.bombs.push(bomb(3, 3, 1, 1)); // enemy bomb sets off ours at (5,3)
+    s.bombs.push(bomb(5, 3, 0, 6));
+    s.players[0].pos = idx(5, 5); // only reached by our own bomb
+    s.players[1].pos = idx(12, 10);
+    s.explode();
+    assert!(s.players[0].alive);
+}

@@ -1,4 +1,4 @@
-//! Hypersonic rules simulator (Wood 2: items, no damage).
+//! Hypersonic rules simulator (Wood 1: walls, items, enemy bombs kill).
 //!
 //! A round is split in two so the search can pick actions with exact legality:
 //! `explode()` (timers tick, chain explosions, scoring) then `act()` (bombs are
@@ -28,10 +28,12 @@ pub struct Player {
     pub pos: u8,
     pub bombs_left: u8,
     pub range: u8,
+    pub alive: bool,
 }
 
 #[derive(Clone, Debug)]
 pub struct State {
+    pub walls: [bool; N],
     pub boxes: [bool; N],
     /// Item in a cell: inside the box if `boxes[c]`, else lying on the floor. 0 = none.
     pub items: [u8; N],
@@ -58,8 +60,8 @@ pub fn neighbor(pos: u8, dir: usize) -> Option<u8> {
 
 impl State {
     pub fn empty() -> State {
-        let p = Player { pos: 0, bombs_left: 1, range: 3 };
-        State { boxes: [false; N], items: [0; N], bombs: Vec::new(), players: [p, p], doomed: Vec::new() }
+        let p = Player { pos: 0, bombs_left: 1, range: 3, alive: true };
+        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), players: [p, p], doomed: Vec::new() }
     }
 
     pub fn bomb_at(&self, pos: u8) -> bool {
@@ -67,17 +69,20 @@ impl State {
     }
 
     pub fn walkable(&self, pos: u8) -> bool {
-        !self.boxes[pos as usize] && !self.bomb_at(pos)
+        !self.walls[pos as usize] && !self.boxes[pos as usize] && !self.bomb_at(pos)
     }
 
     /// Calls `f` on each cell hit by a bomb at `pos`: the center, then up to `range - 1`
-    /// cells per direction, stopping on (and including) a box, item or bomb.
+    /// cells per direction, stopping on (and including) a box, item or bomb, and before a wall.
     pub fn for_blast(&self, pos: u8, range: u8, mut f: impl FnMut(u8)) {
         f(pos);
         for dir in 1..5 {
             let mut cur = pos;
             for _ in 1..range {
                 let Some(n) = neighbor(cur, dir) else { break };
+                if self.walls[n as usize] {
+                    break;
+                }
                 cur = n;
                 f(n);
                 if self.boxes[n as usize] || self.items[n as usize] != 0 || self.bomb_at(n) {
@@ -90,6 +95,9 @@ impl State {
     /// Bit `a` set when action slot `a` is legal for player `p` right now.
     pub fn legal_mask(&self, p: usize) -> u16 {
         let pl = self.players[p];
+        if !pl.alive {
+            return 1; // only "stay"
+        }
         let can_bomb = pl.bombs_left > 0 && !self.bomb_at(pl.pos);
         let mut mask = 0u16;
         for dir in 0..5 {
@@ -138,6 +146,13 @@ impl State {
                 }
             });
         }
+        // Enemy explosions eliminate (own bombs never hurt their owner).
+        for p in 0..2 {
+            let enemy_bit = 1 << (1 - p);
+            if hit[self.players[p].pos as usize] & enemy_bit != 0 {
+                self.players[p].alive = false;
+            }
+        }
         let mut gains = [0i32; 2];
         for (c, &h) in hit.iter().enumerate() {
             if h == 0 {
@@ -166,14 +181,14 @@ impl State {
         let mut placed: [Option<Bomb>; 2] = [None, None];
         for (p, &a) in actions.iter().enumerate() {
             let pl = self.players[p];
-            if a >= 5 && pl.bombs_left > 0 && !self.bomb_at(pl.pos) {
+            if a >= 5 && pl.alive && pl.bombs_left > 0 && !self.bomb_at(pl.pos) {
                 placed[p] = Some(Bomb { pos: pl.pos, owner: p as u8, timer: BOMB_TIMER, range: pl.range });
                 self.players[p].bombs_left -= 1;
             }
         }
         for (p, &a) in actions.iter().enumerate() {
             if let Some(n) = neighbor(self.players[p].pos, a % 5) {
-                if a % 5 != 0 && self.walkable(n) {
+                if a % 5 != 0 && self.players[p].alive && self.walkable(n) {
                     self.players[p].pos = n;
                 }
             }
