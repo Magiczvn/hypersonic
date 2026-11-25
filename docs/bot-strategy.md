@@ -176,6 +176,9 @@ Số ván thắng tuyệt đối B so với A (log: `logs/arena-round*.txt`):
 | IT (120 ván, 20 ms/nước) | mặc định (`item=1.5`) | `item=0.5` / `1.0`, seed 7 | 59–52 / 59–51 | 47–55 / 39–58 |
 | IT | như trên | `item_duel=0.5` (chỉ khi còn 2 người), seed 11 / 13 | 49–62 / 52–60 | 47–54 / 51–47 (seed 7 / 11) |
 | IT | như trên | `item_duel=1.0`, seed 11 / 13 | 53–56 / 44–59 | — |
+| MU (120 ván, 20 ms/nước) | mặc định | `mutual=5` (phạt người ít hộp hơn khi chết cùng lượt), seed 7 / 11 / 13 | 58–54 / 55–55 / 50–62 | 56–34 / 60–44 / 44–49 |
+| MU | như trên | `mutual=15`, seed 7 / 11 / 13 | 50–62 / 51–64 / 44–62 (chết nhiều hơn) | — |
+| MU | như trên | `mutual=5`, chỉ trừ người thua (không cộng cho bên kia), seed 7 / 11 / 13 | 50–59 / 52–58 / 45–57 | 48–46 / 44–50 / 50–42 |
 | W (2p 80 ván, 4p 40 ván) | `depth=16` | `win=10` / `20` / `30` (thưởng người sống cuối cùng) | 20–59 / 14–66 / 12–68 | 7–23 / 14–18 / 8–20 |
 | PO | như trên | `play_on=true`, seed 37 / 41 | **42–29 / 43–30**, chết 0.28 so với 0.50/ghế | 13–18 / 32–26 (hạng TB kém hơn 0.04 / 0.16) |
 | PO | như trên | `play_on=true,death=10` | 24–53 | 5–31 |
@@ -186,6 +189,7 @@ Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); lo
  `radius=r` (chỉ mô phỏng đối thủ trong khoảng cách Manhattan ≤ r, đối thủ xa chạy rollout): so theo thời gian thật (`--ms 20`) — r ≤ 5 thua rõ (không kịp tránh bom của đối thủ ở 4–6 ô), r ≥ 8 hoà (gần như ai cũng trong tầm), r = 6 thắng ở seed 7 nhưng thua khi chạy lại ở seed 11/13 → nhiễu; giữ `radius=0`. Arena có thêm `--ms N` (ngân sách thời gian mỗi nước thay cho số lượt lặp).
  `waste=v` (trừ v hộp khi đặt bom mà vùng nổ không có hộp nào chưa bị bom khác nhắm; `waste_last=true`: chỉ khi đó là quả bom còn lại cuối cùng): phạt mọi bom thì kém rõ (bom "phí" vẫn có ích để chặn đường, dọn lối). Bản `waste_last` thắng nhẹ ở 2 người trong arena; phát lại 41 trận 2 người Legend thật (`replay_game_id`, cùng đối thủ/seed): bản hiện tại thắng 22, bản `waste_last` thắng 24 (11 trận đổi thua→thắng, 9 trận ngược lại) → khác biệt nằm trong nhiễu. Giữ mặc định `waste=0`.
  `item_duel=v` (giá trị vật phẩm khi chỉ còn 2 người sống): giảm `item` thua ở 4 người, ở 2 người thắng seed 7 nhưng thua seed 11/13. Phát lại 41 trận 2 người Legend: `item=1.5` thắng 22, `1.0` thắng 25 (12 đổi thua→thắng, 9 ngược lại), `0.5` thắng 22 → nhiễu. Giữ `item_duel=1.5`.
+ `mutual=v`: người chơi chết cùng lượt được xếp theo số hộp, nhưng phạt chết của hai bên triệt tiêu nhau trong phần thưởng → bot không phân biệt đổi mạng khi đang hơn hay đang thua. Thêm `State::scored` (số hộp đã phá của mỗi người; `explode()` cộng dồn, bot thật lấy từ `SyncCheck` vì input không có) và trừ v hộp cho người ít hộp hơn khi chết cùng lượt. Arena: hoà ở 2 người, `v=15` làm bot đang hơn chủ động đổi mạng nên chết nhiều hơn. Phát lại 110 trận Legend với `mutual=5`: 2 người thắng 16 so với 22 (13 trận thắng→thua, 7 ngược lại), 3 người hạng TB 0.82 so với 1.03, 4 người 1.37 so với 1.33 → không tốt hơn rõ, giữ `mutual=0`.
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
 ## 7b. Replay một trận thật

@@ -179,6 +179,17 @@ impl Search {
                     score[p] -= discount * cfg.death_value;
                 }
             }
+            if cfg.mutual_value > 0.0 {
+                // Players eliminated in the same round are ranked by boxes: without this
+                // their death penalties cancel out and trading lives looks free when behind.
+                let died = |p: &usize| was_alive[*p] && !s.players[*p].alive;
+                if (0..P).filter(died).count() > 1 {
+                    let best = (0..P).filter(died).map(|p| s.scored[p]).max().unwrap_or(0);
+                    for p in (0..P).filter(died).filter(|&p| s.scored[p] < best) {
+                        score[p] -= discount * cfg.mutual_value;
+                    }
+                }
+            }
             let alive = s.alive_count();
             if alive <= 1 && was_alive.iter().filter(|&&a| a).count() > 1 {
                 // The last elimination: the one left standing wins the real game.

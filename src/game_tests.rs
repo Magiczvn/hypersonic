@@ -178,6 +178,7 @@ fn four_players_score_and_die_independently() {
     s.boxes[idx(4, 5) as usize] = true;
     assert_eq!(s.explode(), [0, 0, 0, 1]);
     assert!(!s.players[2].alive && s.players[3].alive);
+    assert_eq!(s.scored, [0, 0, 0, 1], "explode keeps the running score");
     assert_eq!(s.alive_count(), 3);
 }
 

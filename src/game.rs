@@ -46,6 +46,8 @@ pub struct State {
     /// Cells holding at least one bomb (players sharing a cell can each drop one).
     bomb_cells: Bits,
     pub players: [Player; P],
+    /// Boxes destroyed so far per player (the referee's score; ties are ranked by it).
+    pub scored: [i32; P],
     /// Boxes hit this round: they still block moves, removed at the end of `act()`.
     doomed: Vec<u8>,
 }
@@ -70,7 +72,7 @@ impl State {
         let p = Player { pos: 0, bombs_left: 1, range: 3, alive: true };
         let gone = Player { alive: false, ..p };
         // Two players by default (tests); the input parser sets who is really in the game.
-        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), bomb_cells: Bits::EMPTY, players: [p, p, gone, gone], doomed: Vec::new() }
+        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), bomb_cells: Bits::EMPTY, players: [p, p, gone, gone], scored: [0; P], doomed: Vec::new() }
     }
 
     pub fn bombs(&self) -> &[Bomb] {
@@ -203,6 +205,9 @@ impl State {
             if exploded & (1 << i) != 0 {
                 b.timer = 0;
             }
+        }
+        for p in 0..P {
+            self.scored[p] += gains[p];
         }
         gains
     }

@@ -47,7 +47,7 @@ fn main() {
     let mut out = io::stdout();
     let mut budget = Duration::from_millis(FIRST_TURN_MS);
 
-    while let Some(state) = turn_input::read_turn(&mut lines) {
+    while let Some(mut state) = turn_input::read_turn(&mut lines) {
         let start = Instant::now();
         if budget.as_millis() == FIRST_TURN_MS as u128 {
             // First turn: dump the map and player spots (used to model maps in the arena).
@@ -55,6 +55,7 @@ fn main() {
             eprintln!("MAP {} players={spots:?}", turn_input::grid_rows(&state).join("/"));
         }
         sync.observe(&state);
+        state.scored = sync.scored; // not in the input
         let res = search.run(&state, my_id, Budget::Until(start + budget));
         budget = Duration::from_millis(TURN_MS);
         let mine = res.actions[my_id];
