@@ -208,6 +208,14 @@ impl Search {
                 path_len[p] += 1;
                 node[p] = self.descend(p, node[p], a, &mut expanded[p]);
             }
+            if cfg.waste_value > 0.0 && acts.iter().any(|&a| a >= 5) {
+                // A bomb that reaches no box left untargeted wastes a slot for 8 turns.
+                let targeted = danger.unwrap_or_else(|| danger_map(&s));
+                let scarce = |p: usize| !cfg.waste_last_only || s.players[p].bombs_left == 1;
+                for p in (0..P).filter(|&p| acts[p] >= 5 && scarce(p) && !s.bomb_has_fresh_box(p, &targeted)) {
+                    score[p] -= discount * cfg.waste_value;
+                }
+            }
             let picked = s.act(acts);
             for p in 0..P {
                 score[p] += discount * cfg.item_value * picked[p] as f32;

@@ -180,3 +180,16 @@ fn four_players_score_and_die_independently() {
     assert!(!s.players[2].alive && s.players[3].alive);
     assert_eq!(s.alive_count(), 3);
 }
+
+#[test]
+fn bomb_has_fresh_box_ignores_boxes_already_targeted() {
+    let mut s = State::empty();
+    s.players[0].pos = idx(0, 0);
+    s.players[0].range = 3;
+    assert!(!s.bomb_has_fresh_box(0, &Bits::EMPTY), "no box in reach");
+    s.boxes[idx(2, 0) as usize] = true;
+    assert!(s.bomb_has_fresh_box(0, &Bits::EMPTY));
+    s.add_bomb(Bomb { pos: idx(4, 0), owner: 1, timer: 5, range: 3 });
+    let targeted = s.blast(idx(4, 0), 3);
+    assert!(!s.bomb_has_fresh_box(0, &targeted), "the box is already in another bomb's blast");
+}

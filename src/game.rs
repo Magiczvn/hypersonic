@@ -120,6 +120,13 @@ impl State {
     }
 
     /// Bit `a` set when action slot `a` is legal for player `p` right now.
+    /// Whether a bomb dropped now by player `p` would reach a box that is still
+    /// standing and not already in `targeted` (the blast of the bombs on the map).
+    pub fn bomb_has_fresh_box(&self, p: usize, targeted: &Bits) -> bool {
+        let pl = self.players[p];
+        self.blast(pl.pos, pl.range).iter().any(|c| self.boxes[c as usize] && !targeted.has(c) && !self.doomed.contains(&c))
+    }
+
     pub fn legal_mask(&self, p: usize) -> u16 {
         let pl = self.players[p];
         if !pl.alive {

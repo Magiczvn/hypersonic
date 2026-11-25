@@ -28,6 +28,11 @@ pub struct SearchConfig {
     /// 160 games, deaths 0.28 vs 0.50 per seat; with 4 players at the root it was
     /// slightly worse on average rank, hence the 2-player gate.
     pub play_on: bool,
+    /// Penalty (in boxes) for dropping a bomb whose blast reaches no box that is
+    /// not already targeted by a bomb on the map. 0 = off.
+    pub waste_value: f32,
+    /// Apply `waste_value` only when the bomb is the player's last free one.
+    pub waste_last_only: bool,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
@@ -56,6 +61,8 @@ impl Default for SearchConfig {
             death_value: 5.0, // arena rounds 1-3 (was 30: far too cautious)
             win_value: 0.0,
             play_on: true,
+            waste_value: 0.0,
+            waste_last_only: false,
             potential_weight: 0.5,
             bomb_odds: 8,
             opponent_trees: true,
@@ -86,6 +93,8 @@ impl SearchConfig {
                 "death" => c.death_value = num(key, value)?,
                 "play_on" => c.play_on = num(key, value)?,
                 "win" => c.win_value = num(key, value)?,
+                "waste_last" => c.waste_last_only = num(key, value)?,
+                "waste" => c.waste_value = num(key, value)?,
                 "potential" => c.potential_weight = num(key, value)?,
                 "bomb_odds" => c.bomb_odds = num(key, value)?,
                 "opp_trees" => c.opponent_trees = num(key, value)?,
