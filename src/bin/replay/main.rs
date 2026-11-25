@@ -2,6 +2,7 @@
 //! what the search thinks at a given turn.
 //!
 //! cargo run --release --bin replay -- logs/928445002.log 38 [--iters 20000] [--seed 1] [--cfg death=30]
+//! cargo run --release --bin replay -- logs/928445002.log timeline
 //!
 //! Turn t is the state our bot read on its t-th move (0-based; frame 2t+1 in a
 //! 2-player log). Needs a test-game log: only those carry our first-turn MAP dump.
@@ -22,6 +23,7 @@ mod search;
 #[path = "../../search_config.rs"]
 mod search_config;
 
+use bitboard::Bits;
 use game::{idx, neighbor, xy, State, H, P, W};
 use game_log::{GameLog, Move};
 use search::{Budget, Search};
@@ -57,6 +59,61 @@ fn rebuild(log: &GameLog, turns: usize) -> State {
     s
 }
 
+/// `replay <log> timeline`: cumulative boxes, range, bomb capacity (free + on the map) and bombs placed per player
+/// every 10 rounds, plus the round each player died, to see when we fell behind.
+fn timeline(log: &GameLog) {
+    let mut s = log.start.clone();
+    let mut boxes = [0i32; P];
+    let mut bombs_placed = [0u32; P];
+    let mut died: [Option<usize>; P] = [None; P];
+    let (mut fresh_boxes, mut zero_bombs) = ([0u32; P], [0u32; P]);
+    let row = |t: usize, s: &State, boxes: &[i32; P], placed: &[u32; P]| {
+        let cols: Vec<String> = (0..log.players)
+            .map(|p| {
+                let pl = &s.players[p];
+                let mark = if p == log.me { "*" } else { " " };
+                let cap = pl.bombs_left as usize + s.bombs().iter().filter(|b| b.owner as usize == p).count();
+                format!("{mark}{p}: {:>2} boxes r{} cap{} placed {:>2}", boxes[p], pl.range, cap, placed[p])
+            })
+            .collect();
+        println!("{t:>3} | {}", cols.join(" | "));
+    };
+    for (t, round) in log.rounds.iter().enumerate() {
+        if t % 10 == 0 {
+            row(t, &s, &boxes, &bombs_placed);
+        }
+        // Bomb quality at placement: boxes in its blast that no bomb on the map already targets.
+        let targeted = s.bombs().iter().fold(Bits::EMPTY, |a, b| a | s.blast(b.pos, b.range));
+        for p in (0..log.players).filter(|&p| round[p].bomb) {
+            let pl = &s.players[p];
+            let fresh = s.blast(pl.pos, pl.range).iter().filter(|&c| s.boxes[c as usize] && !targeted.has(c)).count() as u32;
+            fresh_boxes[p] += fresh;
+            zero_bombs[p] += (fresh == 0) as u32;
+        }
+        let acts: [usize; P] = std::array::from_fn(|p| action_of(&s, p, round[p]));
+        let gains = s.step(acts);
+        for p in 0..log.players {
+            boxes[p] += gains[p];
+            bombs_placed[p] += round[p].bomb as u32;
+            if !s.players[p].alive && died[p].is_none() && log.start.players[p].alive {
+                died[p] = Some(t);
+            }
+        }
+    }
+    row(log.rounds.len(), &s, &boxes, &bombs_placed);
+    for p in 0..log.players {
+        let n = bombs_placed[p].max(1) as f32;
+        println!(
+            "bombs {p}: placed {} | fresh boxes per bomb {:.2} | bombs with no fresh box {:.0}%",
+            bombs_placed[p],
+            fresh_boxes[p] as f32 / n,
+            100.0 * zero_bombs[p] as f32 / n
+        );
+    }
+    let deaths: Vec<String> = (0..log.players).filter_map(|p| died[p].map(|t| format!("{p} at round {t}"))).collect();
+    println!("deaths: {}", if deaths.is_empty() { "none".to_string() } else { deaths.join(", ") });
+}
+
 fn print_state(s: &State, players: usize) {
     println!("   {}", (0..W).map(|x| (x % 10).to_string()).collect::<String>());
     for y in 0..H {
@@ -90,8 +147,13 @@ fn print_state(s: &State, players: usize) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let (Some(path), Some("timeline")) = (args.first(), args.get(1).map(String::as_str)) {
+        let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
+        timeline(&game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}")));
+        return;
+    }
     let (Some(path), Some(turn)) = (args.first(), args.get(1).and_then(|t| t.parse::<usize>().ok())) else {
-        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...]");
+        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline");
         std::process::exit(2);
     };
     let opt = |name: &str, default: u64| {
