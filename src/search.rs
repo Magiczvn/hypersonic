@@ -166,7 +166,9 @@ impl Search {
         let mut score = [0.0f32; P];
         let mut discount = 1.0f32;
 
-        let play_on = cfg.play_on && root.alive_count() <= 2;
+        let duel = root.alive_count() <= 2;
+        let play_on = cfg.play_on && duel;
+        let item_value = if duel { cfg.item_duel_value } else { cfg.item_value };
         let mut game_over = false;
         for _ in 0..cfg.depth {
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
@@ -218,7 +220,7 @@ impl Search {
             }
             let picked = s.act(acts);
             for p in 0..P {
-                score[p] += discount * cfg.item_value * picked[p] as f32;
+                score[p] += discount * item_value * picked[p] as f32;
             }
             discount *= cfg.gamma;
         }

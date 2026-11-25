@@ -14,6 +14,8 @@ pub struct SearchConfig {
     pub ucb_c: f32,
     /// Value of one picked item, in boxes.
     pub item_value: f32,
+    /// `item_value` once only two players are left (a box race, items pay off less).
+    pub item_duel_value: f32,
     /// Penalty for being eliminated, in boxes.
     pub death_value: f32,
     /// Bonus for the last player standing when the simulated game ends with
@@ -58,6 +60,7 @@ impl Default for SearchConfig {
             gamma: 0.95,
             ucb_c: 0.8,
             item_value: 1.5, // arena round 3 (was 0.6)
+            item_duel_value: 1.5,
             death_value: 5.0, // arena rounds 1-3 (was 30: far too cautious)
             win_value: 0.0,
             play_on: true,
@@ -90,6 +93,7 @@ impl SearchConfig {
                 "gamma" => c.gamma = num(key, value)?,
                 "ucb" => c.ucb_c = num(key, value)?,
                 "item" => c.item_value = num(key, value)?,
+                "item_duel" => c.item_duel_value = num(key, value)?,
                 "death" => c.death_value = num(key, value)?,
                 "play_on" => c.play_on = num(key, value)?,
                 "win" => c.win_value = num(key, value)?,
