@@ -15,7 +15,7 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41805910 | 2026-11-24 | Gold: bitboard cho bom (cùng hành vi, nhanh hơn ~13% ở 2 người); `nearest`/`far_rollout` có nhưng tắt — hạng 17/259 Gold |
 | 41807015 | 2026-11-25 | Gold: sửa tự sát (`play_on` khi ≤ 2 người còn sống) — **hạng 1/259 Gold** (23.77 điểm, boss RiverBoss 22.9 hạng 2), đủ điều kiện lên Legend |
 | 41821000 | 2026-11-26 | Legend: ngân sách mỗi lượt 70 → 80 ms (2 trận test 4 người: lượt chậm nhất 87 ms, 0 timeout) — hạng 409/806 Legend (22.26 điểm; 41807015 ở khoảng 447/803) |
-| 41824858 | 2026-11-26 | Legend: tham số GA (`depth=15, gamma=0.975, ucb=0.618, item=1.344, death=3.291, potential=0.768, bomb_odds=12`; kiểm tra 5 seed mới: +0.227, 10/10 lượt dương) — 91%: hạng 403/807 (22.54 điểm) |
+| 41824858 | 2026-11-26 | Legend: tham số GA (`depth=15, gamma=0.975, ucb=0.618, item=1.344, death=3.291, potential=0.768, bomb_odds=12`; kiểm tra 5 seed mới: +0.227, 10/10 lượt dương) — hạng 381/807 Legend (22.89 điểm; 41821000: 409/806) |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
