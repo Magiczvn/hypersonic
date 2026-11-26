@@ -20,6 +20,9 @@ pub struct SearchConfig {
     pub mutual_value: f32,
     /// Penalty for being eliminated, in boxes.
     pub death_value: f32,
+    /// `death_value` once only two players are left: Legend games show duels reward
+    /// risk (the opponent dies first), crowded games punish it.
+    pub death_duel_value: f32,
     /// Bonus for the last player standing when the simulated game ends with
     /// eliminations, in boxes. Elimination order decides the real ranking whatever
     /// the boxes, and without it dying ends the simulation and freezes the
@@ -70,7 +73,8 @@ impl Default for SearchConfig {
             item_value: 1.344, // GA, was 1.5 (only used with 3+ players alive)
             item_duel_value: 1.5,
             mutual_value: 0.0,
-            death_value: 3.291, // GA, was 5 (arena rounds 1-3: 30 far too cautious)
+            death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
+            death_duel_value: 3.291, // GA (logs/ga): duels won 43% -> 68% on Legend
             win_value: 0.0,
             play_on: true,
             waste_value: 0.0,
@@ -108,6 +112,7 @@ impl SearchConfig {
                 "item_duel" => c.item_duel_value = num(key, value)?,
                 "mutual" => c.mutual_value = num(key, value)?,
                 "death" => c.death_value = num(key, value)?,
+                "death_duel" => c.death_duel_value = num(key, value)?,
                 "play_on" => c.play_on = num(key, value)?,
                 "win" => c.win_value = num(key, value)?,
                 "waste_last" => c.waste_last_only = num(key, value)?,

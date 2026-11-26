@@ -180,6 +180,7 @@ impl Search {
         let duel = root.alive_count() <= 2;
         let play_on = cfg.play_on && duel;
         let item_value = if duel { cfg.item_duel_value } else { cfg.item_value };
+        let death_value = if duel { cfg.death_duel_value } else { cfg.death_value };
         let mut game_over = false;
         for _ in 0..cfg.depth {
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
@@ -187,7 +188,7 @@ impl Search {
             for p in 0..P {
                 score[p] += discount * gains[p] as f32;
                 if was_alive[p] && !s.players[p].alive {
-                    score[p] -= discount * cfg.death_value;
+                    score[p] -= discount * death_value;
                 }
             }
             if cfg.mutual_value > 0.0 {

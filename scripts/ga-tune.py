@@ -20,14 +20,15 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # name: (low, high, is_int, default). Defaults mirror SearchConfig::default().
 SPACE = {
-    "depth": (10, 22, True, 16),
-    "gamma": (0.85, 1.0, False, 0.95),
-    "ucb": (0.3, 1.6, False, 0.8),
-    "item": (0.3, 3.0, False, 1.5),
-    "death": (2.0, 12.0, False, 5.0),
+    "depth": (10, 22, True, 15),
+    "gamma": (0.85, 1.0, False, 0.975),
+    "ucb": (0.3, 1.6, False, 0.618),
+    "item": (0.3, 3.0, False, 1.344),
+    "death": (2.0, 12.0, False, 5.0),  # 3+ players alive
+    "death_duel": (1.0, 12.0, False, 3.291),
     "win": (0.0, 10.0, False, 0.0),
-    "potential": (0.0, 1.5, False, 0.5),
-    "bomb_odds": (3, 20, True, 8),
+    "potential": (0.0, 1.5, False, 0.768),
+    "bomb_odds": (3, 20, True, 12),
 }
 LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
 
