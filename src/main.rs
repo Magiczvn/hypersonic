@@ -22,7 +22,7 @@ use sync_check::SyncCheck;
 
 const FIRST_TURN_MS: u64 = 900;
 /// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once).
-const TURN_MS: u64 = 70;
+const TURN_MS: u64 = 80;
 
 /// Short label of an action for the viewer message, e.g. `R+B` = bomb then go right.
 fn label(a: usize) -> String {
