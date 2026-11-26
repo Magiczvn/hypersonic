@@ -1,5 +1,5 @@
-//! Tunable search parameters. `Default` is what the submitted bot plays;
-//! the local arena overrides fields from `key=value` lists to compare variants.
+//! Tunable search parameters, one set per game phase (`Profiles`). `Default` is what
+//! the submitted bot plays; the local arena overrides fields from `key=value` lists.
 
 /// Upper bound for `depth` (sizes the per-iteration path buffers).
 pub const MAX_DEPTH: usize = 24;
@@ -14,15 +14,10 @@ pub struct SearchConfig {
     pub ucb_c: f32,
     /// Value of one picked item, in boxes.
     pub item_value: f32,
-    /// `item_value` once only two players are left (a box race, items pay off less).
-    pub item_duel_value: f32,
     /// Extra penalty, in boxes, for dying in the same round as a player with more boxes.
     pub mutual_value: f32,
     /// Penalty for being eliminated, in boxes.
     pub death_value: f32,
-    /// `death_value` once only two players are left: Legend games show duels reward
-    /// risk (the opponent dies first), crowded games punish it.
-    pub death_duel_value: f32,
     /// Bonus for the last player standing when the simulated game ends with
     /// eliminations, in boxes. Elimination order decides the real ranking whatever
     /// the boxes, and without it dying ends the simulation and freezes the
@@ -70,11 +65,9 @@ impl Default for SearchConfig {
             depth: 15, // GA (logs/ga), was 16
             gamma: 0.975, // GA, was 0.95
             ucb_c: 0.618, // GA, was 0.8
-            item_value: 1.344, // GA, was 1.5 (only used with 3+ players alive)
-            item_duel_value: 1.5,
+            item_value: 1.344, // GA, was 1.5
             mutual_value: 0.0,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
-            death_duel_value: 3.291, // GA (logs/ga): duels won 43% -> 68% on Legend
             win_value: 0.0,
             play_on: true,
             waste_value: 0.0,
@@ -97,44 +90,109 @@ fn num<T: std::str::FromStr>(key: &str, value: &str) -> Result<T, String> {
     value.parse().map_err(|_| format!("bad value for {key}: `{value}`"))
 }
 
+#[allow(dead_code)] // used by the arena and replay binaries
 impl SearchConfig {
-    /// Default config with overrides like `death=15,opp_trees=false`.
-    #[allow(dead_code)] // used by the arena binary
-    pub fn parse(spec: &str) -> Result<SearchConfig, String> {
-        let mut c = SearchConfig::default();
-        for pair in spec.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-            let (key, value) = pair.split_once('=').ok_or(format!("expected key=value, got `{pair}`"))?;
-            match key {
-                "depth" => c.depth = num(key, value)?,
-                "gamma" => c.gamma = num(key, value)?,
-                "ucb" => c.ucb_c = num(key, value)?,
-                "item" => c.item_value = num(key, value)?,
-                "item_duel" => c.item_duel_value = num(key, value)?,
-                "mutual" => c.mutual_value = num(key, value)?,
-                "death" => c.death_value = num(key, value)?,
-                "death_duel" => c.death_duel_value = num(key, value)?,
-                "play_on" => c.play_on = num(key, value)?,
-                "win" => c.win_value = num(key, value)?,
-                "waste_last" => c.waste_last_only = num(key, value)?,
-                "waste" => c.waste_value = num(key, value)?,
-                "potential" => c.potential_weight = num(key, value)?,
-                "bomb_odds" => c.bomb_odds = num(key, value)?,
-                "fresh_odds" => c.fresh_odds = num(key, value)?,
-                "reuse" => c.reuse_tree = num(key, value)?,
-                "reuse_keep" => c.reuse_keep = num(key, value)?,
-                "opp_trees" => c.opponent_trees = num(key, value)?,
-                "nearest" => c.nearest = num(key, value)?,
-                "radius" => c.radius = num(key, value)?,
-                "far_rollout" => c.far_rollout = num(key, value)?,
+    /// Sets one field by its spec name (`depth`, `death`, `opp_trees`, ...).
+    fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        let c = self;
+        match key {
+            "depth" => c.depth = num(key, value)?,
+            "gamma" => c.gamma = num(key, value)?,
+            "ucb" => c.ucb_c = num(key, value)?,
+            "item" => c.item_value = num(key, value)?,
+            "mutual" => c.mutual_value = num(key, value)?,
+            "death" => c.death_value = num(key, value)?,
+            "play_on" => c.play_on = num(key, value)?,
+            "win" => c.win_value = num(key, value)?,
+            "waste_last" => c.waste_last_only = num(key, value)?,
+            "waste" => c.waste_value = num(key, value)?,
+            "potential" => c.potential_weight = num(key, value)?,
+            "bomb_odds" => c.bomb_odds = num(key, value)?,
+            "fresh_odds" => c.fresh_odds = num(key, value)?,
+            "reuse" => c.reuse_tree = num(key, value)?,
+            "reuse_keep" => c.reuse_keep = num(key, value)?,
+            "opp_trees" => c.opponent_trees = num(key, value)?,
+            "nearest" => c.nearest = num(key, value)?,
+            "radius" => c.radius = num(key, value)?,
+            "far_rollout" => c.far_rollout = num(key, value)?,
                 _ => return Err(format!("unknown key `{key}`")),
-            }
         }
-        if c.depth == 0 || c.depth > MAX_DEPTH {
+        Ok(())
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.depth == 0 || self.depth > MAX_DEPTH {
             return Err(format!("depth must be 1..={MAX_DEPTH}"));
         }
-        if c.bomb_odds == 0 {
+        if self.bomb_odds == 0 {
             return Err("bomb_odds must be >= 1".into());
         }
-        Ok(c)
+        Ok(())
+    }
+}
+
+/// The config used depends on how many players are alive at the root: duels reward
+/// other trade-offs than crowded boards (Legend: risk wins duels, loses 4p games).
+#[derive(Clone, Copy, Debug)]
+pub struct Profiles {
+    /// 3 or more players alive.
+    pub crowd: SearchConfig,
+    /// 2 or fewer players alive (from the start of a 2p game, or late in a 3-4p one).
+    pub duel: SearchConfig,
+}
+
+impl Default for Profiles {
+    fn default() -> Profiles {
+        let crowd = SearchConfig::default();
+        // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend; items pay off less in a box race.
+        let duel = SearchConfig { item_value: 1.5, death_value: 3.291, ..crowd };
+        Profiles { crowd, duel }
+    }
+}
+
+impl Profiles {
+    pub fn for_alive(&self, alive: usize) -> SearchConfig {
+        if alive <= 2 {
+            self.duel
+        } else {
+            self.crowd
+        }
+    }
+
+    /// Default profiles with overrides like `death=15,duel.depth=12,crowd.ucb=0.5`:
+    /// a bare key sets both profiles, a `duel.` or `crowd.` prefix only that one.
+    #[allow(dead_code)] // used by the arena and replay binaries
+    pub fn parse(spec: &str) -> Result<Profiles, String> {
+        let mut pr = Profiles::default();
+        for pair in spec.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+            let (key, value) = pair.split_once('=').ok_or(format!("expected key=value, got `{pair}`"))?;
+            if let Some(k) = key.strip_prefix("duel.") {
+                pr.duel.set(k, value)?;
+            } else if let Some(k) = key.strip_prefix("crowd.") {
+                pr.crowd.set(k, value)?;
+            } else {
+                pr.duel.set(key, value)?;
+                pr.crowd.set(key, value)?;
+            }
+        }
+        pr.duel.check()?;
+        pr.crowd.check()?;
+        Ok(pr)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefixes_pick_the_profile() {
+        let pr = Profiles::parse("depth=12,duel.death=2,crowd.ucb=0.5").unwrap();
+        assert_eq!((pr.duel.depth, pr.crowd.depth), (12, 12), "bare key sets both");
+        assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.0, 5.0));
+        assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.618, 0.5));
+        assert_eq!(pr.for_alive(2).death_value, 2.0);
+        assert_eq!(pr.for_alive(3).death_value, 5.0);
+        assert!(Profiles::parse("duel.nope=1").is_err());
     }
 }

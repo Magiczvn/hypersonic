@@ -33,7 +33,7 @@ mod search_config;
 mod search_tree;
 
 use match_runner::{play, GameResult};
-use search_config::SearchConfig;
+use search_config::Profiles;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -46,8 +46,8 @@ struct Args {
     ms: u64,
     seed: u64,
     threads: usize,
-    a: SearchConfig,
-    b: SearchConfig,
+    a: Profiles,
+    b: Profiles,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -60,8 +60,8 @@ fn parse_args() -> Result<Args, String> {
         ms: 0,
         seed: 1,
         threads,
-        a: SearchConfig::default(),
-        b: SearchConfig::default(),
+        a: Profiles::default(),
+        b: Profiles::default(),
     };
     let raw: Vec<String> = std::env::args().skip(1).collect();
     for pair in raw.chunks(2) {
@@ -75,8 +75,8 @@ fn parse_args() -> Result<Args, String> {
             "--ms" => args.ms = value.parse().map_err(|_| bad())?,
             "--seed" => args.seed = value.parse().map_err(|_| bad())?,
             "--threads" => args.threads = value.parse().map_err(|_| bad())?,
-            "--a" => args.a = SearchConfig::parse(value)?,
-            "--b" => args.b = SearchConfig::parse(value)?,
+            "--a" => args.a = Profiles::parse(value)?,
+            "--b" => args.b = Profiles::parse(value)?,
             _ => return Err(format!("unknown option {key}")),
         }
     }

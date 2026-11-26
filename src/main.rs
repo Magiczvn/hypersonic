@@ -15,7 +15,7 @@ mod turn_input;
 
 use game::{neighbor, xy, State};
 use search::{Budget, Search};
-use search_config::SearchConfig;
+use search_config::Profiles;
 use std::io::{self, BufRead, Write};
 use std::time::{Duration, Instant};
 use sync_check::SyncCheck;
@@ -43,7 +43,7 @@ fn main() {
     let mut lines = stdin.lock().lines().map_while(Result::ok);
     let Some(init) = lines.next() else { return };
     let my_id = turn_input::read_ints(&init).get(2).copied().unwrap_or(0) as usize;
-    let mut search = Search::new(0x9E37_79B9_7F4A_7C15, SearchConfig::default());
+    let mut search = Search::new(0x9E37_79B9_7F4A_7C15, Profiles::default());
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
     let mut budget = Duration::from_millis(FIRST_TURN_MS);

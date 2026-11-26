@@ -3,7 +3,7 @@
 use crate::game::{State, P};
 use crate::map_gen;
 use crate::search::{Budget, Search};
-use crate::search_config::SearchConfig;
+use crate::search_config::Profiles;
 
 const MAX_TURNS: usize = 200;
 /// The game stops this many turns after the last box is destroyed.
@@ -27,7 +27,7 @@ fn budget(iters: u32, ms: u64) -> Budget {
 
 /// `iters[p]`: search iterations per move for seat `p`; `ms > 0` replaces them with
 /// a wall-clock budget per move (so a variant that searches faster gets more iterations).
-pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: &[u32; P], ms: u64) -> GameResult {
+pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
     let mut searches: Vec<Search> =
         (0..players).map(|p| Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p])).collect();

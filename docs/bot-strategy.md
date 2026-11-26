@@ -202,7 +202,9 @@ Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp
 
 ## 7a. Tuning bằng GA
 
-`python scripts/ga-tune.py [--pop 12] [--elite 3] [--gens 8] [--games 120] [--ms 20] [--players 2,4] [--out logs/ga]` dò 8 tham số (`depth`, `gamma`, `ucb`, `item`, `death`, `win`, `potential`, `bomb_odds`; miền và giá trị mặc định ở `SPACE` đầu file) bằng arena:
+Bot có hai bộ tham số (`Profiles` trong `src/search_config.rs`): `duel` khi còn ≤ 2 người sống (từ đầu trận 2 người, hoặc cuối trận 3–4 người) và `crowd` khi còn ≥ 3 người. Mỗi lượt `Search::run` chọn bộ theo số người sống ở gốc. Trong spec của arena, khoá không tiền tố đặt cả hai bộ, `duel.x=v` / `crowd.x=v` chỉ đặt một bộ. GA dò từng bộ riêng: `--profile duel` đấu 2 người, `--profile crowd` đấu 3 và 4 người (khi trận còn 2 người thì cả hai bên dùng bộ `duel` mặc định, nên chỉ bộ `crowd` được đánh giá). Lần chạy GA đầu tiên (`logs/ga/`) dò một bộ chung cho cả hai.
+
+`python scripts/ga-tune.py --profile duel|crowd [--pop 12] [--elite 3] [--gens 8] [--games 120] [--ms 20] [--players ...] [--out logs/ga-<profile>]` dò 8 tham số (`depth`, `gamma`, `ucb`, `item`, `death`, `win`, `potential`, `bomb_odds`; miền và giá trị mặc định ở `SPACE` đầu file) bằng arena:
 
 - Mỗi cá thể đấu bản mặc định (`--b <cá thể>`, có đổi ghế) ở 2 và 4 người. Fitness = trung bình `(hạng TB của A − hạng TB của B) / (số người − 1)` qua mọi lượt đấu; > 0 là hơn bản mặc định.
 - Mọi cá thể trong một thế hệ dùng cùng seed. Cá thể giữ lại (`--elite`) đấu lại ở seed của thế hệ mới, nên điểm "gặp may" một lần bị pha loãng. Thế hệ 0 có bản mặc định làm mốc (fitness ≈ 0).

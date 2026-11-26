@@ -9,7 +9,7 @@
 use crate::game::{xy, State, ACTIONS, P};
 use crate::heuristic::bombing_potential;
 use crate::rollout::{danger_map, rollout_action};
-use crate::search_config::{SearchConfig, MAX_DEPTH};
+use crate::search_config::{Profiles, SearchConfig, MAX_DEPTH};
 use crate::search_tree::{keep_subtree, Node, MAX_NODES};
 use std::time::Instant;
 
@@ -56,16 +56,18 @@ pub enum Budget {
 pub struct Search {
     trees: [Vec<Node>; P],
     rng: Rng,
+    profiles: Profiles,
+    /// The profile of the current `run` (chosen by the players alive at its root).
     cfg: SearchConfig,
     /// `trees[p]` was rebased by `advance` and is the right root for the next `run`.
     reusable: [bool; P],
 }
 
 impl Search {
-    pub fn new(seed: u64, cfg: SearchConfig) -> Search {
+    pub fn new(seed: u64, profiles: Profiles) -> Search {
         // Grown on demand: the arena runs many searches with small trees.
         let trees = std::array::from_fn(|_| Vec::new());
-        Search { trees, rng: Rng(seed | 1), cfg, reusable: [false; P] }
+        Search { trees, rng: Rng(seed | 1), profiles, cfg: profiles.crowd, reusable: [false; P] }
     }
 
     /// Players the search simulates: everyone alive, or only `me` and the
@@ -97,6 +99,7 @@ impl Search {
 
     /// Searches from `root` for player `me` (whose tree always exists).
     pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
+        self.cfg = self.profiles.for_alive(root.alive_count());
         let sim = self.simulated(root, me);
         for (t, reuse) in self.trees.iter_mut().zip(&mut self.reusable) {
             if !std::mem::take(reuse) {
@@ -179,8 +182,6 @@ impl Search {
 
         let duel = root.alive_count() <= 2;
         let play_on = cfg.play_on && duel;
-        let item_value = if duel { cfg.item_duel_value } else { cfg.item_value };
-        let death_value = if duel { cfg.death_duel_value } else { cfg.death_value };
         let mut game_over = false;
         for _ in 0..cfg.depth {
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
@@ -188,7 +189,7 @@ impl Search {
             for p in 0..P {
                 score[p] += discount * gains[p] as f32;
                 if was_alive[p] && !s.players[p].alive {
-                    score[p] -= discount * death_value;
+                    score[p] -= discount * cfg.death_value;
                 }
             }
             if cfg.mutual_value > 0.0 {
@@ -243,7 +244,7 @@ impl Search {
             }
             let picked = s.act(acts);
             for p in 0..P {
-                score[p] += discount * item_value * picked[p] as f32;
+                score[p] += discount * cfg.item_value * picked[p] as f32;
             }
             discount *= cfg.gamma;
         }

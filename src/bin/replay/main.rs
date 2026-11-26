@@ -29,7 +29,7 @@ use bitboard::Bits;
 use game::{idx, neighbor, xy, State, H, P, W};
 use game_log::{GameLog, Move};
 use search::{Budget, Search};
-use search_config::SearchConfig;
+use search_config::Profiles;
 
 const DIR_NAMES: [&str; 5] = ["stay", "right", "left", "down", "up"];
 
@@ -172,7 +172,7 @@ fn main() {
         println!("actually played: {}", acts.join(" "));
     }
     let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
-    let cfg = SearchConfig::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
+    let cfg = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
     let mut search = Search::new(opt("--seed", 1), cfg);
     let result = search.run(&s, log.me, Budget::Iterations(opt("--iters", 20_000) as u32));
     let mut stats: Vec<(usize, (u32, f32))> = search.root_stats(log.me).into_iter().enumerate().filter(|(_, (v, _))| *v > 0).collect();

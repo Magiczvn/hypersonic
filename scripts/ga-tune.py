@@ -1,14 +1,15 @@
 """Genetic tuning of SearchConfig parameters with the local arena.
 
-Each candidate plays the default config (seat-swapped, `--b <candidate>`) in 2p and
-4p batches. Fitness = mean of (A avg rank - B avg rank) / (players - 1) over every
+Tunes one profile of the bot (`--profile duel`: 2 players alive, `crowd`: 3+) at a time.
+Each candidate plays the default (seat-swapped, `--b duel.depth=...`) in batches of the
+profile's player counts (duel: 2p; crowd: 3p and 4p, which turn into duels late). Fitness = mean of (A avg rank - B avg rank) / (players - 1) over every
 batch it played: > 0 means better than the default. All candidates of a generation
 use the same seed; survivors play again on each new generation's seed, so lucky
 one-off scores fade out. State is saved after every evaluation (resume by rerunning).
 
 Usage:
-  python scripts/ga-tune.py [--pop 12] [--gens 8] [--games 120] [--ms 20] [--out logs/ga]
-  python scripts/ga-tune.py --validate "depth=17,item=1.2" [--seeds 5]   # fresh seeds
+  python scripts/ga-tune.py --profile duel|crowd [--pop 12] [--gens 8] [--games 120] [--ms 20]
+  python scripts/ga-tune.py --profile duel --validate "depth=17,item=1.2" [--seeds 5]   # fresh seeds
 """
 import argparse
 import json
@@ -18,23 +19,25 @@ import re
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# name: (low, high, is_int, default). Defaults mirror SearchConfig::default().
+# name: (low, high, is_int, default). Defaults mirror Profiles::default() (crowd; see DUEL_DEFAULTS).
 SPACE = {
     "depth": (10, 22, True, 15),
     "gamma": (0.85, 1.0, False, 0.975),
     "ucb": (0.3, 1.6, False, 0.618),
     "item": (0.3, 3.0, False, 1.344),
-    "death": (2.0, 12.0, False, 5.0),  # 3+ players alive
-    "death_duel": (1.0, 12.0, False, 3.291),
+    "death": (2.0, 12.0, False, 5.0),
     "win": (0.0, 10.0, False, 0.0),
     "potential": (0.0, 1.5, False, 0.768),
     "bomb_odds": (3, 20, True, 12),
 }
+DUEL_DEFAULTS = {"item": 1.5, "death": 3.291}
+PLAYERS = {"duel": [2], "crowd": [3, 4]}
+PROFILE = "crowd"  # set from --profile in main()
 LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
 
 
 def spec(genes: dict) -> str:
-    return ",".join(f"{k}={v}" for k, v in genes.items())
+    return ",".join(f"{PROFILE}.{k}={v}" for k, v in genes.items())
 
 
 def clamp(name: str, value: float):
@@ -117,6 +120,8 @@ def run_ga(args) -> None:
         log(f"resuming at generation {state['gen']}")
     else:
         default = {k: v[3] for k, v in SPACE.items()}
+        if PROFILE == "duel":
+            default.update(DUEL_DEFAULTS)
         pop = [new_individual(default)] + [new_individual(mutate(default, 1.0, rng)) for _ in range(args.pop - 1)]
         state = {"gen": 0, "pop": pop, "rng": None}
     while state["gen"] < args.gens:
@@ -138,7 +143,7 @@ def run_ga(args) -> None:
 
 
 def validate(args) -> None:
-    genes = dict(pair.split("=", 1) for pair in args.validate.split(","))
+    genes = dict(pair.split("=", 1) for pair in args.validate.split(","))  # bare keys: prefixed by spec()
     gains = []
     for k in range(args.seeds):
         for players in args.players:
@@ -155,13 +160,18 @@ def main() -> None:
     p.add_argument("--games", type=int, default=120)
     p.add_argument("--ms", type=int, default=20)
     p.add_argument("--threads", type=int, default=8)
-    p.add_argument("--players", type=lambda s: [int(n) for n in s.split(",")], default=[2, 4])
+    p.add_argument("--profile", choices=["duel", "crowd"], required=True)
+    p.add_argument("--players", type=lambda s: [int(n) for n in s.split(",")], help="default: by profile")
     p.add_argument("--seed", type=int, default=5000)
     p.add_argument("--rng", type=int, default=1)
-    p.add_argument("--out", default="logs/ga")
+    p.add_argument("--out", help="default: logs/ga-<profile>")
     p.add_argument("--validate", help="config spec to check on fresh seeds instead of running the GA")
     p.add_argument("--seeds", type=int, default=5)
     args = p.parse_args()
+    global PROFILE
+    PROFILE = args.profile
+    args.players = args.players or PLAYERS[PROFILE]
+    args.out = args.out or f"logs/ga-{PROFILE}"
     validate(args) if args.validate else run_ga(args)
 
 
