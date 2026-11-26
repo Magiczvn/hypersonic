@@ -64,19 +64,19 @@ pub struct SearchConfig {
 impl Default for SearchConfig {
     fn default() -> SearchConfig {
         SearchConfig {
-            depth: 16,
-            gamma: 0.95,
-            ucb_c: 0.8,
-            item_value: 1.5, // arena round 3 (was 0.6)
+            depth: 15, // GA (logs/ga), was 16
+            gamma: 0.975, // GA, was 0.95
+            ucb_c: 0.618, // GA, was 0.8
+            item_value: 1.344, // GA, was 1.5 (only used with 3+ players alive)
             item_duel_value: 1.5,
             mutual_value: 0.0,
-            death_value: 5.0, // arena rounds 1-3 (was 30: far too cautious)
+            death_value: 3.291, // GA, was 5 (arena rounds 1-3: 30 far too cautious)
             win_value: 0.0,
             play_on: true,
             waste_value: 0.0,
             waste_last_only: false,
-            potential_weight: 0.5,
-            bomb_odds: 8,
+            potential_weight: 0.768, // GA, was 0.5
+            bomb_odds: 12, // GA, was 8
             fresh_odds: 0,
             reuse_tree: false,
             reuse_keep: 0.2,
