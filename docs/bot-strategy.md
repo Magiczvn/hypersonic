@@ -15,6 +15,7 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41805910 | 2026-11-24 | Gold: bitboard cho bom (cùng hành vi, nhanh hơn ~13% ở 2 người); `nearest`/`far_rollout` có nhưng tắt — hạng 17/259 Gold |
 | 41807015 | 2026-11-25 | Gold: sửa tự sát (`play_on` khi ≤ 2 người còn sống) — **hạng 1/259 Gold** (23.77 điểm, boss RiverBoss 22.9 hạng 2), đủ điều kiện lên Legend |
 | 41821000 | 2026-11-26 | Legend: ngân sách mỗi lượt 70 → 80 ms (2 trận test 4 người: lượt chậm nhất 87 ms, 0 timeout) — hạng 409/806 Legend (22.26 điểm; 41807015 ở khoảng 447/803) |
+| 41824858 | 2026-11-26 | Legend: tham số GA (`depth=15, gamma=0.975, ucb=0.618, item=1.344, death=3.291, potential=0.768, bomb_odds=12`; kiểm tra 5 seed mới: +0.227, 10/10 lượt dương) — 91%: hạng 403/807 (22.54 điểm) |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
@@ -209,6 +210,17 @@ Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp
 - Thời gian: mỗi cá thể ≈ 3.5 phút (120 ván 2 người + 120 ván 4 người, 20 ms/nước, 8 luồng); 12 × 8 thế hệ ≈ 5–6 giờ.
 
 Trước khi submit, kiểm tra bản tốt nhất trên seed chưa dùng: `python scripts/ga-tune.py --validate "depth=17,item=1.2" --seeds 5` (5 seed × 2 và 4 người, in fitness trung bình).
+
+Ablation bộ GA (`logs/ga/ablation.txt`; A = bộ GA, B = bộ GA nhưng trả **một** tham số về giá trị cũ; seed 31 và 47, 120 ván mỗi lượt; "thua" = hạng chuẩn hoá B kém hơn A, nhiễu khoảng ±0.07):
+
+| Trả về giá trị cũ | Thua 2 người | Thua 4 người | Hộp/ghế A–B (2p) | Chết/ghế A–B (2p) |
+|---|---|---|---|---|
+| tất cả | +0.150 | +0.237 | 23.4–21.5 | 0.36–0.32 |
+| `death=5` | **+0.255** | **+0.150** | 23.5–21.4 | 0.41–0.33 |
+| `gamma=0.95` | +0.090 | +0.007 | 22.5–22.2 | 0.41–0.40 |
+| `depth=16`, `ucb=0.8`, `item=1.5`, `potential=0.5`, `bomb_odds=8` | −0.08 … +0.03 | −0.04 … +0.06 | ≈ bằng nhau | ≈ bằng nhau |
+
+Phần lớn lợi thế đến từ phạt chết thấp hơn (5 → 3.3). Mô phỏng bi quan: các nhánh chưa có cây chơi theo rollout (có đặt bom ngẫu nhiên), nên rủi ro chết trong mô phỏng cao hơn thực tế, và phạt 5 làm bot né những ô có hộp nhưng thực ra an toàn. Với phạt 3.3, bot phá thêm khoảng 2 hộp mỗi ván và chỉ chết nhiều hơn một chút (0.41 so với 0.33 mỗi ghế ở 2 người). `gamma=0.975` giúp thêm ở 2 người (nhìn xa hơn: trọng số cuối đường 0.68 so với 0.44). Các tham số còn lại trong mức nhiễu: GA trôi chúng đi mà không có tác dụng rõ.
 
 ## 7b. Replay một trận thật
 
