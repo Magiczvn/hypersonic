@@ -1,0 +1,168 @@
+"""Genetic tuning of SearchConfig parameters with the local arena.
+
+Each candidate plays the default config (seat-swapped, `--b <candidate>`) in 2p and
+4p batches. Fitness = mean of (A avg rank - B avg rank) / (players - 1) over every
+batch it played: > 0 means better than the default. All candidates of a generation
+use the same seed; survivors play again on each new generation's seed, so lucky
+one-off scores fade out. State is saved after every evaluation (resume by rerunning).
+
+Usage:
+  python scripts/ga-tune.py [--pop 12] [--gens 8] [--games 120] [--ms 20] [--out logs/ga]
+  python scripts/ga-tune.py --validate "depth=17,item=1.2" [--seeds 5]   # fresh seeds
+"""
+import argparse
+import json
+import pathlib
+import random
+import re
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+# name: (low, high, is_int, default). Defaults mirror SearchConfig::default().
+SPACE = {
+    "depth": (10, 22, True, 16),
+    "gamma": (0.85, 1.0, False, 0.95),
+    "ucb": (0.3, 1.6, False, 0.8),
+    "item": (0.3, 3.0, False, 1.5),
+    "death": (2.0, 12.0, False, 5.0),
+    "win": (0.0, 10.0, False, 0.0),
+    "potential": (0.0, 1.5, False, 0.5),
+    "bomb_odds": (3, 20, True, 8),
+}
+LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
+
+
+def spec(genes: dict) -> str:
+    return ",".join(f"{k}={v}" for k, v in genes.items())
+
+
+def clamp(name: str, value: float):
+    low, high, is_int, _ = SPACE[name]
+    value = min(high, max(low, value))
+    return int(round(value)) if is_int else round(value, 3)
+
+
+def arena(genes: dict, players: int, seed: int, args) -> float:
+    """One batch against the default; returns the normalised rank gain of `genes`."""
+    cmd = ["cargo", "run", "-q", "--release", "--bin", "arena", "--", "--games", str(args.games),
+           "--players", str(players), "--ms", str(args.ms), "--threads", str(args.threads),
+           "--seed", str(seed), "--b", spec(genes)]
+    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    rank = {m[0]: float(m[2]) for m in LINE.findall(out)}
+    if set(rank) != {"A", "B"}:
+        raise RuntimeError(f"unexpected arena output:\n{out}")
+    return (rank["A"] - rank["B"]) / (players - 1)
+
+
+def evaluate(ind: dict, seed: int, args, log) -> None:
+    """Plays `ind` on `seed` (once per seed) in every player count and updates its fitness."""
+    if seed in ind["seeds"]:
+        return
+    for players in args.players:
+        gain = arena(ind["genes"], players, seed + players, args)
+        ind["gains"].append(gain)
+        log(f"  {players}p seed {seed}: {gain:+.3f}  {spec(ind['genes'])}")
+    ind["seeds"].append(seed)
+    ind["fitness"] = sum(ind["gains"]) / len(ind["gains"])
+
+
+def new_individual(genes: dict) -> dict:
+    return {"genes": genes, "gains": [], "seeds": [], "fitness": None}
+
+
+def mutate(genes: dict, rate: float, rng: random.Random) -> dict:
+    out = dict(genes)
+    for name, (low, high, _, _) in SPACE.items():
+        if rng.random() < rate:
+            out[name] = clamp(name, out[name] + rng.gauss(0, 0.15 * (high - low)))
+    return out
+
+
+def crossover(a: dict, b: dict, rng: random.Random) -> dict:
+    return {k: (a if rng.random() < 0.5 else b)[k] for k in SPACE}
+
+
+def tournament(pop: list, rng: random.Random) -> dict:
+    return max(rng.sample(pop, min(3, len(pop))), key=lambda i: i["fitness"])
+
+
+def next_generation(pop: list, args, rng: random.Random) -> list:
+    ranked = sorted(pop, key=lambda i: i["fitness"], reverse=True)
+    survivors = ranked[: args.elite]  # keep their history: they are re-tested on the new seed
+    children = []
+    while len(survivors) + len(children) < args.pop:
+        genes = mutate(crossover(tournament(pop, rng)["genes"], tournament(pop, rng)["genes"], rng), 0.4, rng)
+        children.append(new_individual(genes))
+    return survivors + children
+
+
+def run_ga(args) -> None:
+    out = ROOT / args.out
+    out.mkdir(parents=True, exist_ok=True)
+    state_file, log_file = out / "state.json", out / "ga.log"
+
+    def log(msg: str) -> None:
+        print(msg, flush=True)
+        with log_file.open("a", encoding="utf-8") as fh:
+            fh.write(msg + "\n")
+
+    def save(state: dict) -> None:
+        state_file.write_text(json.dumps(state, indent=1), encoding="utf-8")
+
+    rng = random.Random(args.rng)
+    if state_file.exists():
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        rng.setstate(tuple(state["rng"][:1]) + (tuple(state["rng"][1]),) + tuple(state["rng"][2:]))
+        log(f"resuming at generation {state['gen']}")
+    else:
+        default = {k: v[3] for k, v in SPACE.items()}
+        pop = [new_individual(default)] + [new_individual(mutate(default, 1.0, rng)) for _ in range(args.pop - 1)]
+        state = {"gen": 0, "pop": pop, "rng": None}
+    while state["gen"] < args.gens:
+        seed = args.seed + 100 * state["gen"]
+        log(f"== generation {state['gen']} (seed {seed})")
+        for ind in state["pop"]:
+            evaluate(ind, seed, args, log)
+            state["rng"] = rng.getstate()
+            save(state)
+        best = max(state["pop"], key=lambda i: i["fitness"])
+        log(f"best {best['fitness']:+.3f} over {len(best['gains'])} batches: {spec(best['genes'])}")
+        state["pop"] = next_generation(state["pop"], args, rng)
+        state["gen"] += 1
+        state["rng"] = rng.getstate()
+        save(state)
+    log("top candidates (validate them on fresh seeds before submitting):")
+    for ind in sorted((i for i in state["pop"] if i["fitness"] is not None), key=lambda i: -i["fitness"])[:3]:
+        log(f"  {ind['fitness']:+.3f} ({len(ind['gains'])} batches) {spec(ind['genes'])}")
+
+
+def validate(args) -> None:
+    genes = dict(pair.split("=", 1) for pair in args.validate.split(","))
+    gains = []
+    for k in range(args.seeds):
+        for players in args.players:
+            gains.append(arena(genes, players, 900_000 + 37 * k + players, args))
+            print(f"{players}p seed #{k}: {gains[-1]:+.3f}", flush=True)
+    print(f"mean gain {sum(gains) / len(gains):+.3f} over {len(gains)} batches")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--pop", type=int, default=12)
+    p.add_argument("--elite", type=int, default=3)
+    p.add_argument("--gens", type=int, default=8)
+    p.add_argument("--games", type=int, default=120)
+    p.add_argument("--ms", type=int, default=20)
+    p.add_argument("--threads", type=int, default=8)
+    p.add_argument("--players", type=lambda s: [int(n) for n in s.split(",")], default=[2, 4])
+    p.add_argument("--seed", type=int, default=5000)
+    p.add_argument("--rng", type=int, default=1)
+    p.add_argument("--out", default="logs/ga")
+    p.add_argument("--validate", help="config spec to check on fresh seeds instead of running the GA")
+    p.add_argument("--seeds", type=int, default=5)
+    args = p.parse_args()
+    validate(args) if args.validate else run_ga(args)
+
+
+if __name__ == "__main__":
+    main()

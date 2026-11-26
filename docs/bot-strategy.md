@@ -197,6 +197,18 @@ Silver: chọn `depth=16` (thắng rõ ở 2 người, ngang ở 4 người); lo
  `fresh_odds=k` (rollout đặt bom có chủ đích): kém rõ ở mọi mức, phá ít hộp hơn chứ không nhiều hơn → bom ngẫu nhiên trong rollout có ích (mô phỏng đối thủ nguy hiểm hơn, chặn đường). `reuse=true` (giữ nhánh con của nước thật làm gốc lượt sau, `search_tree.rs`): thống kê cũ được thu trước khi biết nước thật của đối thủ, lượt lặp mới không lật lại được khi có mối nguy mới → chết nhiều; giảm thống kê vẫn thua, `reuse_keep=0` (tương đương không giữ) hoà → code đúng, giữ cây không có lợi. Cả hai để tắt.
 Kết luận: phạt chết 30 hộp làm bot co cụm, phá ít hộp; ~5 hộp cân bằng giữa liều và an toàn. Smitsimax đầy đủ (`opp_trees=true`) vẫn tốt hơn hoặc ngang việc chỉ mô phỏng đối thủ bằng rollout, và giữ được dự đoán đối thủ.
 
+## 7a. Tuning bằng GA
+
+`python scripts/ga-tune.py [--pop 12] [--elite 3] [--gens 8] [--games 120] [--ms 20] [--players 2,4] [--out logs/ga]` dò 8 tham số (`depth`, `gamma`, `ucb`, `item`, `death`, `win`, `potential`, `bomb_odds`; miền và giá trị mặc định ở `SPACE` đầu file) bằng arena:
+
+- Mỗi cá thể đấu bản mặc định (`--b <cá thể>`, có đổi ghế) ở 2 và 4 người. Fitness = trung bình `(hạng TB của A − hạng TB của B) / (số người − 1)` qua mọi lượt đấu; > 0 là hơn bản mặc định.
+- Mọi cá thể trong một thế hệ dùng cùng seed. Cá thể giữ lại (`--elite`) đấu lại ở seed của thế hệ mới, nên điểm "gặp may" một lần bị pha loãng. Thế hệ 0 có bản mặc định làm mốc (fitness ≈ 0).
+- Lai đều từng gen, chọn bằng tournament 3, đột biến Gauss (σ = 15% miền, xác suất 0.4 mỗi gen).
+- Lưu `state.json` sau mỗi lần đánh giá: chạy lại cùng lệnh để tiếp tục. Log ở `ga.log`.
+- Thời gian: mỗi cá thể ≈ 3.5 phút (120 ván 2 người + 120 ván 4 người, 20 ms/nước, 8 luồng); 12 × 8 thế hệ ≈ 5–6 giờ.
+
+Trước khi submit, kiểm tra bản tốt nhất trên seed chưa dùng: `python scripts/ga-tune.py --validate "depth=17,item=1.2" --seeds 5` (5 seed × 2 và 4 người, in fitness trung bình).
+
 ## 7b. Replay một trận thật
 
 `cargo run --release --bin replay -- logs/<game>.log <turn> [--iters N] [--cfg key=value,...]` dựng lại trận từ log test game (cần dòng `MAP` trên stderr của bot, chỉ có trong test game) bằng bộ mô phỏng, in bản đồ, bom, người chơi ở lượt `turn` (lượt thứ t của bot, frame 2t+1 khi 2 người) và thống kê gốc của search (số lượt thăm, phần thưởng TB mỗi hành động).
