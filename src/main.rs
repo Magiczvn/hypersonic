@@ -9,6 +9,7 @@ mod heuristic;
 mod rollout;
 mod search;
 mod search_config;
+mod search_tree;
 mod sync_check;
 mod turn_input;
 
@@ -56,6 +57,9 @@ fn main() {
         }
         sync.observe(&state);
         state.scored = sync.scored; // not in the input
+        if let Some(acts) = sync.last_actions {
+            search.advance(acts);
+        }
         let res = search.run(&state, my_id, Budget::Until(start + budget));
         budget = Duration::from_millis(TURN_MS);
         let mine = res.actions[my_id];

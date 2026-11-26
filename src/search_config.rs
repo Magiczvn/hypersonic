@@ -41,6 +41,12 @@ pub struct SearchConfig {
     pub potential_weight: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
     pub bomb_odds: u64,
+    /// Rollout bomb odds when the blast reaches a box no bomb targets yet (0 = use `bomb_odds`).
+    pub fresh_odds: u64,
+    /// Keep each player's subtree under its real move for the next turn's search.
+    pub reuse_tree: bool,
+    /// Share of the reused visit counts kept (see `search_tree::keep_subtree`).
+    pub reuse_keep: f32,
     /// true: every player gets a UCB tree (Smitsimax, predicts opponents).
     /// false: only we get a tree, opponents play the rollout policy.
     pub opponent_trees: bool,
@@ -71,6 +77,9 @@ impl Default for SearchConfig {
             waste_last_only: false,
             potential_weight: 0.5,
             bomb_odds: 8,
+            fresh_odds: 0,
+            reuse_tree: false,
+            reuse_keep: 0.2,
             opponent_trees: true,
             nearest: 0,
             radius: 0,
@@ -105,6 +114,9 @@ impl SearchConfig {
                 "waste" => c.waste_value = num(key, value)?,
                 "potential" => c.potential_weight = num(key, value)?,
                 "bomb_odds" => c.bomb_odds = num(key, value)?,
+                "fresh_odds" => c.fresh_odds = num(key, value)?,
+                "reuse" => c.reuse_tree = num(key, value)?,
+                "reuse_keep" => c.reuse_keep = num(key, value)?,
                 "opp_trees" => c.opponent_trees = num(key, value)?,
                 "nearest" => c.nearest = num(key, value)?,
                 "radius" => c.radius = num(key, value)?,

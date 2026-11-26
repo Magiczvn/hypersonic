@@ -44,6 +44,9 @@ pub fn play(seed: u64, players: usize, configs: &[SearchConfig; P], iters: &[u32
                 acts[p] = search.run(&s, p, budget(iters[p], ms)).actions[p];
             }
         }
+        for search in &mut searches {
+            search.advance(acts);
+        }
         let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
         let gains = s.explode();
         for p in 0..P {

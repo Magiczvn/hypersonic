@@ -10,19 +10,11 @@ use crate::game::{xy, State, ACTIONS, P};
 use crate::heuristic::bombing_potential;
 use crate::rollout::{danger_map, rollout_action};
 use crate::search_config::{SearchConfig, MAX_DEPTH};
+use crate::search_tree::{keep_subtree, Node, MAX_NODES};
 use std::time::Instant;
 
 const REWARD_SCALE: f32 = 0.2;
-const MAX_NODES: usize = 100_000;
 const NONE: u32 = u32::MAX;
-
-#[derive(Clone, Copy, Default)]
-struct Node {
-    visits: [u32; ACTIONS],
-    value: [f32; ACTIONS],
-    child: [u32; ACTIONS], // 0 = not expanded (root is never a child)
-    total: u32,
-}
 
 struct Rng(u64);
 
@@ -65,13 +57,15 @@ pub struct Search {
     trees: [Vec<Node>; P],
     rng: Rng,
     cfg: SearchConfig,
+    /// `trees[p]` was rebased by `advance` and is the right root for the next `run`.
+    reusable: [bool; P],
 }
 
 impl Search {
     pub fn new(seed: u64, cfg: SearchConfig) -> Search {
         // Grown on demand: the arena runs many searches with small trees.
         let trees = std::array::from_fn(|_| Vec::new());
-        Search { trees, rng: Rng(seed | 1), cfg }
+        Search { trees, rng: Rng(seed | 1), cfg, reusable: [false; P] }
     }
 
     /// Players the search simulates: everyone alive, or only `me` and the
@@ -104,9 +98,11 @@ impl Search {
     /// Searches from `root` for player `me` (whose tree always exists).
     pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
         let sim = self.simulated(root, me);
-        for t in &mut self.trees {
-            t.clear();
-            t.push(Node::default());
+        for (t, reuse) in self.trees.iter_mut().zip(&mut self.reusable) {
+            if !std::mem::take(reuse) {
+                t.clear();
+                t.push(Node::default());
+            }
         }
         let mut iterations = 0u32;
         loop {
@@ -124,6 +120,21 @@ impl Search {
         }
         let best = |t: &Vec<Node>| (0..ACTIONS).max_by_key(|&a| t[0].visits[a]).unwrap_or(0);
         SearchResult { actions: std::array::from_fn(|p| best(&self.trees[p])), iterations }
+    }
+
+    /// After a real turn (`actions` = what everyone played), keeps each player's
+    /// subtree under its own action as the root of the next search (`cfg.reuse_tree`).
+    pub fn advance(&mut self, actions: [usize; P]) {
+        if !self.cfg.reuse_tree {
+            return;
+        }
+        for p in 0..P {
+            let child = self.trees[p].first().map_or(0, |n| n.child[actions[p]]);
+            self.reusable[p] = child != 0;
+            if child != 0 {
+                keep_subtree(&mut self.trees[p], child, self.cfg.reuse_keep);
+            }
+        }
     }
 
     /// Root statistics of player `p` after `run`: (visits, mean reward) per action slot.
@@ -210,7 +221,7 @@ impl Search {
                 let mask = s.legal_mask(p);
                 if node[p] == NONE {
                     acts[p] = match &danger {
-                        Some(d) if moves(p) && s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, self.rng.next()),
+                        Some(d) if moves(p) && s.players[p].alive => rollout_action(&s, p, d, cfg.bomb_odds, cfg.fresh_odds, self.rng.next()),
                         _ => 0,
                     };
                     continue;

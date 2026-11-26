@@ -22,6 +22,8 @@ mod rollout;
 mod search;
 #[path = "../../search_config.rs"]
 mod search_config;
+#[path = "../../search_tree.rs"]
+mod search_tree;
 
 use bitboard::Bits;
 use game::{idx, neighbor, xy, State, H, P, W};

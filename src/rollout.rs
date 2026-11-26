@@ -13,8 +13,9 @@ pub fn danger_map(s: &State) -> Bits {
 }
 
 /// Picks a rollout action for player `p`: a random legal move whose target cell
-/// is out of danger (any legal move if none is), plus a bomb 1 time in `bomb_odds`.
-pub fn rollout_action(s: &State, p: usize, danger: &Bits, bomb_odds: u64, rnd: u64) -> usize {
+/// is out of danger (any legal move if none is), plus a bomb 1 time in `bomb_odds`,
+/// or 1 time in `fresh_odds` (when > 0) if the bomb would reach a box no bomb targets yet.
+pub fn rollout_action(s: &State, p: usize, danger: &Bits, bomb_odds: u64, fresh_odds: u64, rnd: u64) -> usize {
     let mask = s.legal_mask(p);
     let pos = s.players[p].pos;
     let mut safe = 0u16;
@@ -37,7 +38,26 @@ pub fn rollout_action(s: &State, p: usize, danger: &Bits, bomb_odds: u64, rnd: u
         m &= m - 1;
     }
     let dir = m.trailing_zeros() as usize;
+    let legal = mask & (1 << (dir + 5)) != 0;
+    let odds = if legal && fresh_odds > 0 && s.bomb_has_fresh_box(p, danger) { fresh_odds } else { bomb_odds };
     #[allow(clippy::manual_is_multiple_of)] // `is_multiple_of` is too new for CodinGame's rustc
-    let bomb = rnd % bomb_odds == 0 && mask & (1 << (dir + 5)) != 0;
+    let bomb = legal && rnd % odds == 0;
     dir + if bomb { 5 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::idx;
+
+    #[test]
+    fn rollout_bombs_fresh_boxes_with_fresh_odds() {
+        let mut s = State::empty();
+        s.players[0].pos = idx(0, 0);
+        s.players[1].pos = idx(12, 10);
+        let bombs = |s: &State| (0..64u64).filter(|&r| rollout_action(s, 0, &danger_map(s), 1000, 1, r << 8) >= 5).count();
+        assert_eq!(bombs(&s), 1, "no box in reach: only the plain odds (r = 0)");
+        s.boxes[idx(2, 0) as usize] = true;
+        assert_eq!(bombs(&s), 64, "fresh box in reach: always bomb with fresh_odds = 1");
+    }
 }

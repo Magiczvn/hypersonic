@@ -16,6 +16,8 @@ pub struct SyncCheck {
     pub desyncs: u32,
     /// Boxes destroyed so far per player, replayed from the real moves.
     pub scored: [i32; P],
+    /// What every player really played last turn (opponents inferred), once known.
+    pub last_actions: Option<[usize; P]>,
 }
 
 /// Opponent action that explains the move from `before` to `after`.
@@ -35,7 +37,7 @@ fn sorted_bombs(s: &State) -> Vec<Bomb> {
 
 impl SyncCheck {
     pub fn new(my_id: usize) -> SyncCheck {
-        SyncCheck { my_id, prev: None, predictions: 0, hits: 0, desyncs: 0, scored: [0; P] }
+        SyncCheck { my_id, prev: None, predictions: 0, hits: 0, desyncs: 0, scored: [0; P], last_actions: None }
     }
 
     pub fn observe(&mut self, now: &State) {
@@ -47,6 +49,7 @@ impl SyncCheck {
             self.hits += (acts[p] == predicted[p]) as u32;
         }
         acts[self.my_id] = mine;
+        self.last_actions = Some(acts);
         let mut sim = before;
         sim.step(acts);
         self.scored = sim.scored;
