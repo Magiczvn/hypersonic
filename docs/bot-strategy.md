@@ -222,6 +222,15 @@ Ablation bộ GA (`logs/ga/ablation.txt`; A = bộ GA, B = bộ GA nhưng trả 
 
 Phần lớn lợi thế đến từ phạt chết thấp hơn (5 → 3.3). Mô phỏng bi quan: các nhánh chưa có cây chơi theo rollout (có đặt bom ngẫu nhiên), nên rủi ro chết trong mô phỏng cao hơn thực tế, và phạt 5 làm bot né những ô có hộp nhưng thực ra an toàn. Với phạt 3.3, bot phá thêm khoảng 2 hộp mỗi ván và chỉ chết nhiều hơn một chút (0.41 so với 0.33 mỗi ghế ở 2 người). `gamma=0.975` giúp thêm ở 2 người (nhìn xa hơn: trọng số cuối đường 0.68 so với 0.44). Các tham số còn lại trong mức nhiễu: GA trôi chúng đi mà không có tác dụng rõ.
 
+Trên Legend thì khác (toàn bộ trận xếp hạng, `logs/battles/<submission>/`): bản GA chết nhiều hơn hẳn ở mọi số người, thắng nhiều hơn khi đấu 2 người nhưng thua nhiều hơn khi đấu 4 người.
+
+| Submission | 2 người: trận / thắng / hạng TB / mình chết / đối thủ chết | 3 người | 4 người |
+|---|---|---|---|
+| 41821000 (death 5) | 28 / 43% / 0.57 / 14% / 32% | 39 / 41% / 0.79 / 13% / 32% | 47 / 30% / 1.28 / 4% / 29% |
+| 41824858 (GA, death 3.3) | 38 / 68% / 0.32 / 34% / 66% | 33 / 39% / 0.88 / 27% / 36% | 39 / 21% / 1.51 / 18% / 32% |
+
+Đấu tay đôi, bot liều hơn và đối thủ chết gấp đôi, nên thắng nhiều hơn. Khi đông người, đối thủ thật nguy hiểm hơn bot tự đấu trong arena, nên liều hơn chỉ làm mình chết nhiều hơn. Mẫu nhỏ (30–50 trận mỗi ô, sai số khoảng ±8%).
+
 ## 7b. Replay một trận thật
 
 `cargo run --release --bin replay -- logs/<game>.log <turn> [--iters N] [--cfg key=value,...]` dựng lại trận từ log test game (cần dòng `MAP` trên stderr của bot, chỉ có trong test game) bằng bộ mô phỏng, in bản đồ, bom, người chơi ở lượt `turn` (lượt thứ t của bot, frame 2t+1 khi 2 người) và thống kê gốc của search (số lượt thăm, phần thưởng TB mỗi hành động).
