@@ -28,7 +28,7 @@ impl Opening {
     pub fn plan(root: &State, me: usize, cfg: &SearchConfig, budget: Budget, seed: u64) -> Opening {
         // radius 1: only opponents next to us are simulated, the rest stand still.
         let solo = SearchConfig { depth: cfg.plan_depth, radius: 1, ..*cfg };
-        let mut search = Search::new(seed, Profiles { crowd: solo, duel: solo });
+        let mut search = Search::new(seed, Profiles { crowd: solo, duel: solo, duel_no_boxes: false });
         let start = Instant::now();
         let mut s = root.clone();
         let mut steps = Vec::new();

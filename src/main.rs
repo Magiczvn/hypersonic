@@ -67,7 +67,7 @@ fn main() {
         if let Some(acts) = sync.last_actions {
             search.advance(acts);
         }
-        let cfg = profiles.for_alive(state.alive_count());
+        let cfg = profiles.for_root(&state);
         if turn == 0 && cfg.plan_depth > 0 {
             let until = Budget::Until(start + Duration::from_millis(OPENING_MS));
             opening = Opening::plan(&state, my_id, &cfg, until, 0x5851_F42D_4C95_7F2D);

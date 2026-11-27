@@ -47,7 +47,7 @@ pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P]
             if !s.players[p].alive {
                 continue;
             }
-            let cfg = configs[p].for_alive(s.alive_count());
+            let cfg = configs[p].for_root(&s);
             let mut b = budget(iters[p], ms);
             if turn == 0 && first_ms > 0 {
                 if cfg.plan_depth > 0 {

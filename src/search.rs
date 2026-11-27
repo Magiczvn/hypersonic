@@ -99,7 +99,7 @@ impl Search {
 
     /// Searches from `root` for player `me` (whose tree always exists).
     pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
-        self.cfg = self.profiles.for_alive(root.alive_count());
+        self.cfg = self.profiles.for_root(root);
         let sim = self.simulated(root, me);
         for (t, reuse) in self.trees.iter_mut().zip(&mut self.reusable) {
             if !std::mem::take(reuse) {

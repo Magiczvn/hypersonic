@@ -1,6 +1,8 @@
 //! Tunable search parameters, one set per game phase (`Profiles`). `Default` is what
 //! the submitted bot plays; the local arena overrides fields from `key=value` lists.
 
+use crate::game::State;
+
 /// Upper bound for `depth` (sizes the per-iteration path buffers).
 pub const MAX_DEPTH: usize = 32;
 
@@ -181,6 +183,9 @@ pub struct Profiles {
     pub crowd: SearchConfig,
     /// 2 or fewer players alive (from the start of a 2p game, or late in a 3-4p one).
     pub duel: SearchConfig,
+    /// Also play `duel` once no box is left: boxes can no longer change, only
+    /// eliminations can (the game ends 20 turns later).
+    pub duel_no_boxes: bool,
 }
 
 impl Default for Profiles {
@@ -216,13 +221,15 @@ impl Default for Profiles {
             range_cap: 5,
             ..base
         };
-        Profiles { crowd, duel }
+        Profiles { crowd, duel, duel_no_boxes: false }
     }
 }
 
 impl Profiles {
-    pub fn for_alive(&self, alive: usize) -> SearchConfig {
-        if alive <= 2 {
+    /// The profile for a search from `root`.
+    pub fn for_root(&self, root: &State) -> SearchConfig {
+        let no_boxes = self.duel_no_boxes && !root.boxes.iter().any(|&b| b);
+        if root.alive_count() <= 2 || no_boxes {
             self.duel
         } else {
             self.crowd
@@ -236,7 +243,9 @@ impl Profiles {
         let mut pr = Profiles::default();
         for pair in spec.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             let (key, value) = pair.split_once('=').ok_or(format!("expected key=value, got `{pair}`"))?;
-            if let Some(k) = key.strip_prefix("duel.") {
+            if key == "duel_no_boxes" {
+                pr.duel_no_boxes = num(key, value)?;
+            } else if let Some(k) = key.strip_prefix("duel.") {
                 pr.duel.set(k, value)?;
             } else if let Some(k) = key.strip_prefix("crowd.") {
                 pr.crowd.set(k, value)?;
@@ -261,8 +270,18 @@ mod tests {
         assert_eq!((pr.duel.depth, pr.crowd.depth), (12, 12), "bare key sets both");
         assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.5, 2.0));
         assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.618, 0.5));
-        assert_eq!(pr.for_alive(2).death_value, 2.5);
-        assert_eq!(pr.for_alive(3).death_value, 2.0);
+        let mut s = State::empty();
+        s.boxes[0] = true;
+        for pl in s.players.iter_mut().skip(2) {
+            pl.alive = false;
+        }
+        assert_eq!(pr.for_root(&s).death_value, 2.5, "2 alive: duel");
+        s.players[2].alive = true;
+        assert_eq!(pr.for_root(&s).death_value, 2.0, "3 alive: crowd");
+        s.boxes[0] = false;
+        assert_eq!(pr.for_root(&s).death_value, 2.0, "no box left, flag off: crowd");
+        let pr = Profiles::parse("duel.death=2.5,duel_no_boxes=true").unwrap();
+        assert_eq!(pr.for_root(&s).death_value, 2.5, "no box left, flag on: duel");
         assert!(Profiles::parse("duel.nope=1").is_err());
     }
 }
