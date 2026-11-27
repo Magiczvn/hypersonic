@@ -26,19 +26,25 @@ mod map_gen;
 mod match_runner;
 #[path = "../../opening.rs"]
 mod opening;
+#[path = "../../reward.rs"]
+mod reward;
+#[path = "../../rng.rs"]
+mod rng;
 #[path = "../../rollout.rs"]
 mod rollout;
 #[path = "../../search.rs"]
 mod search;
 #[path = "../../search_config.rs"]
 mod search_config;
+#[path = "../../search_profiles.rs"]
+mod search_profiles;
 #[path = "../../search_tree.rs"]
 mod search_tree;
 #[path = "../../trap_check.rs"]
 mod trap_check;
 
 use match_runner::{play, GameResult};
-use search_config::Profiles;
+use search_profiles::Profiles;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;

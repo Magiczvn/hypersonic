@@ -8,7 +8,7 @@
 //! For each of our root actions this checks whether some threat within `TRAP_ROUNDS`
 //! rounds would leave us no way to survive the bombs on the map.
 
-use crate::game::{neighbor, xy, Bomb, State, ACTIONS, BOMB_TIMER, P};
+use crate::game::{manhattan, neighbor, Bomb, State, ACTIONS, BOMB_TIMER, P};
 
 /// Rounds simulated for escaping: every bomb on the map goes off within 8.
 const HORIZON: usize = 9;
@@ -44,11 +44,7 @@ pub fn trap_mask(root: &State, me: usize, near: i32) -> u16 {
 }
 
 fn threats(root: &State, me: usize, near: i32) -> Vec<Threat> {
-    let (mx, my) = xy(root.players[me].pos);
-    let dist_to_me = |c: u8| {
-        let (x, y) = xy(c);
-        (x - mx).abs() + (y - my).abs()
-    };
+    let dist_to_me = |c: u8| manhattan(c, root.players[me].pos);
     let mut out = Vec::new();
     for q in (0..P).filter(|&q| q != me && root.players[q].alive) {
         let pl = root.players[q];

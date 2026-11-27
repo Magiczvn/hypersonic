@@ -2,9 +2,9 @@
 
 use crate::game::{State, P};
 use crate::map_gen;
-use crate::opening::Opening;
+use crate::opening::{plan_ms, Opening};
 use crate::search::{Budget, Search};
-use crate::search_config::Profiles;
+use crate::search_profiles::Profiles;
 
 const MAX_TURNS: usize = 200;
 /// The game stops this many turns after the last box is destroyed.
@@ -29,7 +29,7 @@ fn budget(iters: u32, ms: u64) -> Budget {
 /// `iters[p]`: search iterations per move for seat `p`; `ms > 0` replaces them with
 /// a wall-clock budget per move (so a variant that searches faster gets more iterations).
 /// `first_ms > 0`: wall-clock budget of the first move, shared with the opening plan
-/// like the real bot (650 of 900 ms).
+/// like the real bot (`opening::plan_ms`).
 pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64, first_ms: u64) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
     let mut searches: Vec<Search> =
@@ -51,9 +51,9 @@ pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P]
             let mut b = budget(iters[p], ms);
             if turn == 0 && first_ms > 0 {
                 if cfg.plan_depth > 0 {
-                    let until = budget(0, first_ms * 650 / 900);
+                    let until = budget(0, plan_ms(first_ms));
                     openings[p] = Opening::plan(&s, p, &cfg, until, seed ^ 0x5851_F42D_4C95_7F2D ^ p as u64);
-                    b = budget(0, first_ms * 250 / 900);
+                    b = budget(0, first_ms - plan_ms(first_ms));
                 } else {
                     b = budget(0, first_ms);
                 }

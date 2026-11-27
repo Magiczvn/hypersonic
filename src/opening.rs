@@ -3,14 +3,20 @@
 //! bombing and item pickups longer than the normal search horizon. Later turns play
 //! the planned move while it stays close to the normal search's best and nobody is near.
 
-use crate::game::{xy, State, ACTIONS, P};
+use crate::game::{manhattan, State, ACTIONS, P};
 use crate::search::{Budget, Search};
-use crate::search_config::{Profiles, SearchConfig};
+use crate::search_config::SearchConfig;
+use crate::search_profiles::Profiles;
 use std::time::Instant;
 
 /// Turns planned. A single search's most visited line thins out after ~4 turns, so
 /// the plan is built one turn at a time, each with a share of the budget.
 const PLAN_TURNS: usize = 15;
+
+/// Part of a first turn of `first_turn_ms` spent on the plan (650 of the bot's 900 ms).
+pub fn plan_ms(first_turn_ms: u64) -> u64 {
+    first_turn_ms * 650 / 900
+}
 
 pub struct Opening {
     /// (our cell before the move, planned action) per turn from the first one.
@@ -28,7 +34,7 @@ impl Opening {
     pub fn plan(root: &State, me: usize, cfg: &SearchConfig, budget: Budget, seed: u64) -> Opening {
         // radius 1: only opponents next to us are simulated, the rest stand still.
         let solo = SearchConfig { depth: cfg.plan_depth, radius: 1, ..*cfg };
-        let mut search = Search::new(seed, Profiles { crowd: solo, duel: solo, duel_no_boxes: false });
+        let mut search = Search::new(seed, Profiles::uniform(solo));
         let start = Instant::now();
         let mut s = root.clone();
         let mut steps = Vec::new();
@@ -70,11 +76,7 @@ impl Opening {
 
     fn check(&self, turn: usize, s: &State, me: usize, chosen: usize, stats: &[(u32, f32); ACTIONS], cfg: &SearchConfig) -> Option<usize> {
         let &(pos, a) = self.steps.get(turn).filter(|_| self.active)?;
-        let (mx, my) = xy(s.players[me].pos);
-        let near = (0..P).filter(|&p| p != me && s.players[p].alive).any(|p| {
-            let (x, y) = xy(s.players[p].pos);
-            (x - mx).abs() + (y - my).abs() <= cfg.plan_far
-        });
+        let near = (0..P).any(|p| p != me && s.players[p].alive && manhattan(s.players[p].pos, s.players[me].pos) <= cfg.plan_far);
         let legal = s.legal_mask(me) & (1 << a) != 0;
         let close = stats[a].0 > 0 && stats[a].1 >= stats[chosen].1 - cfg.plan_margin;
         (pos == s.players[me].pos && !near && legal && close).then_some(a)

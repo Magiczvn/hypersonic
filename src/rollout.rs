@@ -6,6 +6,7 @@
 
 use crate::bitboard::Bits;
 use crate::game::{neighbor, State};
+use crate::rng::nth_set_bit;
 
 /// Cells inside the blast of any bomb on the map (whatever its timer).
 pub fn danger_map(s: &State) -> Bits {
@@ -32,12 +33,7 @@ pub fn rollout_action(s: &State, p: usize, danger: &Bits, bomb_odds: u64, fresh_
         }
     }
     let pool = if safe != 0 { safe } else { moves };
-    let k = ((rnd >> 8) % pool.count_ones() as u64) as u32;
-    let mut m = pool;
-    for _ in 0..k {
-        m &= m - 1;
-    }
-    let dir = m.trailing_zeros() as usize;
+    let dir = nth_set_bit(pool, ((rnd >> 8) % pool.count_ones() as u64) as u32);
     let legal = mask & (1 << (dir + 5)) != 0;
     let odds = if legal && fresh_odds > 0 && s.bomb_has_fresh_box(p, danger) { fresh_odds } else { bomb_odds };
     #[allow(clippy::manual_is_multiple_of)] // `is_multiple_of` is too new for CodinGame's rustc

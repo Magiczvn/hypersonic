@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 
-REPLAY = str(pathlib.Path("target-dev/release/replay.exe").resolve())
+REPLAY = str(pathlib.Path("target/release/replay.exe").resolve())  # cargo build --release --bin replay
 BOMBS = re.compile(r"bombs (\d): placed (\d+) \| fresh boxes per bomb ([\d.]+) \| bombs with no fresh box (\d+)% \| max on map (\d+) "
                    r"\| all bombs out (\d+)% of rounds \| next to a bomb (\d+)% \(own (\d+)%\) \| in a blast (\d+)%")
 

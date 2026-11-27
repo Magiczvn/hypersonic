@@ -44,11 +44,18 @@ Silver và Gold không thêm luật mới so với Bronze (đã so sánh stateme
 | `bitboard.rs` | `Bits`: bitboard 143 ô (3 × u64). Dùng cho ô có bom (`bomb_at` O(1) thay vì quét danh sách bom), vùng nổ (`blast`), vùng bị trúng theo từng người chơi trong `explode()` và `danger_map` của rollout. Một ô có thể chứa nhiều bom (hai người đứng chung ô cùng đặt), nên bitboard được dựng lại sau khi bom nổ được gỡ. Cùng seed cho kết quả arena giống hệt trước khi đổi; nhanh hơn ~13% ở 2 người, gần như ngang ở 4 người |
 | `game_tests.rs` | 15 unit test cho luật |
 | `rollout.rs` | Chính sách rollout: tránh ô trong tầm nổ, thỉnh thoảng đặt bom |
-| `search_config.rs` | Mọi tham số search (`SearchConfig`), parse `key=value` cho arena |
+| `search_config.rs` | Một bộ tham số search (`SearchConfig`): ý nghĩa từng tham số, giá trị nền, đặt theo `key=value` |
 | `bin/arena/` | Arena local: sinh bản đồ, chơi ván, thống kê (mục 7) |
 | `turn_input.rs` | Đọc stdin → `State` |
-| `search.rs` | Smitsimax (MCTS tách đôi) |
-| `heuristic.rs` | Tiềm năng vị trí ở lá (thuật toán tham lam cũ) |
+| `search.rs` | Smitsimax (MCTS tách đôi): vòng lặp search, chọn nước mỗi lượt mô phỏng, chọn nước ở gốc |
+| `search_profiles.rs` | `Profiles`: hai bộ tham số bot thật sự chơi (`crowd`, `duel`), chọn bộ theo thế cờ (`for_root`), parse spec của arena/replay |
+| `search_tree.rs` | `Tree`: cây của một người chơi — chọn theo UCB1, mở rộng, cộng thưởng, thống kê gốc, giữ cây con giữa hai lượt |
+| `reward.rs` | `Tally`: sổ điểm của một lượt lặp — hộp, item, phạt chết / cùng chết / thưởng sống sót, heuristic ở lá, và phần thưởng trả về cho từng người |
+| `rng.rs` | Bộ sinh số ngẫu nhiên xorshift của search, chọn bit thứ k (dùng chung với rollout) |
+| `opening.rs` | Kế hoạch mở đầu ở lượt đầu (thử nghiệm, tắt) |
+| `trap_check.rs` | Kiểm tra bị nhốt ở gốc (thử nghiệm, tắt) |
+| `bin/replay/` | Dựng lại một trận từ log: `main.rs` (thế cờ + search ở một lượt), `timeline.rs` (diễn biến và thói quen đặt bom), `game_log.rs` (đọc log) |
+| `heuristic.rs` | Heuristic ở lá: tiềm năng vị trí (thuật toán tham lam cũ), diện tích phủ của chuỗi bom |
 | `sync_check.rs` | So mô phỏng với game thật + đo độ chính xác dự đoán đối thủ (stderr) |
 | `main.rs` | Vòng lặp, quản lý thời gian, in lệnh |
 

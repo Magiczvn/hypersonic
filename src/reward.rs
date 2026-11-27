@@ -1,0 +1,183 @@
+//! Score bookkeeping of one search iteration: what every simulated player earned
+//! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
+
+use crate::bitboard::Bits;
+use crate::game::{State, ITEM_BOMB, P};
+use crate::heuristic::{bombing_potential, chain_coverage};
+use crate::rollout::danger_map;
+use crate::search_config::SearchConfig;
+
+const REWARD_SCALE: f32 = 0.2;
+/// `died_at` of a player that was not eliminated.
+const ALIVE: u8 = u8::MAX;
+
+pub struct Tally {
+    /// Per-player score in boxes: boxes + items - death penalty, discounted by turn.
+    score: [f32; P],
+    /// Round of elimination (`ALIVE` if none) and its discounted penalty, for `cfg.trade`.
+    died_at: [u8; P],
+    penalty: [f32; P],
+    discount: f32,
+}
+
+impl Tally {
+    pub fn new() -> Tally {
+        Tally { score: [0.0; P], died_at: [ALIVE; P], penalty: [0.0; P], discount: 1.0 }
+    }
+
+    /// Credits what `State::explode` just did in `round`: boxes (`gains`), eliminations
+    /// (players of `was_alive` no longer alive in `s`) and the last-one-standing bonus.
+    pub fn explosions(&mut self, cfg: &SearchConfig, s: &State, was_alive: &[bool; P], gains: &[i32; P], round: usize) {
+        let discount = self.discount;
+        let died = |p: &usize| was_alive[*p] && !s.players[*p].alive;
+        for p in 0..P {
+            self.score[p] += discount * gains[p] as f32;
+            if died(&p) {
+                self.score[p] -= discount * cfg.death_value;
+                self.died_at[p] = round as u8;
+                self.penalty[p] = discount * cfg.death_value;
+            }
+        }
+        if cfg.mutual_value > 0.0 && (0..P).filter(died).count() > 1 {
+            // Players eliminated in the same round are ranked by boxes: without this
+            // their death penalties cancel out and trading lives looks free when behind.
+            let best = (0..P).filter(died).map(|p| s.scored[p]).max().unwrap_or(0);
+            for p in (0..P).filter(died).filter(|&p| s.scored[p] < best) {
+                self.score[p] -= discount * cfg.mutual_value;
+            }
+        }
+        if s.alive_count() <= 1 && was_alive.iter().filter(|&&a| a).count() > 1 {
+            // The last elimination: the one left standing wins the real game.
+            for p in (0..P).filter(|&p| s.players[p].alive) {
+                self.score[p] += discount * cfg.win_value;
+            }
+        }
+    }
+
+    /// `cfg.waste_value`: a bomb dropped by `acts` that reaches no box left untargeted
+    /// wastes a slot for 8 turns. `targeted` = the blasts of the bombs on the map, when
+    /// the caller already has them.
+    pub fn wasted_bombs(&mut self, cfg: &SearchConfig, s: &State, acts: &[usize; P], targeted: Option<Bits>) {
+        if cfg.waste_value > 0.0 && acts.iter().any(|&a| a >= 5) {
+            let targeted = targeted.unwrap_or_else(|| danger_map(s));
+            let scarce = |p: usize| !cfg.waste_last_only || s.players[p].bombs_left == 1;
+            for p in (0..P).filter(|&p| acts[p] >= 5 && scarce(p) && !s.bomb_has_fresh_box(p, &targeted)) {
+                self.score[p] -= self.discount * cfg.waste_value;
+            }
+        }
+    }
+
+    /// Credits the items `State::act` just handed out (`picked`: item kind per player, 0 = none).
+    pub fn items(&mut self, cfg: &SearchConfig, s: &State, picked: &[u8; P]) {
+        for p in (0..P).filter(|&p| picked[p] != 0) {
+            self.score[p] += self.discount * item_worth(cfg, s, p, picked[p]);
+        }
+    }
+
+    pub fn end_round(&mut self, cfg: &SearchConfig) {
+        self.discount *= cfg.gamma;
+    }
+
+    /// Leaf of a game still going on after the last simulated round: the bombs left
+    /// on the map and each player's position are worth something too.
+    pub fn leaf(&mut self, cfg: &SearchConfig, mut s: State) {
+        if cfg.chain_value > 0.0 {
+            // Area the players' bomb chains threaten, before they are resolved below.
+            let cover = chain_coverage(&s);
+            for p in (0..P).filter(|&p| s.players[p].alive) {
+                self.score[p] += self.discount * cfg.chain_value * cover[p] as f32;
+            }
+        }
+        // Let bombs still ticking go off so their boxes are credited. Players stand
+        // still here, so being hit costs no death penalty (they could still dodge in
+        // reality); it only costs the potential below.
+        for _ in 0..8 {
+            if s.bombs().is_empty() {
+                break;
+            }
+            let gains = s.explode();
+            for p in 0..P {
+                self.score[p] += self.discount * gains[p] as f32;
+            }
+            s.act([0; P]);
+        }
+        for p in (0..P).filter(|&p| s.players[p].alive) {
+            self.score[p] += self.discount * cfg.potential_weight * bombing_potential(&s, p);
+        }
+    }
+
+    /// Reward per player of `in_game` (0 for the others): own score minus the mean
+    /// score of the other players in the game (zero-sum with two players).
+    pub fn rewards(&self, cfg: &SearchConfig, in_game: &[bool; P]) -> [f32; P] {
+        let players = in_game.iter().filter(|&&g| g).count().max(2) as f32;
+        let total: f32 = (0..P).filter(|&p| in_game[p]).map(|p| self.score[p]).sum();
+        std::array::from_fn(|p| {
+            if !in_game[p] {
+                return 0.0;
+            }
+            // Without trades, opponents eliminated with p don't count as dead for p.
+            let traded: f32 = if cfg.trade || self.died_at[p] == ALIVE {
+                0.0
+            } else {
+                (0..P).filter(|&q| q != p && in_game[q] && self.died_at[q] == self.died_at[p]).map(|q| self.penalty[q]).sum()
+            };
+            REWARD_SCALE * (self.score[p] - (total + traded - self.score[p]) / (players - 1.0))
+        })
+    }
+}
+
+/// Value of the item of kind `kind` that `p` just picked (its effect already applied).
+fn item_worth(cfg: &SearchConfig, s: &State, p: usize, kind: u8) -> f32 {
+    let pl = &s.players[p];
+    let (value, cap, extra, before) = if kind == ITEM_BOMB {
+        let on_map = s.bombs().iter().filter(|b| b.owner as usize == p).count();
+        (cfg.bomb_item, cfg.bomb_cap, cfg.bomb_extra, pl.bombs_left as usize + on_map - 1)
+    } else {
+        (cfg.range_item, cfg.range_cap, cfg.range_extra, pl.range as usize - 1)
+    };
+    if cap > 0 && before >= cap as usize {
+        value * extra
+    } else {
+        value
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::ITEM_RANGE;
+
+    #[test]
+    fn items_past_the_cap_are_worth_less() {
+        let cfg = SearchConfig { bomb_item: 2.0, bomb_cap: 4, bomb_extra: 0.25, range_cap: 5, range_extra: 0.5, ..Default::default() };
+        let mut s = State::empty();
+        s.players[0].bombs_left = 4; // just picked: capacity 3 -> 4
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 2.0);
+        s.players[0].bombs_left = 5; // capacity 4 -> 5
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 0.5);
+        s.players[0].range = 6; // range 5 -> 6
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_RANGE), cfg.range_item * 0.5);
+        let off = SearchConfig::default();
+        assert_eq!(item_worth(&off, &s, 0, ITEM_BOMB), off.bomb_item, "no cap by default");
+    }
+
+    /// Players 0 and 1 die in the same round of a 3-player game, player 2 survives.
+    fn two_die_together(trade: bool) -> [f32; P] {
+        let cfg = SearchConfig { death_value: 5.0, trade, win_value: 0.0, mutual_value: 0.0, ..Default::default() };
+        let mut s = State::empty();
+        s.players[0].alive = false;
+        s.players[1].alive = false;
+        s.players[2].alive = true;
+        let mut tally = Tally::new();
+        tally.explosions(&cfg, &s, &[true, true, true, false], &[0; P], 0);
+        tally.rewards(&cfg, &[true, true, true, false])
+    }
+
+    #[test]
+    fn dying_together_only_pays_when_lives_can_be_traded() {
+        // Scores -5, -5, 0. With trades the other's death halves our loss.
+        assert_eq!(two_die_together(true), [-0.5, -0.5, 1.0, 0.0]);
+        // Without, the opponent that died with us counts as alive for us.
+        assert_eq!(two_die_together(false), [-1.0, -1.0, 1.0, 0.0]);
+    }
+}

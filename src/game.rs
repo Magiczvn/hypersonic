@@ -67,6 +67,11 @@ pub fn neighbor(pos: u8, dir: usize) -> Option<u8> {
     ((0..W).contains(&nx) && (0..H).contains(&ny)).then(|| idx(nx, ny))
 }
 
+pub fn manhattan(a: u8, b: u8) -> i32 {
+    let ((ax, ay), (bx, by)) = (xy(a), xy(b));
+    (ax - bx).abs() + (ay - by).abs()
+}
+
 impl State {
     pub fn empty() -> State {
         let p = Player { pos: 0, bombs_left: 1, range: 3, alive: true };
@@ -121,7 +126,6 @@ impl State {
         area
     }
 
-    /// Bit `a` set when action slot `a` is legal for player `p` right now.
     /// Whether a bomb dropped now by player `p` would reach a box that is still
     /// standing and not already in `targeted` (the blast of the bombs on the map).
     pub fn bomb_has_fresh_box(&self, p: usize, targeted: &Bits) -> bool {
@@ -129,6 +133,7 @@ impl State {
         self.blast(pl.pos, pl.range).iter().any(|c| self.boxes[c as usize] && !targeted.has(c) && !self.doomed.contains(&c))
     }
 
+    /// Bit `a` set when action slot `a` is legal for player `p` right now.
     pub fn legal_mask(&self, p: usize) -> u16 {
         let pl = self.players[p];
         if !pl.alive {

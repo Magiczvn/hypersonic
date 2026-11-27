@@ -7,9 +7,12 @@ mod bitboard;
 mod game;
 mod heuristic;
 mod opening;
+mod reward;
+mod rng;
 mod rollout;
 mod search;
 mod search_config;
+mod search_profiles;
 mod search_tree;
 mod sync_check;
 mod trap_check;
@@ -18,14 +21,13 @@ mod turn_input;
 use game::{neighbor, xy, State};
 use opening::Opening;
 use search::{Budget, Search};
-use search_config::Profiles;
+use search_profiles::Profiles;
 use std::io::{self, BufRead, Write};
 use std::time::{Duration, Instant};
 use sync_check::SyncCheck;
 
+/// The referee allows 1000 ms for the first turn.
 const FIRST_TURN_MS: u64 = 900;
-/// Part of the first turn given to the opening plan (when `plan_depth > 0`).
-const OPENING_MS: u64 = 650;
 /// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once, and
 /// some Legend games still timed out at 80 ms).
 const TURN_MS: u64 = 75;
@@ -49,16 +51,16 @@ fn main() {
     let mut lines = stdin.lock().lines().map_while(Result::ok);
     let Some(init) = lines.next() else { return };
     let my_id = turn_input::read_ints(&init).get(2).copied().unwrap_or(0) as usize;
-    let mut search = Search::new(0x9E37_79B9_7F4A_7C15, Profiles::default());
+    let profiles = Profiles::default();
+    let mut search = Search::new(0x9E37_79B9_7F4A_7C15, profiles);
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
-    let mut budget = Duration::from_millis(FIRST_TURN_MS);
-    let profiles = Profiles::default();
     let mut opening = Opening::none();
     let mut turn = 0usize;
 
     while let Some(mut state) = turn_input::read_turn(&mut lines) {
         let start = Instant::now();
+        let deadline = start + Duration::from_millis(if turn == 0 { FIRST_TURN_MS } else { TURN_MS });
         if turn == 0 {
             // First turn: dump the map and player spots (used to model maps in the arena).
             let spots: Vec<_> = state.players.iter().filter(|p| p.alive).map(|p| xy(p.pos)).collect();
@@ -71,12 +73,11 @@ fn main() {
         }
         let cfg = profiles.for_root(&state);
         if turn == 0 && cfg.plan_depth > 0 {
-            let until = Budget::Until(start + Duration::from_millis(OPENING_MS));
+            let until = Budget::Until(start + Duration::from_millis(opening::plan_ms(FIRST_TURN_MS)));
             opening = Opening::plan(&state, my_id, &cfg, until, 0x5851_F42D_4C95_7F2D);
             eprintln!("opening plan: {} turns", opening.len());
         }
-        let res = search.run(&state, my_id, Budget::Until(start + budget));
-        budget = Duration::from_millis(TURN_MS);
+        let res = search.run(&state, my_id, Budget::Until(deadline));
         let chosen = res.actions[my_id];
         let planned = opening.follow(turn, &state, my_id, chosen, &search.root_stats(my_id), &cfg);
         let mine = planned.unwrap_or(chosen);
