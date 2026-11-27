@@ -7,4 +7,9 @@ Contents (vs the submissions before it):
 - duel profile once no box is left (duel_no_boxes)
 - 75 ms per turn (900 ms first turn)
 
-Legend: ranking in progress (52%: rank 360/808).
+Legend: rank 347/808 (24.14 points), best so far (41830880 ~350, 41830036 357).
+Ranked battles (110), per player count: games / win / avg rank (0 best) / we die / opponents die
+  2p 35 / 43% / 0.57 / 46% / 40%   (41830880: 41 / 63% / 0.37 / 32% / 44%)
+  3p 40 / 48% / 0.80 / 30% / 32%   (41830880: 33 / 18% / 1.21 / 30% / 17%)
+  4p 35 / 46% / 1.06 / 26% / 34%   (41830880: 36 / 36% / 1.14 / 22% / 33%)
+Each cell is ~35 games: noise about +-15%. Weak spot: duels (46% deaths).
