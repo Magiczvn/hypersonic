@@ -1,0 +1,38 @@
+# Plan: use the 1000 ms first turn for an opening plan
+
+Status: **waiting** — start after the crowd GA (`logs/ga-crowd/`) ends, so arena runs don't share the 8 threads.
+
+## Why
+- Turn 1 already searches 900 ms (`FIRST_TURN_MS`, src/main.rs:23; ~172k iterations vs ~14k on later turns),
+  but the tree is dropped (`reuse_tree=false`) and the turn-1 move barely matters (corners, no bombs).
+- Depth 15 sees only 1-2 bomb cycles (8-turn timers). The opening is a box race, and Legend ranks are mostly decided by boxes.
+- Tree reuse between turns lost clearly (docs/bot-strategy.md, RT rows), so carry a *plan*, not the tree.
+
+## Idea
+On turn 1, run a deep single-player search for us (depth 30-40, opponents stand still: they start 10+ cells away).
+Keep its best line (moves + bomb drops for ~10-15 turns). On later turns, while opponents stay far
+(e.g. Manhattan > 6) and the line is still legal, bias the normal 80 ms search toward it:
+- option A: our rollout plays the planned move with probability q;
+- option B: small leaf bonus for being on the planned cell at that turn.
+Drop the plan at the first deviation that the search chose, or when an opponent gets close.
+
+## Phases
+| # | Step | Status |
+|---|---|---|
+| 1 | Arena: `--first-ms N` (first-move budget, default = `--ms`) so turn 1 can be modelled | todo |
+| 2 | `opening` module: deep solo search on turn 1, returns the planned line | todo |
+| 3 | Search bias (A, then B) behind config keys `plan_q`, `plan_bonus`, `plan_far` (0 = off) | todo |
+| 4 | Arena: plan on vs off, `--ms 20 --first-ms 225` (same 1:11 ratio as 80/900), 2p and 4p, 2 seeds each | todo |
+| 5 | If clearly better (> noise ±0.07 rank): submit, follow to 100%, compare with the live rank | todo |
+| 6 | Record results in docs/bot-strategy.md, commit | todo |
+
+## Files
+- `src/bin/arena/main.rs`, `match_runner.rs` — first-move budget.
+- New `src/opening.rs` — solo deep search + planned line (keep < 200 lines).
+- `src/search.rs`, `src/rollout.rs`, `src/search_config.rs` — bias + keys.
+- `src/main.rs` — call the opening search on turn 1; `scripts/bundle-rust.py` picks up the new module.
+
+## Risks
+- Turn-1 time over 1000 ms → keep the opening budget ≤ 850 ms, measure the slowest first turn in test games.
+- Plan ignores opponents → only follow it while they are far; normal search keeps full safety.
+- Self-play gain may not hold on Legend → confirm by submitting, as for the other changes.
