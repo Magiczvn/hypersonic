@@ -9,3 +9,5 @@ positions x 75 ms (scripts/search-speed.py), steps measured one after the other:
   +47..52% on the duel positions
 Tried and dropped: a per-leaf blocker table for the bombing potential (+1%, not worth the code).
 Submitted as 41833589. Compare with v1 (41832260): duel win and death rates.
+
+Result: stopped at 18%, rank 676/808 (early ranks swing a lot); 2 timeouts of ours in 21 battles. Followed by experiments/speedup-65ms.

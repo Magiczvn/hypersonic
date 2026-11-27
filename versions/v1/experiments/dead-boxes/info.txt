@@ -1,0 +1,15 @@
+dead_boxes=false (commit 386aefb): boxes destroyed by a player's bombs after its elimination no longer count for it.
+
+Why: game 929651452 (speedup build, ~19k iterations per turn), turn 44. We stand at (2,6) under a column of our
+own bombs (2,3) (2,4) and play up+bomb into (2,5): walls on both sides, bombs above and below, certain death.
+Even at 20 000 iterations the search rated it +0.198 against +0.277 for the safe "right": our bombs going off
+after our death still credited us boxes, which nearly paid for the death penalty. The real ranking ignores them
+(eliminated earlier = ranked lower; boxes only break ties within the same round).
+
+Root view at 8 000 iterations (default vs dead_boxes=false):
+- 929651452 t44: up+bomb +0.221 (2nd) -> out of the top 3; right stays first
+- 929599238 t58 (v1 loss): down -0.127 -> -0.025, down+bomb -0.744 -> -0.804; but down+bomb still has more
+  visits (3 732 vs 3 363) and the move is chosen by visits
+- 929620225, 929637076, 929609868, 929638416: no change of move (other misjudgements)
+
+Arena (120 games, 20 ms, seeds 7/11/13): see arena.txt.

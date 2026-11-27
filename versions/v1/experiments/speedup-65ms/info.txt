@@ -1,0 +1,8 @@
+2026-11-27 bot.rs from commit ca0b98e — speedup build (6d819dd) with 65 ms per turn instead of 75
+
+Why: the speedup build (41833589, experiments/speedup) was stopped at 18% (rank 676/808). In its first 21
+battles we timed out twice (v1: 0 in 110). Both times the search stopped on time (log: ms=75, once 85) but the
+answer reached the referee after 100 ms: the margin has to cover I/O and machine noise too. Iterations per turn
+were also low that evening (median 2 300-7 000, v1: 6 000-10 000), so the CodinGame machines were busy.
+65 ms keeps about +20% iterations over v1 (+38% speed x 65/75).
+Submitted as 41833701.

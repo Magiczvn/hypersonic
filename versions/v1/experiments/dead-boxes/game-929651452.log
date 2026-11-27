@@ -1,0 +1,360 @@
+game 929651452
+options: boxes=45
+    seed=206620399
+agents:
+  0 Magicz_vn (me, agent_id 6928960)
+  1 Hohol (agent_id 797856)
+frame 0
+frame 1 agent 0
+  stderr: MAP ..2..111..2../.X.X2X.X2X.X./1012.000.2101/.X.X.X2X.X.X./.2.........2./.X0X.X1X.X0X./.2.........2./.X.X.X2X.X.X./1012.000.2101/.X.X2X.X2X.X./..2..111..2.. players=[(0, 0), (12, 10)]
+      iters=241344 ms=900 pred_hits=0/0 desyncs=0
+  stdout: MOVE 1 0 P:1U
+frame 2 agent 1
+  summary: $0 moves to 1,0
+      $1 moves to 11,10
+  stdout: MOVE 11 10 1
+frame 3 agent 0
+  stderr: iters=19264 ms=75 pred_hits=0/1 desyncs=0
+  stdout: BOMB 0 0 P:1S+B
+frame 4 agent 1
+  summary: $0 places a bomb
+      $0 moves to 0,0
+      $1 places a bomb
+      $1 moves to 12,10
+  stdout: BOMB 12 10 2
+frame 5 agent 0
+  stderr: iters=16800 ms=75 pred_hits=0/2 desyncs=0
+  stdout: MOVE 0 1 P:1U
+frame 6 agent 1
+  summary: $0 moves to 0,1
+      $1 moves to 12,9
+  stdout: MOVE 12 9 3
+frame 7 agent 0
+  stderr: iters=16544 ms=75 pred_hits=1/3 desyncs=0
+  stdout: MOVE 0 1 P:1S
+frame 8 agent 1
+  stdout: MOVE 12 9 4
+frame 9 agent 0
+  stderr: iters=15488 ms=75 pred_hits=2/4 desyncs=0
+  stdout: MOVE 0 1 P:1S
+frame 10 agent 1
+  stdout: MOVE 12 9 5
+frame 11 agent 0
+  stderr: iters=19808 ms=75 pred_hits=3/5 desyncs=0
+  stdout: MOVE 0 0 P:1D
+frame 12 agent 1
+  summary: $0 moves to 0,0
+  stdout: MOVE 12 9 6
+frame 13 agent 0
+  stderr: iters=19872 ms=75 pred_hits=3/6 desyncs=0
+  stdout: MOVE 0 0 P:1D
+frame 14 agent 1
+  stdout: MOVE 12 9 7
+frame 15 agent 0
+  stderr: iters=19552 ms=75 pred_hits=3/7 desyncs=0
+  stdout: MOVE 0 0 P:1D
+frame 16 agent 1
+  summary: $1 moves to 12,10
+  stdout: MOVE 12 10 8
+frame 17 agent 0
+  stderr: iters=9024 ms=75 pred_hits=4/8 desyncs=0
+  stdout: MOVE 0 1 P:1U
+frame 18 agent 1
+  summary: $0 moves to 0,1
+      $1 moves to 12,9
+  stdout: MOVE 12 9 9
+frame 19 agent 0
+  stderr: iters=17600 ms=75 pred_hits=5/9 desyncs=0
+  stdout: MOVE 0 1 P:1S
+frame 20 agent 1
+  summary: $1 moves to 12,10
+  stdout: MOVE 12 10 10
+frame 21 agent 0
+  stderr: iters=12192 ms=75 pred_hits=5/10 desyncs=0
+  stdout: BOMB 0 0 P:1U
+frame 22 agent 1
+  summary: $0 places a bomb
+      $0 moves to 0,0
+      $1 places a bomb
+      $1 moves to 11,10
+  stdout: BOMB 11 10 11
+frame 23 agent 0
+  stderr: iters=14976 ms=75 pred_hits=5/11 desyncs=0
+  stdout: MOVE 1 0 P:1L
+frame 24 agent 1
+  summary: $0 moves to 1,0
+      $1 moves to 10,10
+  stdout: MOVE 10 10 12
+frame 25 agent 0
+  stderr: iters=12640 ms=75 pred_hits=6/12 desyncs=0
+  stdout: MOVE 2 0 P:1U
+frame 26 agent 1
+  summary: $0 moves to 2,0
+      $1 moves to 9,10
+  stdout: MOVE 9 10 13
+frame 27 agent 0
+  stderr: iters=12832 ms=75 pred_hits=6/13 desyncs=0
+  stdout: MOVE 2 1 P:1L
+frame 28 agent 1
+  summary: $0 moves to 2,1
+      $1 moves to 8,10
+  stdout: MOVE 8 10 14
+frame 29 agent 0
+  stderr: iters=14144 ms=75 pred_hits=7/14 desyncs=0
+  stdout: BOMB 2 1 P:1R+B
+frame 30 agent 1
+  summary: $0 places a bomb
+      $1 places a bomb
+      $1 moves to 9,10
+  stdout: BOMB 9 10 15
+frame 31 agent 0
+  stderr: iters=15616 ms=75 pred_hits=8/15 desyncs=0
+  stdout: MOVE 2 1 P:1S
+frame 32 agent 1
+  summary: $1 moves to 10,10
+  stdout: MOVE 10 10 16
+frame 33 agent 0
+  stderr: iters=15872 ms=75 pred_hits=8/16 desyncs=0
+  stdout: MOVE 2 1 P:1S
+frame 34 agent 1
+  stdout: MOVE 10 10 17
+frame 35 agent 0
+  stderr: iters=12512 ms=75 pred_hits=9/17 desyncs=0
+  stdout: MOVE 2 0 P:1U
+frame 36 agent 1
+  summary: $0 moves to 2,0
+      $1 moves to 10,9
+  stdout: MOVE 10 9 18
+frame 37 agent 0
+  stderr: iters=5344 ms=75 pred_hits=10/18 desyncs=0
+  stdout: MOVE 3 0 P:1S
+frame 38 agent 1
+  summary: $0 moves to 3,0
+      $1 moves to 10,10
+  stdout: MOVE 10 10 19
+frame 39 agent 0
+  stderr: iters=12384 ms=75 pred_hits=10/19 desyncs=0
+  stdout: MOVE 4 0 P:1R+B
+frame 40 agent 1
+  summary: $0 moves to 4,0
+      $1 places a bomb
+      $1 moves to 11,10
+  stdout: BOMB 11 10 20
+frame 41 agent 0
+  stderr: iters=5408 ms=78 pred_hits=11/20 desyncs=0
+  stdout: BOMB 3 0 P:1R
+frame 42 agent 1
+  summary: $0 places a bomb
+      $0 moves to 3,0
+      $1 moves to 12,10
+  stdout: MOVE 12 10 21
+frame 43 agent 0
+  stderr: iters=8544 ms=75 pred_hits=12/21 desyncs=0
+  stdout: MOVE 3 0 P:1U
+frame 44 agent 1
+  summary: $1 moves to 12,9
+  stdout: MOVE 12 9 22
+frame 45 agent 0
+  stderr: iters=8640 ms=75 pred_hits=13/22 desyncs=0
+  stdout: MOVE 3 0 P:1U
+frame 46 agent 1
+  summary: $1 moves to 12,8
+  stdout: MOVE 12 8 23
+frame 47 agent 0
+  stderr: iters=11520 ms=75 pred_hits=14/23 desyncs=0
+  stdout: BOMB 2 0 P:1D+B
+frame 48 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,0
+      $1 places a bomb
+      $1 moves to 12,9
+  stdout: BOMB 12 9 24
+frame 49 agent 0
+  stderr: iters=12832 ms=75 pred_hits=15/24 desyncs=0
+  stdout: MOVE 2 0 P:1D+B
+frame 50 agent 1
+  summary: $1 moves to 12,10
+  stdout: MOVE 12 10 25
+frame 51 agent 0
+  stderr: iters=10464 ms=75 pred_hits=15/25 desyncs=0
+  stdout: MOVE 2 1 P:1L+B
+frame 52 agent 1
+  summary: $0 moves to 2,1
+      $1 moves to 11,10
+  stdout: MOVE 11 10 26
+frame 53 agent 0
+  stderr: iters=6368 ms=75 pred_hits=15/26 desyncs=0
+  stdout: MOVE 2 2 P:1L+B
+frame 54 agent 1
+  summary: $0 moves to 2,2
+      $1 moves to 10,10
+  stdout: MOVE 10 10 27
+frame 55 agent 0
+  stderr: iters=2784 ms=75 pred_hits=15/27 desyncs=0
+  stdout: MOVE 2 2 P:1U
+frame 56 agent 1
+  summary: $1 moves to 10,9
+  stdout: MOVE 10 9 28
+frame 57 agent 0
+  stderr: iters=8416 ms=75 pred_hits=16/28 desyncs=0
+  stdout: MOVE 2 2 P:1U
+frame 58 agent 1
+  summary: $1 moves to 10,8
+  stdout: MOVE 10 8 29
+frame 59 agent 0
+  stderr: iters=7840 ms=75 pred_hits=17/29 desyncs=0
+  stdout: BOMB 2 1 P:1D+B
+frame 60 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,1
+      $1 places a bomb
+      $1 moves to 10,7
+  stdout: BOMB 10 7 30
+frame 61 agent 0
+  stderr: iters=7232 ms=75 pred_hits=17/30 desyncs=0
+  stdout: BOMB 2 0 P:1U
+frame 62 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,0
+      $1 moves to 10,6
+  stdout: MOVE 10 6 31
+frame 63 agent 0
+  stderr: iters=7104 ms=75 pred_hits=18/31 desyncs=0
+  stdout: MOVE 3 0 P:1L
+frame 64 agent 1
+  summary: $0 moves to 3,0
+  stdout: MOVE 10 6 32
+frame 65 agent 0
+  stderr: iters=7456 ms=75 pred_hits=18/32 desyncs=0
+  stdout: MOVE 3 0 P:1L+B
+frame 66 agent 1
+  summary: $1 places a bomb
+      $1 moves to 9,6
+  stdout: BOMB 9 6 33
+frame 67 agent 0
+  stderr: iters=7456 ms=75 pred_hits=19/33 desyncs=0
+  stdout: MOVE 4 0 P:1L
+frame 68 agent 1
+  summary: $0 moves to 4,0
+      $1 moves to 8,6
+  stdout: MOVE 8 6 34
+frame 69 agent 0
+  stderr: iters=7616 ms=75 pred_hits=20/34 desyncs=0
+  stdout: MOVE 5 0 P:1D
+frame 70 agent 1
+  summary: $0 moves to 5,0
+      $1 moves to 8,7
+  stdout: MOVE 8 7 35
+frame 71 agent 0
+  stderr: iters=9216 ms=75 pred_hits=21/35 desyncs=0
+  stdout: MOVE 4 0 P:1D
+frame 72 agent 1
+  summary: $0 moves to 4,0
+      $1 moves to 8,8
+  stdout: MOVE 8 8 36
+frame 73 agent 0
+  stderr: iters=6912 ms=75 pred_hits=22/36 desyncs=0
+  stdout: MOVE 4 1 P:1D
+frame 74 agent 1
+  summary: $0 moves to 4,1
+      $1 moves to 8,9
+  stdout: MOVE 8 9 37
+frame 75 agent 0
+  stderr: iters=7040 ms=75 pred_hits=23/37 desyncs=0
+  stdout: MOVE 4 2 P:1U
+frame 76 agent 1
+  summary: $0 moves to 4,2
+      $1 moves to 8,10
+  stdout: MOVE 8 10 38
+frame 77 agent 0
+  stderr: iters=7456 ms=75 pred_hits=23/38 desyncs=0
+  stdout: MOVE 3 2 P:1L
+frame 78 agent 1
+  summary: $0 moves to 3,2
+      $1 places a bomb
+      $1 moves to 8,9
+  stdout: BOMB 8 9 39
+frame 79 agent 0
+  stderr: iters=8320 ms=75 pred_hits=23/39 desyncs=0
+  stdout: BOMB 2 2 P:1U+B
+frame 80 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,2
+      $1 moves to 8,8
+  stdout: MOVE 8 8 40
+frame 81 agent 0
+  stderr: iters=3104 ms=78 pred_hits=23/40 desyncs=0
+  stdout: MOVE 2 3 P:1R
+frame 82 agent 1
+  summary: $0 moves to 2,3
+      $1 moves to 9,8
+  stdout: MOVE 9 8 41
+frame 83 agent 0
+  stderr: iters=8224 ms=75 pred_hits=24/41 desyncs=0
+  stdout: BOMB 2 4 P:1R+B
+frame 84 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,4
+      $1 moves to 8,8
+  stdout: MOVE 8 8 42
+frame 85 agent 0
+  stderr: iters=9600 ms=75 pred_hits=24/42 desyncs=0
+  stdout: BOMB 2 5 P:1S+B
+frame 86 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,5
+      $1 places a bomb
+      $1 moves to 8,7
+  stdout: BOMB 8 7 43
+frame 87 agent 0
+  stderr: iters=9280 ms=75 pred_hits=24/43 desyncs=0
+  stdout: MOVE 2 6 P:1S+B
+frame 88 agent 1
+  summary: $0 moves to 2,6
+      $1 moves to 8,6
+  stdout: MOVE 8 6 44
+frame 89 agent 0
+  stderr: iters=34688 ms=75 pred_hits=24/44 desyncs=0
+  stdout: BOMB 2 5 P:1U
+frame 90 agent 1
+  summary: $0 places a bomb
+      $0 moves to 2,5
+      $1 moves to 7,6
+  stdout: MOVE 7 6 45
+frame 91 agent 0
+  stderr: iters=15936 ms=75 pred_hits=24/45 desyncs=0
+  stdout: MOVE 2 5 P:1L
+frame 92 agent 1
+  summary: $1 moves to 6,6
+  stdout: MOVE 6 6 46
+frame 93 agent 0
+  stderr: iters=15680 ms=75 pred_hits=25/46 desyncs=0
+  stdout: MOVE 2 5 P:1L+B
+frame 94 agent 1
+  summary: $1 places a bomb
+      $1 moves to 5,6
+  stdout: BOMB 5 6 47
+frame 95 agent 0
+  stderr: iters=14592 ms=75 pred_hits=26/47 desyncs=0
+  stdout: MOVE 2 5 P:1L+B
+frame 96 agent 1
+  summary: $1 moves to 4,6
+  stdout: MOVE 4 6 48
+frame 97 agent 0
+  stderr: iters=16160 ms=75 pred_hits=26/48 desyncs=0
+  stdout: BOMB 2 5 P:1D
+frame 98 agent 1
+  summary: $0 places a bomb
+      $1 moves to 4,7
+  stdout: MOVE 4 7 49
+frame 99 agent 0
+  stderr: iters=16128 ms=75 pred_hits=27/49 desyncs=0
+  stdout: MOVE 2 5 P:1D
+frame 100 agent 1
+  summary: $0: Disintegrated!
+      $1 moves to 4,8
+  stdout: MOVE 4 8 50
+result
+  scores: 0=5012 1=1000012
+  ranking (agent indexes, winner first): 1 0
+  tooltips: frame 100: $0: Disintegrated!
