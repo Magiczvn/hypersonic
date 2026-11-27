@@ -48,6 +48,9 @@ impl Default for Profiles {
             // +0.062 over 5 fresh seeds; 4p unchanged (logs/validate-duel-item-caps.txt).
             bomb_cap: 4,
             range_cap: 5,
+            // Experiment (versions/v2/experiments/seal-veto): never pick a root move that leaves
+            // no way out with the others standing still; Legend v1 lost all 6 such lone bets.
+            seal_veto: true,
             ..base
         };
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
