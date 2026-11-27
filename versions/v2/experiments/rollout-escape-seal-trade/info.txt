@@ -1,0 +1,12 @@
+D+B = rollout_escape (both profiles) + duel.seal_veto + duel.seal_trade, on top of v2.
+Code: 052a23f + 8725757 defaults (B), spec rollout_escape=true. Not submitted yet.
+
+Replays of the 17 duel self-seal turns (logs/doom-turns-option-db.txt), losing move replayed /12:
+- D alone still plays both lost trades (12/12), 929638416 t84 (12/12) and 929620225 t93 (6/12);
+  D+B drops all four (0/12). Both keep the won trades D keeps. 929609868 t74 stays 6/12 in both.
+
+Arena, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of D+B (logs/arena-option-db.txt):
+- vs D:  2p -0.29 / -0.23 / -0.14   4p +0.18 / +0.06 / +0.15
+- vs v2: 2p +0.04 / +0.14 / -0.05   4p +0.13 / +0.01 / +0.13   (D alone vs v2: 2p +0.23..+0.25)
+In self-play the veto costs D most of its 2p gain: it gives up trades that pay off against a copy of
+our own search. On Legend v1 lost all 6 such lone bets, so self-play may under-rate the veto.
