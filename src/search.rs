@@ -6,7 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
-use crate::game::{xy, State, ACTIONS, P};
+use crate::game::{xy, State, ACTIONS, ITEM_BOMB, P};
 use crate::heuristic::bombing_potential;
 use crate::rollout::{danger_map, rollout_action};
 use crate::search_config::{Profiles, SearchConfig, MAX_DEPTH};
@@ -248,8 +248,8 @@ impl Search {
                 }
             }
             let picked = s.act(acts);
-            for p in 0..P {
-                score[p] += discount * cfg.item_value * picked[p] as f32;
+            for p in (0..P).filter(|&p| picked[p] != 0) {
+                score[p] += discount * item_worth(&cfg, &s, p, picked[p]);
             }
             discount *= cfg.gamma;
         }
@@ -306,5 +306,41 @@ impl Search {
             tree[node as usize].child[a] = id;
         }
         NONE
+    }
+}
+
+/// Value of the item of kind `kind` that `p` just picked (its effect already applied).
+fn item_worth(cfg: &SearchConfig, s: &State, p: usize, kind: u8) -> f32 {
+    let pl = &s.players[p];
+    let (value, cap, extra, before) = if kind == ITEM_BOMB {
+        let on_map = s.bombs().iter().filter(|b| b.owner as usize == p).count();
+        (cfg.bomb_item, cfg.bomb_cap, cfg.bomb_extra, pl.bombs_left as usize + on_map - 1)
+    } else {
+        (cfg.range_item, cfg.range_cap, cfg.range_extra, pl.range as usize - 1)
+    };
+    if cap > 0 && before >= cap as usize {
+        value * extra
+    } else {
+        value
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::ITEM_RANGE;
+
+    #[test]
+    fn items_past_the_cap_are_worth_less() {
+        let cfg = SearchConfig { bomb_item: 2.0, bomb_cap: 4, bomb_extra: 0.25, range_cap: 5, range_extra: 0.5, ..Default::default() };
+        let mut s = State::empty();
+        s.players[0].bombs_left = 4; // just picked: capacity 3 -> 4
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 2.0);
+        s.players[0].bombs_left = 5; // capacity 4 -> 5
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 0.5);
+        s.players[0].range = 6; // range 5 -> 6
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_RANGE), cfg.range_item * 0.5);
+        let off = SearchConfig::default();
+        assert_eq!(item_worth(&off, &s, 0, ITEM_BOMB), off.bomb_item, "no cap by default");
     }
 }

@@ -213,8 +213,8 @@ impl State {
     }
 
     /// Round phase 2: all players act simultaneously (`actions` indexed by player id).
-    /// Returns the number of items picked up per player.
-    pub fn act(&mut self, actions: [usize; P]) -> [i32; P] {
+    /// Returns the kind of item picked up per player (`ITEM_RANGE`, `ITEM_BOMB`, 0 = none).
+    pub fn act(&mut self, actions: [usize; P]) -> [u8; P] {
         let mut placed: [Option<Bomb>; P] = [None; P];
         for (p, &a) in actions.iter().enumerate() {
             let pl = self.players[p];
@@ -231,7 +231,7 @@ impl State {
             }
         }
         // Items are picked by every player standing on them (simultaneous arrival shares).
-        let mut picked = [0i32; P];
+        let mut picked = [0u8; P];
         for p in 0..P {
             let c = self.players[p].pos as usize;
             if !self.players[p].alive {
@@ -242,7 +242,7 @@ impl State {
                 ITEM_BOMB if !self.boxes[c] => self.players[p].bombs_left += 1,
                 _ => continue,
             }
-            picked[p] += 1;
+            picked[p] = self.items[c];
         }
         for p in (0..P).filter(|&p| self.players[p].alive) {
             let c = self.players[p].pos as usize;

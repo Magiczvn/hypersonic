@@ -12,8 +12,18 @@ pub struct SearchConfig {
     pub gamma: f32,
     /// UCB1 exploration constant.
     pub ucb_c: f32,
-    /// Value of one picked item, in boxes.
-    pub item_value: f32,
+    /// Value of one picked bomb item, in boxes, while capacity (free bombs + own
+    /// bombs on the map) is below `bomb_cap`.
+    pub bomb_item: f32,
+    /// Capacity from which a bomb item is worth `bomb_item * bomb_extra` (0 = no cap).
+    /// Legend: win rate grows with capacity up to ~4, then stays flat.
+    pub bomb_cap: u8,
+    pub bomb_extra: f32,
+    /// The same for range items (`range_cap` compares with the range before pickup).
+    /// Legend: range 3 at round 50 wins 16%, 5 and more ~35% whatever the range.
+    pub range_item: f32,
+    pub range_cap: u8,
+    pub range_extra: f32,
     /// Extra penalty, in boxes, for dying in the same round as a player with more boxes.
     pub mutual_value: f32,
     /// Penalty for being eliminated, in boxes.
@@ -69,7 +79,12 @@ impl Default for SearchConfig {
             depth: 15, // GA (logs/ga), was 16
             gamma: 0.975, // GA, was 0.95
             ucb_c: 0.618, // GA, was 0.8
-            item_value: 1.344, // GA, was 1.5
+            bomb_item: 1.344, // GA, was 1.5 (one value for both items)
+            bomb_cap: 0,
+            bomb_extra: 0.25,
+            range_item: 1.344,
+            range_cap: 0,
+            range_extra: 0.25,
             mutual_value: 0.0,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
             trade: false,
@@ -104,7 +119,16 @@ impl SearchConfig {
             "depth" => c.depth = num(key, value)?,
             "gamma" => c.gamma = num(key, value)?,
             "ucb" => c.ucb_c = num(key, value)?,
-            "item" => c.item_value = num(key, value)?,
+            "item" => {
+                c.bomb_item = num(key, value)?;
+                c.range_item = c.bomb_item;
+            }
+            "bomb_item" => c.bomb_item = num(key, value)?,
+            "bomb_cap" => c.bomb_cap = num(key, value)?,
+            "bomb_extra" => c.bomb_extra = num(key, value)?,
+            "range_item" => c.range_item = num(key, value)?,
+            "range_cap" => c.range_cap = num(key, value)?,
+            "range_extra" => c.range_extra = num(key, value)?,
             "mutual" => c.mutual_value = num(key, value)?,
             "death" => c.death_value = num(key, value)?,
             "trade" => c.trade = num(key, value)?,
@@ -153,7 +177,8 @@ impl Default for Profiles {
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
         // (depth 13, gamma 0.99, item 0.389, death 2.662, ...) ranked ~460 on Legend (41828857).
         let duel = SearchConfig {
-            item_value: 1.5,
+            bomb_item: 1.5,
+            range_item: 1.5,
             death_value: 3.291,
             // Trading lives in a duel is fine, but the one with fewer total boxes
             // loses the tie: as bad as dying alone.

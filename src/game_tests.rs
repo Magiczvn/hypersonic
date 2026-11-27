@@ -91,7 +91,7 @@ fn destroyed_box_reveals_item_after_moves_and_it_can_be_picked() {
     s.step([1, 0, 0, 0]);
     assert_eq!(s.items[idx(5, 4) as usize], ITEM_BOMB, "item revealed on the floor");
     assert_eq!(s.explode(), [0, 0, 0, 0]);
-    assert_eq!(s.act([1, 0, 0, 0]), [1, 0, 0, 0]);
+    assert_eq!(s.act([1, 0, 0, 0]), [ITEM_BOMB, 0, 0, 0]);
     assert_eq!(s.players[0].bombs_left, 2);
     assert_eq!(s.items[idx(5, 4) as usize], 0);
 }

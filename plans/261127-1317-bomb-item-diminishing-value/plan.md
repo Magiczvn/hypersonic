@@ -1,6 +1,7 @@
 # Plan: separate value per item kind, less once capacity is reached
 
-Status: **waiting**. Start after the crowd GA (`logs/ga-crowd/`) ends, and run it before or after
+Status: **phases 1-3 done**; arena (phase 4) waits for the crowd GA validation (`logs/ga-crowd/validate.txt`).
+Previously: waiting. Start after the crowd GA (`logs/ga-crowd/`) ends, and run it before or after
 the first-turn plan (`plans/261127-1025-first-turn-opening-plan/`). Do not run both at the same time: they share the arena's 8 threads.
 
 ## Evidence (330 Legend battles of 41826394, 41828962, 41829371)
@@ -53,9 +54,9 @@ Config keys:
 ## Phases
 | # | Step | Status |
 |---|---|---|
-| 1 | Measure range in the same battles. Add the max range reached and the range at round 30 vs win rate to `scripts/bomb-capacity-stats.py`. Pick a starting `range_cap` | todo |
-| 2 | `game.rs` `act()`: return the items picked split by kind (bomb / range) | todo |
-| 3 | `search_config.rs`: add the keys `bomb_item`, `bomb_cap` (0 = off), `bomb_extra`, `range_item`, `range_cap`, `range_extra`, set per profile. `search.rs` uses them in the reward | todo |
+| 1 | Measure range in the same battles. Add the max range reached and the range at round 30 vs win rate to `scripts/bomb-capacity-stats.py`. Pick a starting `range_cap` | done: final range mostly 7-10; range 3 at round 50 wins 16%, 4-8+ wins 31-38% (flat) → start with `range_cap=5` |
+| 2 | `game.rs` `act()`: return the items picked split by kind (bomb / range) | done: returns the item kind per player |
+| 3 | `search_config.rs`: add the keys `bomb_item`, `bomb_cap` (0 = off), `bomb_extra`, `range_item`, `range_cap`, `range_extra`, set per profile. `search.rs` uses them in the reward | done: `item` sets both values; caps off by default (play unchanged); `search::item_worth` + test |
 | 4 | Arena, 120 games, `--ms 20`, 2p and 4p, 2 seeds, each against the default: (a) `bomb_cap=4` with `bomb_extra` 0.25 / 0.5; (b) `range_cap` from step 1; (c) both; (d) `bomb_item` ≠ `range_item` with no caps | todo |
 | 5 | If it is not worse in the arena: submit, then compare win rate and death rate per player count over ~110 battles (the rank alone drifts ±100) | todo |
 | 6 | Record the results in docs/bot-strategy.md and commit | todo |

@@ -7,3 +7,4 @@
 # Local CodinGame logs, statement and progress snapshots
 /logs/
 progress.json
+/target-dev/
