@@ -196,4 +196,11 @@ fn main() {
     let preds: Vec<String> = (0..log.players).filter(|&p| p != log.me).map(|p| format!("{p}:{}", action_name(result.actions[p]))).collect();
     println!("predicted opponents: {}", preds.join(" "));
     println!("our move: {}", action_name(result.actions[log.me]));
+    let near = cfg.for_root(&s).trap_near;
+    if near > 0 {
+        let t0 = std::time::Instant::now();
+        let mask = trap_check::trap_mask(&s, log.me, near);
+        let names: Vec<String> = (0..game::ACTIONS).filter(|&a| mask & (1 << a) != 0).map(action_name).collect();
+        println!("trap actions: {} ({} us)", names.join(" "), t0.elapsed().as_micros());
+    }
 }

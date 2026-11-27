@@ -1,8 +1,9 @@
 //! Worst-case check against being sealed in: the search predicts each opponent's
 //! most likely move, so it can walk into a dead end next to an opponent who then
 //! drops a bomb on the only exit (game 929576667, turn 34). For each of our root
-//! actions this checks whether a nearby opponent bombing in place right now would
-//! leave us no way to survive the bombs already on the map.
+//! actions this checks whether a nearby opponent bombing in place right now, or one
+//! step away next turn (game 929580861: a bomb that links a chain into our column),
+//! would leave us no way to survive the bombs on the map.
 
 use crate::game::{neighbor, xy, State, ACTIONS, P};
 
@@ -10,8 +11,8 @@ use crate::game::{neighbor, xy, State, ACTIONS, P};
 const HORIZON: usize = 9;
 
 /// Mask of our actions that do not survive the worst case: an opponent within
-/// Manhattan distance `near` bombing in place (the others standing still), or no
-/// escape at all. Dead-anyway actions are marked too, or the caller could swap a
+/// Manhattan distance `near` bombing in place now, or moving one step and bombing
+/// next turn (the others standing still), or no escape at all. Dead-anyway actions are marked too, or the caller could swap a
 /// risky move for a certain death (game 929578937, turn 40).
 pub fn trap_mask(root: &State, me: usize, near: i32) -> u16 {
     let (mx, my) = xy(root.players[me].pos);
@@ -27,33 +28,55 @@ pub fn trap_mask(root: &State, me: usize, near: i32) -> u16 {
         s.explode();
         s.legal_mask(me)
     };
+    // (opponent, direction): 0 = bomb in place now, 1..4 = step there, bomb next turn.
+    let plays: Vec<(usize, usize)> = threats
+        .iter()
+        .flat_map(|&q| {
+            let moves = root.legal_mask(q);
+            (0..5).filter(move |&d| moves & (1 << d) != 0).map(move |d| (q, d))
+        })
+        .collect();
     let mut mask = 0u16;
     for a in (0..ACTIONS).filter(|&a| legal & (1 << a) != 0) {
-        if !survives_after(root, me, a, None) || threats.iter().any(|&q| !survives_after(root, me, a, Some(q))) {
+        if !survives_after(root, me, a, None) || plays.iter().any(|&t| !survives_after(root, me, a, Some(t))) {
             mask |= 1 << a;
         }
     }
     mask
 }
 
-/// We play `a` this round, `bomber` (if any) bombs in place, everyone else stands still.
-fn survives_after(root: &State, me: usize, a: usize, bomber: Option<usize>) -> bool {
+/// We play `a` this round and `threat` (opponent, direction) as in `trap_mask`;
+/// everyone else stands still.
+fn survives_after(root: &State, me: usize, a: usize, threat: Option<(usize, usize)>) -> bool {
     let mut world = root.clone();
     let mut acts = [0usize; P];
     acts[me] = a;
-    if let Some(q) = bomber {
-        acts[q] = 5; // stay + bomb
+    let mut late = None;
+    if let Some((q, d)) = threat {
+        if d == 0 {
+            acts[q] = 5; // stay + bomb
+        } else {
+            acts[q] = d;
+            late = Some(q);
+        }
     }
     world.step(acts);
-    world.players[me].alive && can_escape(world, me)
+    world.players[me].alive && can_escape(world, me, late)
 }
 
 /// Whether some sequence of our moves (no bombs, opponents standing still) survives
-/// until the bombs now on the map have gone off.
-fn can_escape(mut world: State, me: usize) -> bool {
+/// until the bombs on the map have gone off; `late_bomber` drops a bomb in the first round.
+fn can_escape(mut world: State, me: usize, late_bomber: Option<usize>) -> bool {
+    // Items on the floor stop blasts, but we may pick them up on the way (game
+    // 929580861: the item that "shielded" our escape cell was gone once we stepped on it).
+    for c in 0..world.items.len() {
+        if !world.boxes[c] {
+            world.items[c] = 0;
+        }
+    }
     let mut cells = vec![world.players[me].pos];
-    for _ in 0..HORIZON {
-        if world.bombs().is_empty() {
+    for round in 0..HORIZON {
+        if world.bombs().is_empty() && (round > 0 || late_bomber.is_none()) {
             return true;
         }
         let mut seen = [false; 256];
@@ -77,7 +100,11 @@ fn can_escape(mut world: State, me: usize) -> bool {
             return false;
         }
         world.explode();
-        world.act([0; P]);
+        let mut acts = [0usize; P];
+        if let (0, Some(q)) = (round, late_bomber) {
+            acts[q] = 5;
+        }
+        world.act(acts);
         cells = next;
     }
     true
