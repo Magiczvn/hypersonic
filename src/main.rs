@@ -27,7 +27,9 @@ use sync_check::SyncCheck;
 const FIRST_TURN_MS: u64 = 900;
 /// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once, and
 /// some Legend games still timed out at 80 ms).
-const TURN_MS: u64 = 75;
+/// 65: the speedup build (41833589) timed out twice in 21 games at 75 ms on a busy
+/// evening, with the search itself stopping on time: the margin must cover I/O delays.
+const TURN_MS: u64 = 65;
 
 /// Short label of an action for the viewer message, e.g. `R+B` = bomb then go right.
 fn label(a: usize) -> String {
