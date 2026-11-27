@@ -13,7 +13,7 @@ REPLAY = str(pathlib.Path("target-dev/release/replay.exe").resolve())
 BOMBS = re.compile(r"bombs (\d): placed (\d+) \| fresh boxes per bomb ([\d.]+) \| bombs with no fresh box (\d+)% \| max on map (\d+) "
                    r"\| all bombs out (\d+)% of rounds \| next to a bomb (\d+)% \(own (\d+)%\) \| in a blast (\d+)%")
 
-paths = [p for a in sys.argv[1:] for p in (sorted(pathlib.Path(a).glob("*.log")) if pathlib.Path(a).is_dir() else [pathlib.Path(a)])]
+paths = [p for a in sys.argv[1:] if pathlib.Path(a).exists() for p in (sorted(pathlib.Path(a).glob("*.log")) if pathlib.Path(a).is_dir() else [pathlib.Path(a)])]
 # name -> [games, bombs, fresh boxes, no-fresh, next to, next to own, in blast, max on map]
 acc = collections.defaultdict(lambda: [0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0])
 for path in paths:

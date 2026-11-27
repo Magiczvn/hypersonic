@@ -215,6 +215,8 @@ Bộ `duel` khi đã hết hộp (`duel_no_boxes`, còn ≥ 3 người): hộp k
 
 Kiểm tra bị nhốt (`trap_near`, `src/trap_check.rs`: đối thủ đặt bom ở ô đi tới được trong ≤ 2 lượt khi đã có bom, gồm cả bom được trả lại): tránh được cả 5 lần chết đã phân tích, nhưng arena 120 ván, 20 ms, `trap_near=3` thua rõ — 2p −0.18 / −0.25, 4p −0.52 / −0.35 (seed 7 / 11), dù chết ít hơn (4p 0.05 so với 0.09 mỗi ghế): quá bi quan, bot bỏ nước tốt để né nguy cơ hiếm. Để tắt.
 
+Cách đặt bom (`scripts/bomb-placement-stats.py`, đọc `replay <log> timeline`): 10 trận test 4 người với top 10 (`logs/top10-games/`) — top 10 cũng đặt nhiều bom không trúng hộp mới (25–60%), kề một bom khác 6–35% (kề bom của chính mình 6–30%), nằm trong tầm nổ bom khác 31–61%, mỗi quả 0.6–1.3 hộp; bot mình 57% / 38% (36%) / 48% / 0.58. Người chơi giữa Legend (LuckyJ., Buyanbat, trận xếp hạng của mình) thì gần như không đặt kề (3–7%) và không phí (0–1%). Vậy đặt bom kề nhau / bom ép không phải điểm yếu riêng; khác biệt chính là bom kề bom của chính mình (36% so với trung bình ~16% của top 10).
+
 ## 7a. Tuning bằng GA
 
 Bot có hai bộ tham số (`Profiles` trong `src/search_config.rs`): `duel` khi còn ≤ 2 người sống (từ đầu trận 2 người, hoặc cuối trận 3–4 người) và `crowd` khi còn ≥ 3 người. Mỗi lượt `Search::run` chọn bộ theo số người sống ở gốc. Trong spec của arena, khoá không tiền tố đặt cả hai bộ, `duel.x=v` / `crowd.x=v` chỉ đặt một bộ. GA dò từng bộ riêng: `--profile duel` đấu 2 người, `--profile crowd` đấu 3 và 4 người (khi trận còn 2 người thì cả hai bên dùng bộ `duel` mặc định, nên chỉ bộ `crowd` được đánh giá). Lần chạy GA đầu tiên (`logs/ga/`) dò một bộ chung cho cả hai.
