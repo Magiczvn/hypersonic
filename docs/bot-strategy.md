@@ -217,6 +217,8 @@ Kiểm tra bị nhốt (`trap_near`, `src/trap_check.rs`: đối thủ đặt bo
 
 Cách đặt bom (`scripts/bomb-placement-stats.py`, đọc `replay <log> timeline`): 10 trận test 4 người với top 10 (`logs/top10-games/`) — top 10 cũng đặt nhiều bom không trúng hộp mới (25–60%), kề một bom khác 6–35% (kề bom của chính mình 6–30%), nằm trong tầm nổ bom khác 31–61%, mỗi quả 0.6–1.3 hộp; bot mình 57% / 38% (36%) / 48% / 0.58. Người chơi giữa Legend (LuckyJ., Buyanbat, trận xếp hạng của mình) thì gần như không đặt kề (3–7%) và không phí (0–1%). Vậy đặt bom kề nhau / bom ép không phải điểm yếu riêng; khác biệt chính là bom kề bom của chính mình (36% so với trung bình ~16% của top 10).
 
+Thưởng phủ ô của chuỗi bom (`chain`, mỗi ô phủ bởi các chuỗi có bom của mình nếu nổ ngay, `heuristic::chain_coverage`, cộng ở lá): arena 120 ván, 20 ms, seed 7 / 11, hạng TB B lợi hơn A — `chain=0.02` 2p +0.19/−0.07, 4p +0.01/+0.05; `0.05` 2p −0.14/−0.21, **4p +0.24/+0.08** (chết 0.08–0.09 so với 0.12–0.17 mỗi ghế); `0.1` 2p −0.18/−0.02, 4p −0.15/−0.09 (ít hộp hơn). Thử `crowd.chain=0.05` trên seed mới (`logs/validate-crowd-chain.txt`).
+
 ## 7a. Tuning bằng GA
 
 Bot có hai bộ tham số (`Profiles` trong `src/search_config.rs`): `duel` khi còn ≤ 2 người sống (từ đầu trận 2 người, hoặc cuối trận 3–4 người) và `crowd` khi còn ≥ 3 người. Mỗi lượt `Search::run` chọn bộ theo số người sống ở gốc. Trong spec của arena, khoá không tiền tố đặt cả hai bộ, `duel.x=v` / `crowd.x=v` chỉ đặt một bộ. GA dò từng bộ riêng: `--profile duel` đấu 2 người, `--profile crowd` đấu 3 và 4 người (khi trận còn 2 người thì cả hai bên dùng bộ `duel` mặc định, nên chỉ bộ `crowd` được đánh giá). Lần chạy GA đầu tiên (`logs/ga/`) dò một bộ chung cho cả hai.
