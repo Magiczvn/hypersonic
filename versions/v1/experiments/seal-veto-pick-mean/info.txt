@@ -1,0 +1,15 @@
+A = seal_veto (root veto of moves that leave no way out, the others standing still; src/escape.rs)
+E = pick_share (root move = best mean among actions with >= this share of the top visits)
+Code: 2089d48, both off by default. Idea and data: plans/reports/brainstorm-261127-2016-duel-self-sealing.md
+
+Replays of the 17 duel-death turns (logged budget, 12 seeds): A drops the sealing move in 16/17
+(5 of the 6 lost bets, both lost trades, but also the 9 won trades); E changes none of them.
+
+Arena, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of the variant (arena.txt):
+- duel.seal_veto=true:              2p -0.20 / -0.10 / -0.07   4p -0.04 / +0.01 / -0.10   (fewer deaths in 2p: 0.07-0.12 vs 0.11-0.16)
+- pick_share=0.5:                   2p +0.04 / -0.09 / -0.07   4p +0.01 / +0.10 / -0.01
+- duel.seal_veto=true,pick_share=0.5: 2p -0.09 / -0.07 / -0.09  4p +0.21 / -0.06 / +0.01
+Caveat: the arena is self-play. There the opponent is v1, whose search has the same weak model of
+its opponent, so v1's trade bets pay off more than against real Legend bots (Legend: 0 of 6 bets won).
+A loses in the arena partly because it gives up trades that work there.
+Decision pending (the user decides whether to try A on Legend).
