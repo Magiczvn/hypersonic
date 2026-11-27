@@ -1,0 +1,11 @@
+3p seed #0: +0.040
+4p seed #0: -0.010
+3p seed #1: -0.030
+4p seed #1: +0.003
+3p seed #2: -0.020
+4p seed #2: -0.070
+3p seed #3: -0.005
+4p seed #3: +0.020
+3p seed #4: +0.005
+4p seed #4: +0.030
+mean gain -0.004 over 10 batches
