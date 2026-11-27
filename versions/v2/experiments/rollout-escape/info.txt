@@ -1,7 +1,7 @@
-D = rollout_escape: a rollout player in danger with no safe neighbor steps toward the nearest
+﻿D = rollout_escape: a rollout player in danger with no safe neighbor steps toward the nearest
 safe cell (src/rollout.rs escape_moves) instead of at random. Both profiles. Tested on top of v2
 (seal_veto and seal_trade off). Code: 0b52756, sped up in 052a23f (same games at fixed iterations,
-about 20% less time). Off by default. Not submitted yet.
+about 20% less time). Submitted (on in both profiles, seal veto/trade off, commit 6d45240) as 41837076.
 
 Replays of the 17 duel self-seal turns (logs/doom-turns-option-d.txt): D still replays most losing
 moves (both lost trades 12/12, 929638416 t84 12/12); it fixes 929599238 t58 and 929637076 t54.
@@ -13,3 +13,4 @@ Arena D vs each, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of D
 - vs B:  2p +0.29 / +0.31 / +0.28                         4p -0.14 / +0.16 / +0.13
 Largest and steadiest arena gain so far in 2p. Caveat: self-play; a better opponent model
 helps most against bots that play like ours.
+2026-11-28 bot.rs from commit 6d45240 — bot.rs from commit 6d45240 - v2 + rollout_escape=true in both profiles (option D)

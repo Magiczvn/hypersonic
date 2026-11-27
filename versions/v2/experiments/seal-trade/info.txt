@@ -13,3 +13,4 @@ Arena B vs v2, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of B (
 - 4p +0.18 / +0.00 / -0.28 (only the late duel phase changes: noise)
 Caveat: self-play vs v2, which over-rates its own trade bets.
 2026-11-28 bot.rs from commit 8725757 — v2 + duel.seal_veto=true + duel.seal_trade=true (option B)
+Legend: replaced by D (41837076) at 60% of the ranking games, rank 420/809 (22.09 points). v2 ended 346/808.
