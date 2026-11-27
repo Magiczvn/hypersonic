@@ -1,6 +1,6 @@
 # Plan: separate value per item kind, less once capacity is reached
 
-Status: **phases 1-4 done**. Next: confirm both caps in the duel profile only, on fresh seeds.
+Status: **phase 5 in progress**. Both caps in the duel profile only: +0.062 over 5 fresh 2p seeds, 4p unchanged (`logs/validate-duel-item-caps.txt`); enabled (aac2091) and submitted as 41830880.
 Run it before or after the first-turn plan (`plans/261127-1025-first-turn-opening-plan/`), not both at once: they share the arena's 8 threads. Arena script: `logs/run-item-caps.sh` -> `logs/arena-item-caps.txt`.
 
 ## Evidence (330 Legend battles of 41826394, 41828962, 41829371)
@@ -57,7 +57,7 @@ Config keys:
 | 2 | `game.rs` `act()`: return the items picked split by kind (bomb / range) | done: returns the item kind per player |
 | 3 | `search_config.rs`: add the keys `bomb_item`, `bomb_cap` (0 = off), `bomb_extra`, `range_item`, `range_cap`, `range_extra`, set per profile. `search.rs` uses them in the reward | done: `item` sets both values; caps off by default (play unchanged); `search::item_worth` + test |
 | 4 | Arena, 120 games, `--ms 20`, 2p and 4p, 2 seeds, each against the default: (a) `bomb_cap=4` with `bomb_extra` 0.25 / 0.5; (b) `range_cap` from step 1; (c) both; (d) `bomb_item` ≠ `range_item` with no caps | done (`logs/arena-item-caps.txt`, avg-rank gain of B, seeds 7 / 11): bomb cap only 2p −0.02/−0.10, 4p −0.03/−0.07 (extra 0.5: worse); range cap only 2p +0.14/−0.01, 4p −0.06/−0.11; **both caps 2p +0.19/+0.30 (64–41, 74–38 wins)**, 4p −0.09/+0.08; range_item 0.7 no cap ±0.04 → only both caps in duels look real |
-| 5 | If it is not worse in the arena: submit, then compare win rate and death rate per player count over ~110 battles (the rank alone drifts ±100) | todo |
+| 5 | If it is not worse in the arena: submit, then compare win rate and death rate per player count over ~110 battles (the rank alone drifts ±100) | in progress: 41830880, compare with 41830036 |
 | 6 | Record the results in docs/bot-strategy.md and commit | todo |
 
 ## Files
