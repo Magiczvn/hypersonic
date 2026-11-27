@@ -198,6 +198,10 @@ impl Default for Profiles {
             // loses the tie: as bad as dying alone.
             trade: true,
             mutual_value: 3.291,
+            // Items past 4 bombs / range 5 are worth a quarter: arena 2p +0.19/+0.30 (seeds 7/11),
+            // +0.062 over 5 fresh seeds; 4p unchanged (logs/validate-duel-item-caps.txt).
+            bomb_cap: 4,
+            range_cap: 5,
             ..base
         };
         Profiles { crowd, duel }
