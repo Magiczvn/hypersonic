@@ -7,13 +7,15 @@
 //! Each opponent's most visited root action is our prediction of its move.
 
 use crate::escape::sealed_mask;
-use crate::game::{State, ACTIONS, P};
+use crate::game::{State, ACTIONS, N, P};
 use crate::reward::Tally;
 use crate::rng::Rng;
-use crate::rollout::{danger_map, rollout_action};
+use crate::rollout::{danger_map, rollout_action, Policy};
+use crate::rollout_targets::{box_distance, FAR};
 use crate::search_config::{SearchConfig, MAX_DEPTH};
 use crate::search_profiles::Profiles;
 use crate::search_tree::{Tree, OUT};
+use crate::turn_diff::{infer_action, same_round};
 use std::time::Instant;
 
 pub struct SearchResult {
@@ -38,6 +40,12 @@ pub struct Search {
     profiles: Profiles,
     /// The profile of the current `run` (chosen from its root).
     cfg: SearchConfig,
+    /// With `tree_reuse`: the last root and who was in the game there.
+    prev: Option<(State, [bool; P])>,
+    /// Actions returned by the last `run`.
+    last: [usize; P],
+    /// With `rollout_boxes`: each player's `box_distance` map at the root.
+    box_dist: [[u8; N]; P],
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -53,19 +61,30 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P] }
     }
 
     /// Searches from `root`. Every living player gets a tree, so the result holds our
     /// best move and the predicted move of every opponent alike.
     pub fn run(&mut self, root: &State, budget: Budget) -> SearchResult {
-        self.cfg = self.profiles.for_root(root);
+        let cfg = self.profiles.for_root(root);
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
-        // Computed first so that its cost comes out of the budget.
-        let sealed: [u16; P] = std::array::from_fn(|p| if self.cfg.seal_veto && in_game[p] { sealed_mask(root, p, self.cfg.seal_trade) } else { 0 });
-        for tree in &mut self.trees {
-            tree.reset();
+        // Computed first so that their cost comes out of the budget.
+        let reused = cfg.tree_reuse && self.reroot(root, &in_game, &cfg);
+        if !reused {
+            for tree in &mut self.trees {
+                tree.reset();
+            }
         }
+        self.cfg = cfg;
+        self.prev = cfg.tree_reuse.then(|| (root.clone(), in_game));
+        if cfg.rollout_boxes {
+            let danger = danger_map(root);
+            for p in (0..P).filter(|&p| in_game[p]) {
+                self.box_dist[p] = box_distance(root, root.players[p].range, &danger);
+            }
+        }
+        let sealed: [u16; P] = std::array::from_fn(|p| if cfg.seal_veto && in_game[p] { sealed_mask(root, p, cfg.seal_trade) } else { 0 });
         let mut iterations = 0u32;
         loop {
             let done = match budget {
@@ -81,7 +100,35 @@ impl Search {
             iterations += 1;
         }
         let actions = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
+        self.last = actions;
         SearchResult { actions, iterations }
+    }
+
+    /// Moves every tree to the subtree of the action its player really played since the
+    /// last `run`, when `root` is the round that followed it (same profile, same players
+    /// in the game, and the simulator replays the inferred moves into `root`).
+    fn reroot(&mut self, root: &State, in_game: &[bool; P], cfg: &SearchConfig) -> bool {
+        let Some((before, was_in)) = &self.prev else { return false };
+        if was_in != in_game || self.cfg != *cfg {
+            return false;
+        }
+        let acts: [usize; P] = std::array::from_fn(|p| if in_game[p] { infer_action(before, root, p) } else { 0 });
+        let mut sim = before.clone();
+        sim.step(acts);
+        if !same_round(&sim, root) {
+            return false;
+        }
+        // A tree's statistics hold for the others' predicted moves (their most played
+        // ones): keep it only when everyone else played those.
+        let predicted = |q: usize| !in_game[q] || acts[q] == self.last[q];
+        for p in 0..P {
+            if in_game[p] && (0..P).filter(|&q| q != p).all(predicted) {
+                self.trees[p].reroot(acts[p], root.legal_mask(p), cfg.reuse_keep);
+            } else {
+                self.trees[p].reset();
+            }
+        }
+        true
     }
 
     /// Root statistics of player `p` after `run`: (visits, mean reward) per action slot.
@@ -105,7 +152,16 @@ impl Search {
         // See `SearchConfig::play_on`.
         let play_on = cfg.play_on && root.alive_count() <= 2;
         let mut game_over = false;
+        // With `tree_reuse`: rewards so far at the start of each round and its discount.
+        // A node of round k is credited what was earned from round k on, undiscounted to
+        // round k, so its value still holds once it becomes the root of the next search.
+        let mut before = [([0f32; P], 1f32); MAX_DEPTH];
+        let mut discount = 1f32;
         for round in 0..cfg.depth {
+            if let Some(slot) = before.get_mut(round).filter(|_| cfg.tree_reuse && round > 0) {
+                *slot = (tally.rewards(&cfg, in_game), discount);
+            }
+            discount *= cfg.gamma;
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
             let gains = s.explode();
             tally.explosions(&cfg, &s, &was_alive, &gains, round);
@@ -124,7 +180,15 @@ impl Search {
         }
         let rewards = tally.rewards(&cfg, in_game);
         for p in (0..P).filter(|&p| in_game[p]) {
-            self.trees[p].backup(&walk.path[p][..walk.len[p]], rewards[p]);
+            let path = &walk.path[p][..walk.len[p]];
+            if cfg.tree_reuse {
+                for (k, &(n, a)) in path.iter().enumerate() {
+                    let (earned, d) = before[k];
+                    self.trees[p].add(n, a, (rewards[p] - earned[p]) / d);
+                }
+            } else {
+                self.trees[p].backup(path, rewards[p]);
+            }
         }
     }
 
@@ -140,7 +204,11 @@ impl Search {
         for p in 0..P {
             if walk.node[p] == OUT {
                 acts[p] = match &danger {
-                    Some(d) if s.players[p].alive => rollout_action(s, p, d, cfg.rollout_escape, cfg.bomb_odds, self.rng.next_u64()),
+                    Some(d) if s.players[p].alive => {
+                        let seek = cfg.rollout_boxes.then(|| (&self.box_dist[p], cfg.box_odds));
+                        let policy = Policy { escape: cfg.rollout_escape, bomb_odds: cfg.bomb_odds, seek };
+                        rollout_action(s, p, d, &policy, self.rng.next_u64())
+                    }
                     _ => 0,
                 };
                 continue;
@@ -154,3 +222,7 @@ impl Search {
         acts
     }
 }
+
+#[cfg(test)]
+#[path = "search_tests.rs"]
+mod tests;

@@ -7,6 +7,7 @@
 use crate::bitboard::Bits;
 use crate::game::{neighbor, State, N};
 use crate::rng::nth_set_bit;
+use crate::rollout_targets::hits_fresh_box;
 
 /// Cells inside the blast of any bomb on the map (whatever its timer).
 pub fn danger_map(s: &State) -> Bits {
@@ -69,11 +70,23 @@ pub fn escape_moves(s: &State, pos: u8, moves: u16, danger: &Bits) -> u16 {
     0
 }
 
+/// How rollout players choose (see `rollout_action`).
+pub struct Policy<'a> {
+    /// A player with no safe neighbor steps toward the nearest safe cell (`escape_moves`).
+    pub escape: bool,
+    pub bomb_odds: u64,
+    /// Box seeking: this player's `rollout_targets::box_distance` map, and the bomb odds
+    /// on a cell whose blast hits a fresh box.
+    pub seek: Option<(&'a [u8; N], u64)>,
+}
+
 /// Picks a rollout action for player `p`: a random legal move whose target cell
 /// is out of danger (any legal move if none is), plus a bomb 1 time in `bomb_odds`.
 /// With `escape`, a player with no safe neighbor steps toward the nearest safe cell
-/// (`escape_moves`) instead of at random.
-pub fn rollout_action(s: &State, p: usize, danger: &Bits, escape: bool, bomb_odds: u64, rnd: u64) -> usize {
+/// (`escape_moves`) instead of at random. With `seek`, a safe step that gets closer to
+/// a box target is taken 3 times in 4, and a bomb hitting a fresh box is placed 1 time
+/// in its odds.
+pub fn rollout_action(s: &State, p: usize, danger: &Bits, policy: &Policy, rnd: u64) -> usize {
     let mask = s.legal_mask(p);
     let pos = s.players[p].pos;
     let mut safe = 0u16;
@@ -89,18 +102,32 @@ pub fn rollout_action(s: &State, p: usize, danger: &Bits, escape: bool, bomb_odd
             }
         }
     }
-    let closer = if safe == 0 && escape { escape_moves(s, pos, moves, danger) } else { 0 };
-    let pool = if safe != 0 {
+    let closer = if safe == 0 && policy.escape { escape_moves(s, pos, moves, danger) } else { 0 };
+    let mut pool = if safe != 0 {
         safe
     } else if closer != 0 {
         closer
     } else {
         moves
     };
+    let mut odds = policy.bomb_odds;
+    if let Some((dist, box_odds)) = policy.seek {
+        let here = dist[pos as usize];
+        let nearer = (1..5)
+            .filter(|&d| safe & (1 << d) != 0)
+            .filter(|&d| neighbor(pos, d).is_some_and(|n| dist[n as usize] < here))
+            .fold(0u16, |m, d| m | (1 << d));
+        if nearer != 0 && (rnd >> 48) & 3 != 0 {
+            pool = nearer;
+        }
+        if hits_fresh_box(s, pos, s.players[p].range, danger) {
+            odds = box_odds;
+        }
+    }
     let dir = nth_set_bit(pool, ((rnd >> 8) % pool.count_ones() as u64) as u32);
     let legal = mask & (1 << (dir + 5)) != 0;
     #[allow(clippy::manual_is_multiple_of)] // `is_multiple_of` is too new for CodinGame's rustc
-    let bomb = legal && rnd % bomb_odds == 0;
+    let bomb = legal && rnd % odds == 0;
     dir + if bomb { 5 } else { 0 }
 }
 
@@ -117,7 +144,8 @@ mod tests {
         // The bomb at (0,2) covers column 0 up to (0,0): only "right" to (1,0) is safe.
         s.add_bomb(Bomb { pos: idx(0, 2), owner: 1, timer: 5, range: 3 });
         let danger = danger_map(&s);
-        let acts: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, false, 4, r << 8 | r)).collect();
+        let policy = Policy { escape: false, bomb_odds: 4, seek: None };
+        let acts: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, &policy, r << 8 | r)).collect();
         assert!(acts.iter().all(|&a| a % 5 == 1), "always right, out of the blast: {acts:?}");
         assert_eq!(acts.iter().filter(|&&a| a >= 5).count(), 16, "a bomb 1 time in 4");
     }
@@ -136,10 +164,31 @@ mod tests {
         let danger = danger_map(&s);
         // Legal moves from (3,0): stay, right, left. Only left leads to (0,1).
         assert_eq!(escape_moves(&s, idx(3, 0), 0b111, &danger), 1 << 2);
-        let acts: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, true, 1000, r << 8 | r)).collect();
+        let escape = Policy { escape: true, bomb_odds: 1000, seek: None };
+        let acts: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, &escape, r << 8 | r)).collect();
         assert!(acts.iter().all(|&a| a % 5 == 2), "always left, toward the exit: {acts:?}");
-        let plain: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, false, 1000, r << 8 | r)).collect();
+        let wander = Policy { escape: false, bomb_odds: 1000, seek: None };
+        let plain: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, &wander, r << 8 | r)).collect();
         assert!(plain.iter().any(|&a| a % 5 != 2), "the plain rollout wanders");
+    }
+
+    #[test]
+    fn seeking_walks_toward_a_box_and_bombs_it() {
+        let mut s = State::empty();
+        s.players[0].pos = idx(3, 0);
+        s.players[0].range = 2;
+        s.players[1].pos = idx(12, 10);
+        s.boxes[idx(6, 0) as usize] = true;
+        let danger = danger_map(&s);
+        let dist = crate::rollout_targets::box_distance(&s, 2, &danger);
+        let seek = Policy { escape: false, bomb_odds: 1000, seek: Some((&dist, 1)) };
+        let rnd = |r: u64| r << 8 | r << 48;
+        let acts: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, &seek, rnd(r))).collect();
+        let right = acts.iter().filter(|&&a| a == 1).count();
+        assert!(right >= 40, "mostly right, toward (5,0): {acts:?}");
+        s.players[0].pos = idx(5, 0);
+        let acts: Vec<usize> = (0..16u64).map(|r| rollout_action(&s, 0, &danger, &seek, rnd(r))).collect();
+        assert!(acts.iter().all(|&a| a >= 5), "bombs next to the box: {acts:?}");
     }
 }
 

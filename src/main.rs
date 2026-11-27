@@ -10,11 +10,13 @@ mod heuristic;
 mod reward;
 mod rng;
 mod rollout;
+mod rollout_targets;
 mod search;
 mod search_config;
 mod search_profiles;
 mod search_tree;
 mod sync_check;
+mod turn_diff;
 mod turn_input;
 
 use game::{neighbor, xy, State};

@@ -4,7 +4,7 @@
 /// Upper bound for `depth` (sizes the per-iteration path buffers).
 pub const MAX_DEPTH: usize = 24;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SearchConfig {
     /// Turns simulated per iteration.
     pub depth: usize,
@@ -56,8 +56,17 @@ pub struct SearchConfig {
     /// of the top visit count (`Tree::choose_root_action`). 0 = most visited.
     pub pick_share: f32,
     /// true: a rollout player in danger with no safe neighbor steps toward the nearest
-    /// safe cell (`rollout::escape_distance`) instead of at random.
+    /// safe cell (`rollout::escape_moves`) instead of at random.
     pub rollout_escape: bool,
+    /// true: a rollout player out of danger walks toward a cell whose blast hits a box no
+    /// bomb targets yet, and bombs there 1 time in `box_odds` (`rollout_targets.rs`).
+    pub rollout_boxes: bool,
+    pub box_odds: u64,
+    /// true: the next search starts from the subtree of the moves really played
+    /// (`Tree::reroot`), and tree nodes keep the reward earned from their round on.
+    pub tree_reuse: bool,
+    /// Share of the reused visit counts kept (`Tree::reroot`).
+    pub reuse_keep: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
     pub bomb_odds: u64,
 }
@@ -83,6 +92,10 @@ impl Default for SearchConfig {
             seal_veto: false,
             seal_trade: false,
             rollout_escape: false,
+            rollout_boxes: false,
+            box_odds: 2,
+            tree_reuse: false,
+            reuse_keep: 1.0,
             pick_share: 0.0,
             bomb_odds: 12, // GA, was 8
         }
@@ -122,6 +135,10 @@ impl SearchConfig {
             "seal_veto" => c.seal_veto = num(key, value)?,
             "seal_trade" => c.seal_trade = num(key, value)?,
             "rollout_escape" => c.rollout_escape = num(key, value)?,
+            "rollout_boxes" => c.rollout_boxes = num(key, value)?,
+            "box_odds" => c.box_odds = num(key, value)?,
+            "tree_reuse" => c.tree_reuse = num(key, value)?,
+            "reuse_keep" => c.reuse_keep = num(key, value)?,
             "pick_share" => c.pick_share = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
             _ => return Err(format!("unknown key `{key}`")),
@@ -134,8 +151,8 @@ impl SearchConfig {
         if self.depth == 0 || self.depth > MAX_DEPTH {
             return Err(format!("depth must be 1..={MAX_DEPTH}"));
         }
-        if self.bomb_odds == 0 {
-            return Err("bomb_odds must be >= 1".into());
+        if self.bomb_odds == 0 || self.box_odds == 0 {
+            return Err("bomb_odds and box_odds must be >= 1".into());
         }
         Ok(())
     }

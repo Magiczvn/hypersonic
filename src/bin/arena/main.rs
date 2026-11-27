@@ -32,6 +32,10 @@ mod reward;
 mod rng;
 #[path = "../../rollout.rs"]
 mod rollout;
+#[path = "../../rollout_targets.rs"]
+mod rollout_targets;
+#[path = "../../turn_diff.rs"]
+mod turn_diff;
 #[path = "../../search.rs"]
 mod search;
 #[path = "../../search_config.rs"]
