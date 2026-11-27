@@ -1,3 +1,4 @@
 2026-11-28 bot.rs from commit 98e9d34 — v2 + duel.seal_veto=true (option A)
 Option A from versions/v1/experiments/seal-veto-pick-mean (arena data there), on top of v2.
 Submitted as 41835765.
+Replaced by option B (41836237) at 34% of its ranking games: rank ~510/808 (20.27 points) then, rising slowly from 730 at 9%. Not a final result.
