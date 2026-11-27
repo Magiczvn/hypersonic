@@ -1,7 +1,7 @@
 # Plan: separate value per item kind, less once capacity is reached
 
 Status: **phases 1-3 done**; arena (phase 4) waits for the crowd GA validation (`logs/ga-crowd/validate.txt`).
-Run it before or after the first-turn plan (`plans/261127-1025-first-turn-opening-plan/`), not both at once: both at the same timethey share the arena's 8 threads. Arena script: `logs/run-item-caps.sh` -> `logs/arena-item-caps.txt`.
+Run it before or after the first-turn plan (`plans/261127-1025-first-turn-opening-plan/`), not both at once: they share the arena's 8 threads. Arena script: `logs/run-item-caps.sh` -> `logs/arena-item-caps.txt`.
 
 ## Evidence (330 Legend battles of 41826394, 41828962, 41829371)
 Data from `python scripts/bomb-capacity-stats.py logs/battles/<sub> ...`, which uses `replay <log> timeline`.
