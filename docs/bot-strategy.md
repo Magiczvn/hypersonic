@@ -20,6 +20,7 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41828857 | 2026-11-27 | Legend thử: bộ `duel` tốt nhất của GA (`logs/ga-duel/`: depth 13, gamma 0.99, item 0.389, death 2.662) — dừng ở 56%, hạng 452/808 → bỏ |
 | 41828962 | 2026-11-27 | Legend: chỉ đổi mạng khi còn 2 người (`trade`), cùng chết thì ít hộp hơn bị phạt (`mutual=3.291` ở bộ `duel`) — hạng 443/808 (21.54 điểm) dù tỉ lệ thắng cao hơn ở mọi số người (bảng §7a) |
 | 41829180 | 2026-11-27 | Nộp lại đúng code 41826394 để đo nhiễu: hạng 472/808 (20.86 điểm) so với 374 lần đầu → cùng một code lệch ~100 hạng giữa hai lần chấm; 41828962 (443) không kém hơn |
+| 41829371 | 2026-11-27 | Nộp lại code 41828962 (trade chỉ khi 2 người): hạng 445/808 (21.43 điểm), lần trước 443 — bản đang chạy |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
