@@ -14,9 +14,14 @@ const HORIZON: usize = 9;
 /// How far back from a death we look for the losing move.
 const LOOK_BACK: usize = 15;
 
-fn can_survive(log: &GameLog, states: &[State], t: usize) -> bool {
-    let me = log.me;
-    let mut world = states[t].clone();
+/// Whether player `me` can survive from `world` at the start of round `t`. `still`: the
+/// others stand still and drop nothing instead of playing their real moves.
+fn can_survive(log: &GameLog, world: &State, t: usize, still: bool) -> bool {
+    survives(log, world, t, still, log.me)
+}
+
+fn survives(log: &GameLog, world: &State, t: usize, still: bool, me: usize) -> bool {
+    let mut world = world.clone();
     for c in 0..world.items.len() {
         if !world.boxes[c] {
             world.items[c] = 0;
@@ -46,7 +51,7 @@ fn can_survive(log: &GameLog, states: &[State], t: usize) -> bool {
             return false;
         }
         // The world goes on with the opponents' real moves; we are only a probe in it.
-        let mut acts: [usize; P] = std::array::from_fn(|p| action_of(&world, p, round[p]));
+        let mut acts: [usize; P] = std::array::from_fn(|p| if still { 0 } else { action_of(&world, p, round[p]) });
         acts[me] = 0;
         world.explode();
         world.act(acts);
@@ -68,13 +73,34 @@ pub fn doom(log: &GameLog) {
         return;
     };
     let death = death - 1; // the round whose explosions killed us
-    let last_ok = (death.saturating_sub(LOOK_BACK)..=death).rev().find(|&t| can_survive(log, &states, t));
+    let last_ok = (death.saturating_sub(LOOK_BACK)..=death).rev().find(|&t| can_survive(log, &states[t], t, false));
     match last_ok {
         Some(t) if t == death => println!("doom: death in round {death} looks avoidable in that round itself"),
         Some(t) => {
             let s = &states[t];
             let moves: Vec<String> = (0..log.players).map(|p| format!("{p}:{}", action_name(action_of(s, p, log.rounds[t][p])))).collect();
-            println!("doom: death in round {death}; last turn with a way out: {t} ({} rounds before); moves then: {}", death - t, moves.join(" "));
+            // Our move alone sealed us in if, after it (the opponents doing nothing from round t
+            // on), there is no way out.
+            let mut after = s.clone();
+            let mut acts = [0usize; P];
+            acts[log.me] = action_of(s, log.me, log.rounds[t][log.me]);
+            after.step(acts);
+            let sealed = !after.players[log.me].alive || !can_survive(log, &after, t + 1, true);
+            // In a duel: could the opponent still escape at that moment (we play our real moves)?
+            let opp = (0..log.players).find(|&p| p != log.me && s.players[p].alive);
+            let opp_note = match opp {
+                Some(q) if log.players == 2 => {
+                    if survives(log, s, t, false, q) { "; opponent could escape" } else { "; opponent was doomed too" }
+                }
+                _ => "",
+            };
+            println!(
+                "doom: death in round {death}; last turn with a way out: {t} ({} rounds before); moves then: {}; {}",
+                death - t,
+                moves.join(" "),
+                if sealed { "self-sealed (no way out even if the opponents do nothing)" } else { "the opponents' moves closed the way out" }
+            );
+            println!("doom: at that moment{opp_note}");
         }
         None => println!("doom: death in round {death}; no way out in the {LOOK_BACK} rounds before"),
     }
