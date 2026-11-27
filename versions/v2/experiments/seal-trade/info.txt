@@ -1,0 +1,14 @@
+B = A (duel.seal_veto) + duel.seal_trade: a sealing root move stays allowed in a duel when the
+opponent cannot escape either (our later moves ignored) and we end with more boxes once the bombs
+have gone off. Code: 49d4d44 (src/escape.rs won_trade), off by default. Not submitted yet.
+
+Replays of the 17 duel self-seal turns (logged budget, 12 seeds; logs/doom-turns-option-b.txt),
+times out of 12 the losing move is replayed:
+- 9 won trades: v2 kept them, A drops all, B keeps all (same counts as v2).
+- 2 lost trades (fewer boxes): v2 12/12, A 0, B 0.
+- 6 lone bets lost: B = A (0 except 929609868 t74 at 4/12 for all three: not caught by the check).
+
+Arena B vs v2, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of B (logs/arena-option-b.txt):
+- 2p +0.03 / +0.05 / -0.09 (A was -0.20 / -0.10 / -0.07), deaths/seat 0.20-0.23 vs 0.24-0.27
+- 4p +0.18 / +0.00 / -0.28 (only the late duel phase changes: noise)
+Caveat: self-play vs v2, which over-rates its own trade bets.
