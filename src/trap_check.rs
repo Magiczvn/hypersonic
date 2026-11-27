@@ -9,9 +9,10 @@ use crate::game::{neighbor, xy, State, ACTIONS, P};
 /// Rounds simulated for escaping: every bomb on the map goes off within 8.
 const HORIZON: usize = 9;
 
-/// Mask of our actions after which an opponent within Manhattan distance `near`
-/// bombing in place (the others standing still) leaves us no escape. Actions that
-/// die even without it are not marked: the search already sees those.
+/// Mask of our actions that do not survive the worst case: an opponent within
+/// Manhattan distance `near` bombing in place (the others standing still), or no
+/// escape at all. Dead-anyway actions are marked too, or the caller could swap a
+/// risky move for a certain death (game 929578937, turn 40).
 pub fn trap_mask(root: &State, me: usize, near: i32) -> u16 {
     let (mx, my) = xy(root.players[me].pos);
     let threats: Vec<usize> = (0..P)
@@ -31,10 +32,7 @@ pub fn trap_mask(root: &State, me: usize, near: i32) -> u16 {
     };
     let mut mask = 0u16;
     for a in (0..ACTIONS).filter(|&a| legal & (1 << a) != 0) {
-        if !survives_after(root, me, a, None) {
-            continue;
-        }
-        if threats.iter().any(|&q| !survives_after(root, me, a, Some(q))) {
+        if !survives_after(root, me, a, None) || threats.iter().any(|&q| !survives_after(root, me, a, Some(q))) {
             mask |= 1 << a;
         }
     }
