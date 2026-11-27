@@ -62,7 +62,7 @@ impl Search {
         self.cfg = self.profiles.for_root(root);
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
         // Computed first so that its cost comes out of the budget.
-        let sealed: [u16; P] = std::array::from_fn(|p| if self.cfg.seal_veto && in_game[p] { sealed_mask(root, p) } else { 0 });
+        let sealed: [u16; P] = std::array::from_fn(|p| if self.cfg.seal_veto && in_game[p] { sealed_mask(root, p, self.cfg.seal_trade) } else { 0 });
         for tree in &mut self.trees {
             tree.reset();
         }

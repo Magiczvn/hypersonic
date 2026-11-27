@@ -49,6 +49,9 @@ pub struct SearchConfig {
     /// true: a player's root move skips actions that leave it no way out even if the
     /// others stand still (`escape.rs`), when another action keeps one.
     pub seal_veto: bool,
+    /// With `seal_veto`: keep a sealing move when the duel opponent is doomed too and we
+    /// end with more boxes (`escape::sealed_mask`).
+    pub seal_trade: bool,
     /// Above 0: the root move is the best mean among the actions with at least this share
     /// of the top visit count (`Tree::choose_root_action`). 0 = most visited.
     pub pick_share: f32,
@@ -75,6 +78,7 @@ impl Default for SearchConfig {
             play_on: true,
             potential_weight: 0.768, // GA, was 0.5
             seal_veto: false,
+            seal_trade: false,
             pick_share: 0.0,
             bomb_odds: 12, // GA, was 8
         }
@@ -112,6 +116,7 @@ impl SearchConfig {
             "win" => c.win_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
             "seal_veto" => c.seal_veto = num(key, value)?,
+            "seal_trade" => c.seal_trade = num(key, value)?,
             "pick_share" => c.pick_share = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
             _ => return Err(format!("unknown key `{key}`")),
