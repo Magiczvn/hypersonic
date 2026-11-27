@@ -17,6 +17,8 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41821000 | 2026-11-26 | Legend: ngân sách mỗi lượt 70 → 80 ms (2 trận test 4 người: lượt chậm nhất 87 ms, 0 timeout) — hạng 409/806 Legend (22.26 điểm; 41807015 ở khoảng 447/803) |
 | 41824858 | 2026-11-26 | Legend: tham số GA (`depth=15, gamma=0.975, ucb=0.618, item=1.344, death=3.291, potential=0.768, bomb_odds=12`; kiểm tra 5 seed mới: +0.227, 10/10 lượt dương) — hạng 381/807 Legend (22.89 điểm; 41821000: 409/806) |
 | 41826394 | 2026-11-27 | Legend: `death_duel=3.291` khi còn 2 người, `death=5` khi đông hơn — hạng 374/807 (23.03 điểm; 41824858: 380/807) |
+| 41828857 | 2026-11-27 | Legend thử: bộ `duel` tốt nhất của GA (`logs/ga-duel/`: depth 13, gamma 0.99, item 0.389, death 2.662) — dừng ở 56%, hạng 452/808 → bỏ |
+| 41828962 | 2026-11-27 | Legend: chỉ đổi mạng khi còn 2 người (`trade`), cùng chết thì ít hộp hơn bị phạt (`mutual=3.291` ở bộ `duel`) — hạng 443/808 (21.54 điểm) dù tỉ lệ thắng cao hơn ở mọi số người (bảng §7a) |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
@@ -232,6 +234,7 @@ Trên Legend thì khác (toàn bộ trận xếp hạng, `logs/battles/<submissi
 | 41821000 (death 5) | 28 / 43% / 0.57 / 14% / 32% | 39 / 41% / 0.79 / 13% / 32% | 47 / 30% / 1.28 / 4% / 29% |
 | 41824858 (GA, death 3.3) | 38 / 68% / 0.32 / 34% / 66% | 33 / 39% / 0.88 / 27% / 36% | 39 / 21% / 1.51 / 18% / 32% |
 | 41826394 (death_duel 3.3, death 5) | 33 / 52% / 0.48 / 24% / 48% | 38 / 34% / 0.89 / 29% / 45% | 39 / 21% / 1.41 / 13% / 36% |
+| 41828962 (trade chỉ khi 2 người) | 38 / 74% / 0.29 / 37% / 66% | 37 / 49% / 0.78 / 16% / 28% | 35 / 31% / 1.37 / 11% / 15% |
 
 Đấu tay đôi, bot liều hơn và đối thủ chết gấp đôi, nên thắng nhiều hơn. Khi đông người, đối thủ thật nguy hiểm hơn bot tự đấu trong arena, nên liều hơn chỉ làm mình chết nhiều hơn. Mẫu nhỏ (30–50 trận mỗi ô). 41826394 chơi đấu tay đôi giống hệt 41824858 nhưng chỉ thắng 52% so với 68%: nhiễu mỗi ô thực tế khoảng ±15%, nên bảng này chỉ gợi ý, không chứng minh. Hạng tổng của ba bản (409 → 380 → 374) cũng chỉ chênh trong mức dao động khi chấm.
 
