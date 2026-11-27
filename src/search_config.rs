@@ -150,19 +150,15 @@ pub struct Profiles {
 impl Default for Profiles {
     fn default() -> Profiles {
         let crowd = SearchConfig::default();
-        // GA (logs/ga-duel), best of 2p batches; was item 1.5, death 3.291 and the crowd values.
+        // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
+        // (depth 13, gamma 0.99, item 0.389, death 2.662, ...) ranked ~460 on Legend (41828857).
         let duel = SearchConfig {
-            depth: 13,
-            gamma: 0.99,
-            ucb_c: 0.536,
-            item_value: 0.389,
-            death_value: 2.662,
-            potential_weight: 1.094,
-            bomb_odds: 13,
+            item_value: 1.5,
+            death_value: 3.291,
             // Trading lives in a duel is fine, but the one with fewer total boxes
             // loses the tie: as bad as dying alone.
             trade: true,
-            mutual_value: 2.662,
+            mutual_value: 3.291,
             ..crowd
         };
         Profiles { crowd, duel }
@@ -209,7 +205,7 @@ mod tests {
         let pr = Profiles::parse("depth=12,duel.death=2,crowd.ucb=0.5").unwrap();
         assert_eq!((pr.duel.depth, pr.crowd.depth), (12, 12), "bare key sets both");
         assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.0, 5.0));
-        assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.536, 0.5));
+        assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.618, 0.5));
         assert_eq!(pr.for_alive(2).death_value, 2.0);
         assert_eq!(pr.for_alive(3).death_value, 5.0);
         assert!(Profiles::parse("duel.nope=1").is_err());
