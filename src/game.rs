@@ -18,8 +18,11 @@ pub const ACTIONS: usize = 10;
 pub const DIRS: [(i32, i32); 5] = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)];
 pub const ITEM_RANGE: u8 = 1;
 pub const ITEM_BOMB: u8 = 2;
+/// Most bombs on the map at once (`explode` tracks them in a u64). The input never gets
+/// close: it would take players holding 64 bombs together.
+pub const MAX_BOMBS: usize = 64;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Bomb {
     pub pos: u8,
     pub owner: u8,
@@ -41,15 +44,18 @@ pub struct State {
     pub boxes: [bool; N],
     /// Item in a cell: inside the box if `boxes[c]`, else lying on the floor. 0 = none.
     pub items: [u8; N],
-    /// Bombs on the map; written only through `add_bomb` / `act` to keep `bomb_cells` in sync.
-    bombs: Vec<Bomb>,
+    /// Bombs on the map (`bombs[..bomb_count]`); written only through `add_bomb` / `act`
+    /// to keep `bomb_cells` in sync. A fixed array: the search clones `State` every
+    /// iteration, and a `Vec` there costs a heap allocation each time.
+    bombs: [Bomb; MAX_BOMBS],
+    bomb_count: usize,
     /// Cells holding at least one bomb (players sharing a cell can each drop one).
     bomb_cells: Bits,
     pub players: [Player; P],
     /// Boxes destroyed so far per player (the referee's score; ties are ranked by it).
     pub scored: [i32; P],
     /// Boxes hit this round: they still block moves, removed at the end of `act()`.
-    doomed: Vec<u8>,
+    doomed: Bits,
 }
 
 pub fn idx(x: i32, y: i32) -> u8 {
@@ -72,17 +78,30 @@ impl State {
         let p = Player { pos: 0, bombs_left: 1, range: 3, alive: true };
         let gone = Player { alive: false, ..p };
         // Two players by default (tests); the input parser sets who is really in the game.
-        State { walls: [false; N], boxes: [false; N], items: [0; N], bombs: Vec::new(), bomb_cells: Bits::EMPTY, players: [p, p, gone, gone], scored: [0; P], doomed: Vec::new() }
+        State {
+            walls: [false; N],
+            boxes: [false; N],
+            items: [0; N],
+            bombs: [Bomb::default(); MAX_BOMBS],
+            bomb_count: 0,
+            bomb_cells: Bits::EMPTY,
+            players: [p, p, gone, gone],
+            scored: [0; P],
+            doomed: Bits::EMPTY,
+        }
     }
 
     pub fn bombs(&self) -> &[Bomb] {
-        &self.bombs
+        &self.bombs[..self.bomb_count]
     }
 
-    /// Puts a bomb on the map (input parsing, tests, `act`).
+    /// Puts a bomb on the map (input parsing, tests, `act`). Ignored past `MAX_BOMBS`.
     pub fn add_bomb(&mut self, b: Bomb) {
-        self.bomb_cells.set(b.pos);
-        self.bombs.push(b);
+        if self.bomb_count < MAX_BOMBS {
+            self.bomb_cells.set(b.pos);
+            self.bombs[self.bomb_count] = b;
+            self.bomb_count += 1;
+        }
     }
 
     #[inline]
@@ -142,17 +161,17 @@ impl State {
 
     /// Round phase 1: tick timers and resolve explosions. Returns boxes scored per player.
     pub fn explode(&mut self) -> [i32; P] {
-        for b in &mut self.bombs {
+        let n = self.bomb_count;
+        for b in &mut self.bombs[..n] {
             b.timer = b.timer.saturating_sub(1);
         }
-        if !self.bombs.iter().any(|b| b.timer == 0) {
+        if !self.bombs[..n].iter().any(|b| b.timer == 0) {
             return [0; P];
         }
-        debug_assert!(self.bombs.len() <= 64);
         let mut exploded: u64 = 0;
-        let mut stack = [0usize; 64];
+        let mut stack = [0usize; MAX_BOMBS];
         let mut sp = 0;
-        for (i, b) in self.bombs.iter().enumerate() {
+        for (i, b) in self.bombs[..n].iter().enumerate() {
             if b.timer == 0 {
                 exploded |= 1 << i;
                 stack[sp] = i;
@@ -167,7 +186,7 @@ impl State {
             let area = self.blast(b.pos, b.range);
             hit[b.owner as usize] |= area;
             // Chain: every bomb inside the blast goes off this round too.
-            for (j, other) in self.bombs.iter().enumerate() {
+            for (j, other) in self.bombs[..n].iter().enumerate() {
                 if exploded & (1 << j) == 0 && area.has(other.pos) {
                     exploded |= 1 << j;
                     stack[sp] = j;
@@ -188,13 +207,13 @@ impl State {
                 for (p, g) in gains.iter_mut().enumerate() {
                     *g += hit[p].has(c) as i32;
                 }
-                self.doomed.push(c);
+                self.doomed.set(c);
             } else {
                 self.items[c as usize] = 0; // floor item destroyed
             }
         }
         // Exploded bombs (timer 0) keep their cell until the end of `act()`.
-        for (i, b) in self.bombs.iter_mut().enumerate() {
+        for (i, b) in self.bombs[..n].iter_mut().enumerate() {
             if exploded & (1 << i) != 0 {
                 b.timer = 0;
             }
@@ -243,21 +262,25 @@ impl State {
                 self.items[c] = 0;
             }
         }
-        for c in self.doomed.drain(..) {
+        for c in std::mem::take(&mut self.doomed).iter() {
             self.boxes[c as usize] = false; // its item (if any) now lies on the floor
         }
-        // Exploded bombs leave and go back to their owner only now.
-        let players = &mut self.players;
-        let before = self.bombs.len();
-        self.bombs.retain(|b| {
+        // Exploded bombs leave and go back to their owner only now (order kept).
+        let before = self.bomb_count;
+        let mut kept = 0;
+        for i in 0..before {
+            let b = self.bombs[i];
             if b.timer == 0 {
-                players[b.owner as usize].bombs_left += 1;
+                self.players[b.owner as usize].bombs_left += 1;
+            } else {
+                self.bombs[kept] = b;
+                kept += 1;
             }
-            b.timer > 0
-        });
-        if self.bombs.len() != before {
+        }
+        self.bomb_count = kept;
+        if kept != before {
             // Rebuilt rather than cleared bit by bit: a cell may still hold another bomb.
-            self.bomb_cells = self.bombs.iter().fold(Bits::EMPTY, |mut acc, b| {
+            self.bomb_cells = self.bombs().iter().fold(Bits::EMPTY, |mut acc, b| {
                 acc.set(b.pos);
                 acc
             });

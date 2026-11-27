@@ -42,9 +42,9 @@ fn bomb_explodes_when_timer_hits_zero_and_is_refunded() {
     s.add_bomb(bomb(3, 3, 0, 2));
     s.boxes[idx(4, 3) as usize] = true;
     assert_eq!(s.step([0, 0, 0, 0]), [0, 0, 0, 0]);
-    assert_eq!(s.bombs[0].timer, 1);
+    assert_eq!(s.bombs()[0].timer, 1);
     assert_eq!(s.step([0, 0, 0, 0]), [1, 0, 0, 0]);
-    assert!(s.bombs.is_empty());
+    assert!(s.bombs().is_empty());
     assert_eq!(s.players[0].bombs_left, 1);
     assert!(!s.boxes[idx(4, 3) as usize]);
 }
@@ -57,7 +57,7 @@ fn chain_reaction_credits_each_owner() {
     s.boxes[idx(5, 5) as usize] = true; // only the second bomb reaches it
     assert_eq!(s.explode(), [0, 1, 0, 0]);
     s.act([0, 0, 0, 0]);
-    assert!(s.bombs.is_empty());
+    assert!(s.bombs().is_empty());
     assert_eq!(s.players[1].bombs_left, 2);
 }
 
@@ -103,7 +103,7 @@ fn range_item_grows_future_bombs_only() {
     s.items[idx(3, 2) as usize] = ITEM_RANGE;
     s.step([6, 0, 0, 0]);
     assert_eq!(s.players[0].range, 4);
-    assert_eq!(s.bombs[0].range, 3);
+    assert_eq!(s.bombs()[0].range, 3);
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn bomb_placed_then_player_moves_and_bomb_blocks() {
     s.step([6, 0, 0, 0]); // bomb + move right
     assert_eq!(s.players[0].pos, idx(3, 2));
     assert_eq!(s.players[0].bombs_left, 0);
-    assert_eq!(s.bombs, vec![bomb(2, 2, 0, BOMB_TIMER)]);
+    assert_eq!(s.bombs(), [bomb(2, 2, 0, BOMB_TIMER)]);
     assert_eq!(s.legal_mask(0) & (1 << 2), 0, "cannot walk back onto the bomb");
     s.step([2, 0, 0, 0]);
     assert_eq!(s.players[0].pos, idx(3, 2));
@@ -138,7 +138,7 @@ fn exploded_bomb_comes_back_only_at_end_of_round() {
     assert_eq!(s.legal_mask(0) >> 5, 0, "no bomb available this round");
     assert!(!s.walkable(idx(3, 3)), "exploded bomb holds its cell until the end of the round");
     s.act([5, 0, 0, 0]);
-    assert!(s.bombs.is_empty());
+    assert!(s.bombs().is_empty());
     assert_eq!(s.players[0].bombs_left, 1);
 }
 
@@ -180,4 +180,20 @@ fn four_players_score_and_die_independently() {
     assert!(!s.players[2].alive && s.players[3].alive);
     assert_eq!(s.scored, [0, 0, 0, 1], "explode keeps the running score");
     assert_eq!(s.alive_count(), 3);
+}
+
+#[test]
+fn exploded_bombs_leave_in_order_and_the_list_has_a_cap() {
+    let mut s = State::empty();
+    s.add_bomb(bomb(0, 0, 0, 5));
+    s.add_bomb(bomb(6, 6, 1, 1)); // goes off this round
+    s.add_bomb(bomb(12, 10, 0, 7));
+    s.step([0; P]);
+    let left: Vec<u8> = s.bombs().iter().map(|b| b.pos).collect();
+    assert_eq!(left, vec![idx(0, 0), idx(12, 10)], "the others keep their order");
+    assert!(!s.bomb_at(idx(6, 6)) && s.bomb_at(idx(0, 0)));
+    for k in 0..MAX_BOMBS as i32 + 3 {
+        s.add_bomb(bomb(k % W, (k / W) % H, 0, 8));
+    }
+    assert_eq!(s.bombs().len(), MAX_BOMBS, "bombs past the cap are ignored");
 }

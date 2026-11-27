@@ -127,7 +127,12 @@ fn main() {
     let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
     let cfg = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
     let mut search = Search::new(opt("--seed", 1), cfg);
-    let result = search.run(&s, Budget::Iterations(opt("--iters", 20_000) as u32));
+    // `--ms N`: wall-clock budget instead of a fixed iteration count (speed measurements).
+    let budget = match opt("--ms", 0) {
+        0 => Budget::Iterations(opt("--iters", 20_000) as u32),
+        ms => Budget::Until(std::time::Instant::now() + std::time::Duration::from_millis(ms)),
+    };
+    let result = search.run(&s, budget);
     let mut stats: Vec<(usize, (u32, f32))> = search.root_stats(log.me).into_iter().enumerate().filter(|(_, (v, _))| *v > 0).collect();
     stats.sort_by_key(|&(_, (v, _))| std::cmp::Reverse(v));
     println!("search for me ({} iterations), visits and mean reward per action:", result.iterations);
