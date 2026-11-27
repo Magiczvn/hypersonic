@@ -29,9 +29,7 @@ impl Tally {
         let discount = self.discount;
         let died = |p: &usize| was_alive[*p] && !s.players[*p].alive;
         for p in 0..P {
-            if was_alive[p] || cfg.dead_boxes {
-                self.score[p] += discount * gains[p] as f32;
-            }
+            self.score[p] += discount * gains[p] as f32;
             if died(&p) {
                 self.score[p] -= discount * cfg.death_value;
                 self.died_at[p] = round as u8;
@@ -71,13 +69,12 @@ impl Tally {
         // Let bombs still ticking go off so their boxes are credited. Players stand
         // still here, so being hit costs no death penalty (they could still dodge in
         // reality); it only costs the potential below.
-        let alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
         for _ in 0..8 {
             if s.bombs().is_empty() {
                 break;
             }
             let gains = s.explode();
-            for p in (0..P).filter(|&p| alive[p] || cfg.dead_boxes) {
+            for p in 0..P {
                 self.score[p] += self.discount * gains[p] as f32;
             }
             s.act([0; P]);

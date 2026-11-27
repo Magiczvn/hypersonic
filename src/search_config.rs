@@ -28,11 +28,6 @@ pub struct SearchConfig {
     pub mutual_value: f32,
     /// Penalty for being eliminated, in boxes.
     pub death_value: f32,
-    /// true: boxes destroyed by a player's bombs after its elimination still count for it.
-    /// The real ranking ignores them (eliminated earlier = ranked lower; boxes only break
-    /// ties of the same round), and they made walking into a sealed pocket look cheap when
-    /// our bombs were about to clear boxes (game 929651452, turn 44).
-    pub dead_boxes: bool,
     /// false: a player's reward ignores the death penalty of opponents eliminated in
     /// the same round, so dying to take someone along is never worth it (crowded
     /// boards: a third player wins, game 929472188). true: lives can be traded.
@@ -68,7 +63,6 @@ impl Default for SearchConfig {
             range_cap: 0,
             range_extra: 0.25,
             mutual_value: 0.0,
-            dead_boxes: true,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
             trade: false,
             win_value: 0.0,
@@ -105,7 +99,6 @@ impl SearchConfig {
             "range_extra" => c.range_extra = num(key, value)?,
             "mutual" => c.mutual_value = num(key, value)?,
             "death" => c.death_value = num(key, value)?,
-            "dead_boxes" => c.dead_boxes = num(key, value)?,
             "trade" => c.trade = num(key, value)?,
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
