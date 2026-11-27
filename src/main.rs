@@ -6,7 +6,6 @@
 mod bitboard;
 mod game;
 mod heuristic;
-mod opening;
 mod reward;
 mod rng;
 mod rollout;
@@ -15,11 +14,9 @@ mod search_config;
 mod search_profiles;
 mod search_tree;
 mod sync_check;
-mod trap_check;
 mod turn_input;
 
 use game::{neighbor, xy, State};
-use opening::Opening;
 use search::{Budget, Search};
 use search_profiles::Profiles;
 use std::io::{self, BufRead, Write};
@@ -55,7 +52,6 @@ fn main() {
     let mut search = Search::new(0x9E37_79B9_7F4A_7C15, profiles);
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
-    let mut opening = Opening::none();
     let mut turn = 0usize;
 
     while let Some(mut state) = turn_input::read_turn(&mut lines) {
@@ -68,19 +64,8 @@ fn main() {
         }
         sync.observe(&state);
         state.scored = sync.scored; // not in the input
-        if let Some(acts) = sync.last_actions {
-            search.advance(acts);
-        }
-        let cfg = profiles.for_root(&state);
-        if turn == 0 && cfg.plan_depth > 0 {
-            let until = Budget::Until(start + Duration::from_millis(opening::plan_ms(FIRST_TURN_MS)));
-            opening = Opening::plan(&state, my_id, &cfg, until, 0x5851_F42D_4C95_7F2D);
-            eprintln!("opening plan: {} turns", opening.len());
-        }
-        let res = search.run(&state, my_id, Budget::Until(deadline));
-        let chosen = res.actions[my_id];
-        let planned = opening.follow(turn, &state, my_id, chosen, &search.root_stats(my_id), &cfg);
-        let mine = planned.unwrap_or(chosen);
+        let res = search.run(&state, Budget::Until(deadline));
+        let mine = res.actions[my_id];
         turn += 1;
         // Predicted move of each living opponent, e.g. `P:1R+B,2S`.
         let predictions: Vec<String> = (0..game::P)

@@ -1,6 +1,6 @@
 """Bundles the current src/ into a version or experiment folder (see docs/bot-strategy.md, "Versions").
 
-usage: python scripts/snapshot-bot.py versions/v1/experiments/crowd-chain [--note "crowd.chain=0.05"]
+usage: python scripts/snapshot-bot.py versions/v1/experiments/<name> [--note "crowd.death=3"]
 Writes <folder>/bot.rs (the single file CodinGame takes) and appends the git commit,
 whether src/ has uncommitted changes, and the note to <folder>/info.txt.
 """

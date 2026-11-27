@@ -8,7 +8,7 @@
 //!
 //! `--ms N` replaces the iteration budgets with N ms of wall clock per move (use
 //! fewer `--threads` than cores so timing stays fair). `--first-ms N` gives the first
-//! move N ms (the real bot: 900 vs 80), shared with the opening plan when `plan_depth > 0`.
+//! move N ms (the real bot: 900 vs 75).
 //!
 //! Each map is played twice with the seats swapped, so neither variant gets the
 //! better corners. With 4 players the seats alternate A, B, A, B.
@@ -24,8 +24,6 @@ mod game;
 mod heuristic;
 mod map_gen;
 mod match_runner;
-#[path = "../../opening.rs"]
-mod opening;
 #[path = "../../reward.rs"]
 mod reward;
 #[path = "../../rng.rs"]
@@ -40,8 +38,6 @@ mod search_config;
 mod search_profiles;
 #[path = "../../search_tree.rs"]
 mod search_tree;
-#[path = "../../trap_check.rs"]
-mod trap_check;
 
 use match_runner::{play, GameResult};
 use search_profiles::Profiles;

@@ -52,8 +52,6 @@ Silver và Gold không thêm luật mới so với Bronze (đã so sánh stateme
 | `search_tree.rs` | `Tree`: cây của một người chơi — chọn theo UCB1, mở rộng, cộng thưởng, thống kê gốc, giữ cây con giữa hai lượt |
 | `reward.rs` | `Tally`: sổ điểm của một lượt lặp — hộp, item, phạt chết / cùng chết / thưởng sống sót, heuristic ở lá, và phần thưởng trả về cho từng người |
 | `rng.rs` | Bộ sinh số ngẫu nhiên xorshift của search, chọn bit thứ k (dùng chung với rollout) |
-| `opening.rs` | Kế hoạch mở đầu ở lượt đầu (thử nghiệm, tắt) |
-| `trap_check.rs` | Kiểm tra bị nhốt ở gốc (thử nghiệm, tắt) |
 | `bin/replay/` | Dựng lại một trận từ log: `main.rs` (thế cờ + search ở một lượt), `timeline.rs` (diễn biến và thói quen đặt bom), `game_log.rs` (đọc log) |
 | `heuristic.rs` | Heuristic ở lá: tiềm năng vị trí (thuật toán tham lam cũ), diện tích phủ của chuỗi bom |
 | `sync_check.rs` | So mô phỏng với game thật + đo độ chính xác dự đoán đối thủ (stderr) |
@@ -318,4 +316,5 @@ Từ 2026-11-27, bản 41832260 là **v1**. Quy ước:
   - `experiments/<tên>/` — mọi bản thử nghiệm phát triển trên nền vN: `info.txt` (ý tưởng, key/commit, kết quả, kết luận), `bot.rs` nếu đã submit hoặc test trên CodinGame, kết quả arena (`arena.txt`, ...).
 - Tạo `bot.rs` cho version hoặc thử nghiệm: `python scripts/snapshot-bot.py versions/v1/experiments/<tên> --note "..."` (bundle `src/` hiện tại, ghi commit vào `info.txt`).
 - Thử nghiệm thắng rõ thì submit; nếu tốt hơn version hiện tại trên Legend thì thành version mới: tạo `versions/vN+1/` (chép `bot.rs`, viết `info.txt`), gắn tag `vN+1`, và các thử nghiệm sau đặt trong thư mục của version mới.
+- Thử nghiệm bị loại thì xoá code khỏi `src/` (kết quả vẫn ở `versions/vN/experiments/`, code cũ trong lịch sử git). Đã xoá ngày 2026-11-27: `waste`, `fresh_odds`, `reuse`/`reuse_keep`, `nearest`/`radius`/`far_rollout`, `opp_trees`, `trap_near` (`trap_check.rs`), `plan_*` (`opening.rs`), `chain`; các số liệu ở mục 7/7a về chúng chỉ còn là lịch sử.
 - `src/` vẫn là mã nguồn chính (luôn trên nền version mới nhất); tính năng thử nghiệm để tắt mặc định cho đến khi thành version.

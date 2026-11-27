@@ -31,5 +31,9 @@ New tests: trade rule of `Tally::rewards`, tree walk + backup, `nth_set_bit`, de
 - `sync_check`: the action of a player eliminated this turn is inferred from a default position and counted as a wrong prediction (statistics only).
 - `State` owns two `Vec`s, so every iteration clones with two allocations. Fixed arrays would be faster; that is an optimisation to measure, not a refactor.
 
-## Unresolved question
-- Rejected experiments are still in the code, off by default: `waste`, `fresh_odds`, `reuse`/`reuse_keep`, `nearest`/`radius`/`far_rollout`, `opp_trees=false`, `trap_near` (`trap_check.rs`), `plan_*` (`opening.rs`), `chain`. About 450 lines and 15 config keys. Removing them would make v1's code much smaller (history and `versions/v1/experiments/` keep the record), but the replay tool uses `trap_check` for analysis. Remove them?
+## Follow-up: rejected experiments removed
+The user chose to remove them. Gone: `trap_check.rs`, `opening.rs`, `heuristic::chain_coverage`, tree reuse
+between turns, `State::bomb_has_fresh_box`, 14 `SearchConfig` fields (`waste*`, `fresh_odds`, `reuse*`,
+`opponent_trees`, `nearest`, `radius`, `far_rollout`, `trap_near`, `plan_*`, `chain_value`), `Search::run`'s
+unused `me`. `MAX_DEPTH` back to 24 (the GA searches depth 10..22). 2 879 → 2 228 lines, bundle 68 767 → 46 732
+characters. Default play still matches tag `v1` on the real positions and in the arena.

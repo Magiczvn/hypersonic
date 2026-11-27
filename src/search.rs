@@ -6,15 +6,13 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
-use crate::bitboard::Bits;
-use crate::game::{manhattan, State, ACTIONS, P};
+use crate::game::{State, ACTIONS, P};
 use crate::reward::Tally;
 use crate::rng::Rng;
 use crate::rollout::{danger_map, rollout_action};
 use crate::search_config::{SearchConfig, MAX_DEPTH};
 use crate::search_profiles::Profiles;
 use crate::search_tree::{Tree, OUT};
-use crate::trap_check::trap_mask;
 use std::time::Instant;
 
 pub struct SearchResult {
@@ -39,8 +37,6 @@ pub struct Search {
     profiles: Profiles,
     /// The profile of the current `run` (chosen from its root).
     cfg: SearchConfig,
-    /// `trees[p]` was rebased by `advance` and is the right root for the next `run`.
-    reusable: [bool; P],
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -56,41 +52,16 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, reusable: [false; P] }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd }
     }
 
-    /// Players the search simulates: everyone alive, or only `me` and the
-    /// `cfg.nearest` nearest living opponents (Manhattan distance, lowest id on ties).
-    fn simulated(&self, root: &State, me: usize) -> [bool; P] {
-        let alive: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
-        if self.cfg.nearest == 0 && self.cfg.radius <= 0 {
-            return alive;
-        }
-        let dist = |p: usize| manhattan(root.players[p].pos, root.players[me].pos);
-        let mut opponents: Vec<usize> = (0..P).filter(|&p| p != me && alive[p]).collect();
-        opponents.sort_by_key(|&p| (dist(p), p));
-        let mut sim = [false; P];
-        sim[me] = true;
-        if self.cfg.radius > 0 {
-            opponents.retain(|&p| dist(p) <= self.cfg.radius);
-        } else {
-            opponents.truncate(self.cfg.nearest);
-        }
-        for &p in &opponents {
-            sim[p] = true;
-        }
-        sim
-    }
-
-    /// Searches from `root` for player `me` (whose tree always exists).
-    pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
+    /// Searches from `root`. Every living player gets a tree, so the result holds our
+    /// best move and the predicted move of every opponent alike.
+    pub fn run(&mut self, root: &State, budget: Budget) -> SearchResult {
         self.cfg = self.profiles.for_root(root);
-        let sim = self.simulated(root, me);
-        let trap = if self.cfg.trap_near > 0 { trap_mask(root, me, self.cfg.trap_near) } else { 0 };
-        for (tree, reuse) in self.trees.iter_mut().zip(&mut self.reusable) {
-            if !std::mem::take(reuse) {
-                tree.reset();
-            }
+        let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        for tree in &mut self.trees {
+            tree.reset();
         }
         let mut iterations = 0u32;
         loop {
@@ -103,43 +74,26 @@ impl Search {
             if done {
                 break;
             }
-            self.iterate(root, me, &sim);
+            self.iterate(root, &in_game);
             iterations += 1;
         }
-        let mut actions: [usize; P] = std::array::from_fn(|p| self.trees[p].best_root_action(|_| true).unwrap_or(0));
-        if trap & (1 << actions[me]) != 0 {
-            // Most visited action that is not a trap, if the search tried one.
-            let stats = self.trees[me].root_stats();
-            let safe = self.trees[me].best_root_action(|a| trap & (1 << a) == 0 && stats[a].0 > 0);
-            actions[me] = safe.unwrap_or(actions[me]);
-        }
+        let actions = std::array::from_fn(|p| self.trees[p].best_root_action());
         SearchResult { actions, iterations }
     }
 
-    /// After a real turn (`actions` = what everyone played), keeps each player's
-    /// subtree under its own action as the root of the next search (`cfg.reuse_tree`).
-    pub fn advance(&mut self, actions: [usize; P]) {
-        if !self.cfg.reuse_tree {
-            return;
-        }
-        for p in 0..P {
-            self.reusable[p] = self.trees[p].advance(actions[p], self.cfg.reuse_keep);
-        }
-    }
-
     /// Root statistics of player `p` after `run`: (visits, mean reward) per action slot.
+    #[allow(dead_code)] // used by the replay binary
     pub fn root_stats(&self, p: usize) -> [(u32, f32); ACTIONS] {
         self.trees[p].root_stats()
     }
 
-    /// One iteration; players with `in_game[p] == false` get no tree and no reward,
-    /// and stand still unless `far_rollout`.
-    fn iterate(&mut self, root: &State, me: usize, in_game: &[bool; P]) {
+    /// One iteration; players with `in_game[p] == false` (dead at the root) get no
+    /// tree and no reward.
+    fn iterate(&mut self, root: &State, in_game: &[bool; P]) {
         let cfg = self.cfg;
         let mut s = root.clone();
-        let has_tree = |p: usize| in_game[p] && (p == me || cfg.opponent_trees);
         let mut walk = Walk {
-            node: std::array::from_fn(|p| if has_tree(p) { 0 } else { OUT }),
+            node: std::array::from_fn(|p| if in_game[p] { 0 } else { OUT }),
             expanded: [false; P],
             path: [[(0u32, 0u8); MAX_DEPTH]; P],
             len: [0; P],
@@ -157,8 +111,7 @@ impl Search {
                 game_over = true; // last one standing wins; ties decided by boxes
                 break;
             }
-            let (acts, danger) = self.choose_actions(&s, in_game, &mut walk);
-            tally.wasted_bombs(&cfg, &s, &acts, danger);
+            let acts = self.choose_actions(&s, &mut walk);
             let picked = s.act(acts);
             tally.items(&cfg, &s, &picked);
             tally.end_round(&cfg);
@@ -173,19 +126,16 @@ impl Search {
     }
 
     /// Everyone's action for this round of an iteration: by UCB for players still in
-    /// their tree (recorded on `walk`), by the rollout policy for the others. Also
-    /// returns the danger map when the rollout policy needed it.
-    fn choose_actions(&mut self, s: &State, in_game: &[bool; P], walk: &mut Walk) -> ([usize; P], Option<Bits>) {
+    /// their tree (recorded on `walk`), by the rollout policy once out of it.
+    /// Players dead in the simulation stand still.
+    fn choose_actions(&mut self, s: &State, walk: &mut Walk) -> [usize; P] {
         let cfg = self.cfg;
         let mut acts = [0usize; P];
-        // Players without a tree play the rollout policy: simulated ones always,
-        // far opponents (outside `nearest`) only with `far_rollout`, else they stand still.
-        let moves = |p: usize| in_game[p] || cfg.far_rollout;
-        let danger = (0..P).any(|p| moves(p) && walk.node[p] == OUT).then(|| danger_map(s));
+        let danger = (0..P).any(|p| walk.node[p] == OUT).then(|| danger_map(s));
         for p in 0..P {
             if walk.node[p] == OUT {
                 acts[p] = match &danger {
-                    Some(d) if moves(p) && s.players[p].alive => rollout_action(s, p, d, cfg.bomb_odds, cfg.fresh_odds, self.rng.next_u64()),
+                    Some(d) if s.players[p].alive => rollout_action(s, p, d, cfg.bomb_odds, self.rng.next_u64()),
                     _ => 0,
                 };
                 continue;
@@ -196,6 +146,6 @@ impl Search {
             walk.len[p] += 1;
             walk.node[p] = self.trees[p].descend(walk.node[p], a, &mut walk.expanded[p]);
         }
-        (acts, danger)
+        acts
     }
 }

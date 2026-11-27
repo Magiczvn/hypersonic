@@ -1,10 +1,8 @@
 //! Score bookkeeping of one search iteration: what every simulated player earned
 //! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
 
-use crate::bitboard::Bits;
 use crate::game::{State, ITEM_BOMB, P};
-use crate::heuristic::{bombing_potential, chain_coverage};
-use crate::rollout::danger_map;
+use crate::heuristic::bombing_potential;
 use crate::search_config::SearchConfig;
 
 const REWARD_SCALE: f32 = 0.2;
@@ -54,19 +52,6 @@ impl Tally {
         }
     }
 
-    /// `cfg.waste_value`: a bomb dropped by `acts` that reaches no box left untargeted
-    /// wastes a slot for 8 turns. `targeted` = the blasts of the bombs on the map, when
-    /// the caller already has them.
-    pub fn wasted_bombs(&mut self, cfg: &SearchConfig, s: &State, acts: &[usize; P], targeted: Option<Bits>) {
-        if cfg.waste_value > 0.0 && acts.iter().any(|&a| a >= 5) {
-            let targeted = targeted.unwrap_or_else(|| danger_map(s));
-            let scarce = |p: usize| !cfg.waste_last_only || s.players[p].bombs_left == 1;
-            for p in (0..P).filter(|&p| acts[p] >= 5 && scarce(p) && !s.bomb_has_fresh_box(p, &targeted)) {
-                self.score[p] -= self.discount * cfg.waste_value;
-            }
-        }
-    }
-
     /// Credits the items `State::act` just handed out (`picked`: item kind per player, 0 = none).
     pub fn items(&mut self, cfg: &SearchConfig, s: &State, picked: &[u8; P]) {
         for p in (0..P).filter(|&p| picked[p] != 0) {
@@ -81,13 +66,6 @@ impl Tally {
     /// Leaf of a game still going on after the last simulated round: the bombs left
     /// on the map and each player's position are worth something too.
     pub fn leaf(&mut self, cfg: &SearchConfig, mut s: State) {
-        if cfg.chain_value > 0.0 {
-            // Area the players' bomb chains threaten, before they are resolved below.
-            let cover = chain_coverage(&s);
-            for p in (0..P).filter(|&p| s.players[p].alive) {
-                self.score[p] += self.discount * cfg.chain_value * cover[p] as f32;
-            }
-        }
         // Let bombs still ticking go off so their boxes are credited. Players stand
         // still here, so being hit costs no death penalty (they could still dodge in
         // reality); it only costs the potential below.

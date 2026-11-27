@@ -56,11 +56,6 @@ impl Default for Profiles {
 }
 
 impl Profiles {
-    /// The same config whatever the game phase.
-    pub fn uniform(cfg: SearchConfig) -> Profiles {
-        Profiles { crowd: cfg, duel: cfg, duel_no_boxes: false }
-    }
-
     /// The profile for a search from `root`.
     pub fn for_root(&self, root: &State) -> SearchConfig {
         let no_boxes = self.duel_no_boxes && !root.boxes.iter().any(|&b| b);

@@ -31,8 +31,6 @@ mod search_profiles;
 #[path = "../../search_tree.rs"]
 mod search_tree;
 mod timeline;
-#[path = "../../trap_check.rs"]
-mod trap_check;
 
 use game::{idx, neighbor, xy, State, H, P, W};
 use game_log::{GameLog, Move};
@@ -127,7 +125,7 @@ fn main() {
     let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
     let cfg = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
     let mut search = Search::new(opt("--seed", 1), cfg);
-    let result = search.run(&s, log.me, Budget::Iterations(opt("--iters", 20_000) as u32));
+    let result = search.run(&s, Budget::Iterations(opt("--iters", 20_000) as u32));
     let mut stats: Vec<(usize, (u32, f32))> = search.root_stats(log.me).into_iter().enumerate().filter(|(_, (v, _))| *v > 0).collect();
     stats.sort_by_key(|&(_, (v, _))| std::cmp::Reverse(v));
     println!("search for me ({} iterations), visits and mean reward per action:", result.iterations);
@@ -137,11 +135,4 @@ fn main() {
     let preds: Vec<String> = (0..log.players).filter(|&p| p != log.me).map(|p| format!("{p}:{}", action_name(result.actions[p]))).collect();
     println!("predicted opponents: {}", preds.join(" "));
     println!("our move: {}", action_name(result.actions[log.me]));
-    let near = cfg.for_root(&s).trap_near;
-    if near > 0 {
-        let t0 = std::time::Instant::now();
-        let mask = trap_check::trap_mask(&s, log.me, near);
-        let names: Vec<String> = (0..game::ACTIONS).filter(|&a| mask & (1 << a) != 0).map(action_name).collect();
-        println!("trap actions: {} ({} us)", names.join(" "), t0.elapsed().as_micros());
-    }
 }

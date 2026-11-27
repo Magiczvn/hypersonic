@@ -2,7 +2,7 @@
 //! `search_profiles.rs`; `Default` here is their common base.
 
 /// Upper bound for `depth` (sizes the per-iteration path buffers).
-pub const MAX_DEPTH: usize = 32;
+pub const MAX_DEPTH: usize = 24;
 
 #[derive(Clone, Copy, Debug)]
 pub struct SearchConfig {
@@ -44,45 +44,10 @@ pub struct SearchConfig {
     /// 160 games, deaths 0.28 vs 0.50 per seat; with 4 players at the root it was
     /// slightly worse on average rank, hence the 2-player gate.
     pub play_on: bool,
-    /// Penalty (in boxes) for dropping a bomb whose blast reaches no box that is
-    /// not already targeted by a bomb on the map. 0 = off.
-    pub waste_value: f32,
-    /// Apply `waste_value` only when the bomb is the player's last free one.
-    pub waste_last_only: bool,
-    /// Leaf bonus per cell covered by the player's bomb chains if they went off
-    /// now (`heuristic::chain_coverage`), in boxes. 0 = off.
-    pub chain_value: f32,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
     pub bomb_odds: u64,
-    /// Rollout bomb odds when the blast reaches a box no bomb targets yet (0 = use `bomb_odds`).
-    pub fresh_odds: u64,
-    /// Keep each player's subtree under its real move for the next turn's search.
-    pub reuse_tree: bool,
-    /// Share of the reused visit counts kept (see `search_tree::keep_subtree`).
-    pub reuse_keep: f32,
-    /// true: every player gets a UCB tree (Smitsimax, predicts opponents).
-    /// false: only we get a tree, opponents play the rollout policy.
-    pub opponent_trees: bool,
-    /// k > 0: only we and the k nearest opponents are simulated; the other
-    /// opponents stand still (their bombs already on the map still go off) and are
-    /// left out of the reward. 0 = simulate everyone.
-    pub nearest: usize,
-    /// r > 0: only opponents within Manhattan distance r of us are simulated
-    /// (overrides `nearest`); the rest are handled as `nearest` leaves them. 0 = off.
-    pub radius: i32,
-    /// Opponents left out by `nearest` or `radius` play the rollout policy instead of standing still.
-    pub far_rollout: bool,
-    /// r > 0: our root move avoids actions after which an opponent within distance r
-    /// bombing in place would seal us in (`trap_check.rs`), when another action is safe. 0 = off.
-    pub trap_near: i32,
-    /// First-turn opening plan (`opening.rs`): depth of its solo search, 0 = off.
-    pub plan_depth: usize,
-    /// Follow the plan only while every opponent is farther than this (Manhattan).
-    pub plan_far: i32,
-    /// Play the planned move if its mean reward is at most this below the search's choice.
-    pub plan_margin: f32,
 }
 
 impl Default for SearchConfig {
@@ -102,22 +67,8 @@ impl Default for SearchConfig {
             trade: false,
             win_value: 0.0,
             play_on: true,
-            waste_value: 0.0,
-            waste_last_only: false,
-            chain_value: 0.0,
             potential_weight: 0.768, // GA, was 0.5
             bomb_odds: 12, // GA, was 8
-            fresh_odds: 0,
-            reuse_tree: false,
-            reuse_keep: 0.2,
-            opponent_trees: true,
-            nearest: 0,
-            radius: 0,
-            far_rollout: false,
-            trap_near: 0,
-            plan_depth: 0,
-            plan_far: 6,
-            plan_margin: 0.1,
         }
     }
 }
@@ -151,22 +102,8 @@ impl SearchConfig {
             "trade" => c.trade = num(key, value)?,
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
-            "waste_last" => c.waste_last_only = num(key, value)?,
-            "waste" => c.waste_value = num(key, value)?,
-            "chain" => c.chain_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
-            "fresh_odds" => c.fresh_odds = num(key, value)?,
-            "reuse" => c.reuse_tree = num(key, value)?,
-            "reuse_keep" => c.reuse_keep = num(key, value)?,
-            "opp_trees" => c.opponent_trees = num(key, value)?,
-            "nearest" => c.nearest = num(key, value)?,
-            "radius" => c.radius = num(key, value)?,
-            "far_rollout" => c.far_rollout = num(key, value)?,
-            "trap_near" => c.trap_near = num(key, value)?,
-            "plan_depth" => c.plan_depth = num(key, value)?,
-            "plan_far" => c.plan_far = num(key, value)?,
-            "plan_margin" => c.plan_margin = num(key, value)?,
             _ => return Err(format!("unknown key `{key}`")),
         }
         Ok(())
@@ -174,8 +111,8 @@ impl SearchConfig {
 
     /// Limits the search relies on (buffer sizes, divisions).
     pub fn check(&self) -> Result<(), String> {
-        if self.depth == 0 || self.depth > MAX_DEPTH || self.plan_depth > MAX_DEPTH {
-            return Err(format!("depth and plan_depth must be <= {MAX_DEPTH}"));
+        if self.depth == 0 || self.depth > MAX_DEPTH {
+            return Err(format!("depth must be 1..={MAX_DEPTH}"));
         }
         if self.bomb_odds == 0 {
             return Err("bomb_odds must be >= 1".into());
