@@ -30,6 +30,7 @@ mod search_config;
 mod search_profiles;
 #[path = "../../search_tree.rs"]
 mod search_tree;
+mod doom;
 mod timeline;
 
 use game::{idx, neighbor, xy, State, H, P, W};
@@ -100,13 +101,14 @@ fn print_state(s: &State, players: usize) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let (Some(path), Some("timeline")) = (args.first(), args.get(1).map(String::as_str)) {
+    if let (Some(path), Some(mode @ ("timeline" | "doom"))) = (args.first(), args.get(1).map(String::as_str)) {
         let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
-        timeline::timeline(&game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}")));
+        let log = game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+        if mode == "timeline" { timeline::timeline(&log) } else { doom::doom(&log) }
         return;
     }
     let (Some(path), Some(turn)) = (args.first(), args.get(1).and_then(|t| t.parse::<usize>().ok())) else {
-        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline");
+        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline | replay <log> doom");
         std::process::exit(2);
     };
     let opt = |name: &str, default: u64| {

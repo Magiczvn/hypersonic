@@ -3,7 +3,7 @@
 
 use crate::action_of;
 use crate::bitboard::Bits;
-use crate::game::{neighbor, State, P};
+use crate::game::{neighbor, xy, State, P};
 use crate::game_log::GameLog;
 
 /// Per-player counters over the whole game.
@@ -41,6 +41,7 @@ fn print_row(log: &GameLog, t: usize, s: &State, st: &Stats) {
 pub fn timeline(log: &GameLog) {
     let mut s = log.start.clone();
     let mut st = Stats::default();
+    let mut causes = Vec::new();
     for (t, round) in log.rounds.iter().enumerate() {
         if t % 10 == 0 {
             print_row(log, t, &s, &st);
@@ -62,6 +63,7 @@ pub fn timeline(log: &GameLog) {
             st.all_out[p] += (s.players[p].bombs_left == 0) as u32;
             st.alive_rounds[p] += 1;
         }
+        causes.extend(death_causes(&s, t, log.players));
         let acts: [usize; P] = std::array::from_fn(|p| action_of(&s, p, round[p]));
         let gains = s.step(acts);
         for p in 0..log.players {
@@ -92,4 +94,30 @@ pub fn timeline(log: &GameLog) {
     }
     let deaths: Vec<String> = (0..log.players).filter_map(|p| st.died[p].map(|t| format!("{p} at round {t}"))).collect();
     println!("deaths: {}", if deaths.is_empty() { "none".to_string() } else { deaths.join(", ") });
+    for c in causes {
+        println!("{c}");
+    }
+}
+
+/// One line per player the explosions of round `t` will kill, from the state before it:
+/// `death <p> round <t> at (x, y) by bombs of [owners] boxes <p's boxes so far> vs [others alive]`.
+fn death_causes(s: &State, t: usize, players: usize) -> Vec<String> {
+    let mut after = s.clone();
+    after.explode();
+    // Bombs that went off this round keep timer 0 until `act`.
+    let exploded: Vec<_> = after.bombs().iter().filter(|b| b.timer == 0).collect();
+    (0..players)
+        .filter(|&p| s.players[p].alive && !after.players[p].alive)
+        .map(|p| {
+            let pos = s.players[p].pos;
+            let mut owners: Vec<u8> = exploded.iter().filter(|b| s.blast(b.pos, b.range).has(pos)).map(|b| b.owner).collect();
+            owners.sort_unstable();
+            owners.dedup();
+            let others: Vec<String> = (0..players)
+                .filter(|&q| q != p && s.players[q].alive)
+                .map(|q| format!("{q}:{}{}", after.scored[q], if after.players[q].alive { "" } else { " dies" }))
+                .collect();
+            format!("death {p} round {t} at {:?} by bombs of {owners:?} boxes {} vs [{}]", xy(pos), after.scored[p], others.join(", "))
+        })
+        .collect()
 }
