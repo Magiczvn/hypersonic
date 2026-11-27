@@ -21,6 +21,7 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41828962 | 2026-11-27 | Legend: chỉ đổi mạng khi còn 2 người (`trade`), cùng chết thì ít hộp hơn bị phạt (`mutual=3.291` ở bộ `duel`) — hạng 443/808 (21.54 điểm) dù tỉ lệ thắng cao hơn ở mọi số người (bảng §7a) |
 | 41829180 | 2026-11-27 | Nộp lại đúng code 41826394 để đo nhiễu: hạng 472/808 (20.86 điểm) so với 374 lần đầu → cùng một code lệch ~100 hạng giữa hai lần chấm; 41828962 (443) không kém hơn |
 | 41829371 | 2026-11-27 | Nộp lại code 41828962 (trade chỉ khi 2 người): hạng 445/808 (21.43 điểm), lần trước 443 — bản đang chạy |
+| 41830036 | 2026-11-27 | Legend: bộ `crowd` từ GA (`logs/ga-crowd/`: depth 13, gamma 0.994, ucb 0.791, item 1.165, death 2.0, win 0.753, potential 1.003, bomb_odds 7; seed mới +0.207, giữ death=5 thì −0.059) — hạng 357/808 (23.49 điểm), nhánh `crowd-ga-death2` |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
@@ -237,6 +238,8 @@ Trên Legend thì khác (toàn bộ trận xếp hạng, `logs/battles/<submissi
 | 41824858 (GA, death 3.3) | 38 / 68% / 0.32 / 34% / 66% | 33 / 39% / 0.88 / 27% / 36% | 39 / 21% / 1.51 / 18% / 32% |
 | 41826394 (death_duel 3.3, death 5) | 33 / 52% / 0.48 / 24% / 48% | 38 / 34% / 0.89 / 29% / 45% | 39 / 21% / 1.41 / 13% / 36% |
 | 41828962 (trade chỉ khi 2 người) | 38 / 74% / 0.29 / 37% / 66% | 37 / 49% / 0.78 / 16% / 28% | 35 / 31% / 1.37 / 11% / 15% |
+| 41829371 (như 41828962) | 36 / 53% / 0.47 / 39% / 47% | 42 / 33% / 1.02 / 17% / 27% | 32 / 34% / 1.12 / 6% / 25% |
+| 41830036 (crowd GA, death 2) | 49 / 51% / 0.49 / 39% / 55% | 33 / 24% / 1.12 / 33% / 20% | 28 / 39% / 0.96 / 14% / 29% |
 
 Đấu tay đôi, bot liều hơn và đối thủ chết gấp đôi, nên thắng nhiều hơn. Khi đông người, đối thủ thật nguy hiểm hơn bot tự đấu trong arena, nên liều hơn chỉ làm mình chết nhiều hơn. Mẫu nhỏ (30–50 trận mỗi ô). 41826394 chơi đấu tay đôi giống hệt 41824858 nhưng chỉ thắng 52% so với 68%: nhiễu mỗi ô thực tế khoảng ±15%, nên bảng này chỉ gợi ý, không chứng minh. Hạng tổng của ba bản (409 → 380 → 374) cũng chỉ chênh trong mức dao động khi chấm.
 
