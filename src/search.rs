@@ -131,7 +131,9 @@ impl Search {
     fn choose_actions(&mut self, s: &State, walk: &mut Walk) -> [usize; P] {
         let cfg = self.cfg;
         let mut acts = [0usize; P];
-        let danger = (0..P).any(|p| walk.node[p] == OUT).then(|| danger_map(s));
+        // Only the rollout policy of a living player needs the danger map (players out of
+        // the game have no tree either, so `OUT` alone would compute it every round).
+        let danger = (0..P).any(|p| walk.node[p] == OUT && s.players[p].alive).then(|| danger_map(s));
         for p in 0..P {
             if walk.node[p] == OUT {
                 acts[p] = match &danger {
