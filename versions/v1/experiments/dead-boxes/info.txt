@@ -12,4 +12,7 @@ Root view at 8 000 iterations (default vs dead_boxes=false):
   visits (3 732 vs 3 363) and the move is chosen by visits
 - 929620225, 929637076, 929609868, 929638416: no change of move (other misjudgements)
 
-Arena (120 games, 20 ms, seeds 7/11/13): see arena.txt.
+Arena (120 games, 20 ms, seeds 7/11/13; avg-rank gain of the variant, arena.txt):
+- dead_boxes=false: 2p -0.13 / -0.21 / -0.11, 4p -0.01 / -0.04 / -0.22
+- duel.dead_boxes=false: 4p +0.02 / +0.13 / +0.13 (2p is the same as the first line)
+Result: rejected (clearly worse in duels). Code removed by 42f66f0 (revert of 386aefb).

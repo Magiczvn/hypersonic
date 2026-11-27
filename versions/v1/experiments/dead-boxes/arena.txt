@@ -1,0 +1,36 @@
+== dead_boxes=false (2p, 20ms, seed 7)
+120 games, 2 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 82s, avg 132 turns
+A: outright wins 63 (52.5%/game) | avg rank 1.39 | boxes/seat 23.4 | deaths/seat 0.16
+B: outright wins 47 (39.2%/game) | avg rank 1.52 | boxes/seat 23.5 | deaths/seat 0.22
+== dead_boxes=false (2p, 20ms, seed 11)
+120 games, 2 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 86s, avg 138 turns
+A: outright wins 67 (55.8%/game) | avg rank 1.35 | boxes/seat 24.8 | deaths/seat 0.22
+B: outright wins 42 (35.0%/game) | avg rank 1.56 | boxes/seat 23.9 | deaths/seat 0.21
+== dead_boxes=false (2p, 20ms, seed 13)
+120 games, 2 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 77s, avg 124 turns
+A: outright wins 60 (50.0%/game) | avg rank 1.39 | boxes/seat 22.5 | deaths/seat 0.22
+B: outright wins 47 (39.2%/game) | avg rank 1.50 | boxes/seat 21.8 | deaths/seat 0.23
+== dead_boxes=false (4p, 20ms, seed 7)
+120 games, 4 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 112s, avg 92 turns
+A: outright wins 48 (40.0%/game) | avg rank 2.28 | boxes/seat 12.9 | deaths/seat 0.14
+B: outright wins 36 (30.0%/game) | avg rank 2.29 | boxes/seat 12.8 | deaths/seat 0.12
+== dead_boxes=false (4p, 20ms, seed 11)
+120 games, 4 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 111s, avg 94 turns
+A: outright wins 49 (40.8%/game) | avg rank 2.31 | boxes/seat 13.5 | deaths/seat 0.11
+B: outright wins 52 (43.3%/game) | avg rank 2.35 | boxes/seat 13.5 | deaths/seat 0.16
+== dead_boxes=false (4p, 20ms, seed 13)
+120 games, 4 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 110s, avg 92 turns
+A: outright wins 48 (40.0%/game) | avg rank 2.15 | boxes/seat 12.6 | deaths/seat 0.10
+B: outright wins 34 (28.3%/game) | avg rank 2.37 | boxes/seat 12.3 | deaths/seat 0.13
+== duel.dead_boxes=false (4p, 20ms, seed 7)
+120 games, 4 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 114s, avg 92 turns
+A: outright wins 39 (32.5%/game) | avg rank 2.27 | boxes/seat 12.8 | deaths/seat 0.09
+B: outright wins 42 (35.0%/game) | avg rank 2.25 | boxes/seat 12.9 | deaths/seat 0.12
+== duel.dead_boxes=false (4p, 20ms, seed 11)
+120 games, 4 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 112s, avg 94 turns
+A: outright wins 44 (36.7%/game) | avg rank 2.33 | boxes/seat 13.4 | deaths/seat 0.12
+B: outright wins 36 (30.0%/game) | avg rank 2.20 | boxes/seat 13.4 | deaths/seat 0.11
+== duel.dead_boxes=false (4p, 20ms, seed 13)
+120 games, 4 players, 6000/6000 iters/move (A/B), 20 ms/move (0 = iters), 111s, avg 93 turns
+A: outright wins 39 (32.5%/game) | avg rank 2.33 | boxes/seat 12.3 | deaths/seat 0.12
+B: outright wins 47 (39.2%/game) | avg rank 2.20 | boxes/seat 12.5 | deaths/seat 0.10
