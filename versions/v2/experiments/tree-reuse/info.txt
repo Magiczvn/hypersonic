@@ -1,0 +1,13 @@
+﻿G = tree_reuse: the next search starts from the subtree of the moves really played (Tree::reroot),
+and tree nodes are credited the reward from their round on (reward-to-go, undiscounted to it).
+Code: 9856a8a, off by default. Tested on top of D. Not submitted.
+
+Fixed 4000 iterations, 48 games, 2p seed 5, avg rank G vs D (logs/g-keep*.txt):
+- keep all visits: 1.71 vs 1.23, deaths/seat 0.56 vs 0.12: the reused statistics were gathered over
+  the opponent's possible moves, and outweigh what the new root shows.
+- visits scaled by reuse_keep (0.1 / 0.3): still worse (1.56 / 1.54 vs 1.33 / 1.25).
+- keep 0 (reward-to-go only, fresh tree): 1.35 vs 1.46 (noise level).
+- reuse only when every other player played its predicted move: keep 0.3 1.38 vs 1.56, keep 1 even.
+Arena G (keep 0.3, predicted moves only) vs D, 120 games, 20 ms, seeds 7/11/13 (logs/arena-option-fg.txt):
+- 2p -0.12 / +0.09 / -0.14     4p -0.12 / -0.10 / -0.23
+Result: rejected.
