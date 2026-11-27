@@ -7,7 +7,7 @@
 //! Each opponent's most visited root action is our prediction of its move.
 
 use crate::game::{xy, State, ACTIONS, ITEM_BOMB, P};
-use crate::heuristic::bombing_potential;
+use crate::heuristic::{bombing_potential, chain_coverage};
 use crate::rollout::{danger_map, rollout_action};
 use crate::search_config::{Profiles, SearchConfig, MAX_DEPTH};
 use crate::search_tree::{keep_subtree, Node, MAX_NODES};
@@ -264,6 +264,13 @@ impl Search {
             discount *= cfg.gamma;
         }
         if !game_over {
+            if cfg.chain_value > 0.0 {
+                // Area the players' bomb chains threaten, before they are resolved below.
+                let cover = chain_coverage(&s);
+                for p in (0..P).filter(|&p| s.players[p].alive) {
+                    score[p] += discount * cfg.chain_value * cover[p] as f32;
+                }
+            }
             // Let bombs still ticking go off so their boxes are credited. Players stand
             // still here, so deaths are ignored (they could still dodge in reality).
             for _ in 0..8 {

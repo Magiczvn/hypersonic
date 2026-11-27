@@ -51,6 +51,9 @@ pub struct SearchConfig {
     pub waste_value: f32,
     /// Apply `waste_value` only when the bomb is the player's last free one.
     pub waste_last_only: bool,
+    /// Leaf bonus per cell covered by the player's bomb chains if they went off
+    /// now (`heuristic::chain_coverage`), in boxes. 0 = off.
+    pub chain_value: f32,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
@@ -103,6 +106,7 @@ impl Default for SearchConfig {
             play_on: true,
             waste_value: 0.0,
             waste_last_only: false,
+            chain_value: 0.0,
             potential_weight: 0.768, // GA, was 0.5
             bomb_odds: 12, // GA, was 8
             fresh_odds: 0,
@@ -151,6 +155,7 @@ impl SearchConfig {
             "win" => c.win_value = num(key, value)?,
             "waste_last" => c.waste_last_only = num(key, value)?,
             "waste" => c.waste_value = num(key, value)?,
+            "chain" => c.chain_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
             "fresh_odds" => c.fresh_odds = num(key, value)?,

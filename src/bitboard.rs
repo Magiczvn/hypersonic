@@ -21,6 +21,11 @@ impl Bits {
         self.0[(c >> 6) as usize] |= 1 << (c & 63);
     }
 
+    #[inline]
+    pub fn count(&self) -> u32 {
+        self.0.iter().map(|w| w.count_ones()).sum()
+    }
+
     /// Set cells in increasing order.
     pub fn iter(self) -> impl Iterator<Item = u8> {
         (0..3).flat_map(move |k| {
