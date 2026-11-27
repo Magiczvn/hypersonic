@@ -78,7 +78,6 @@ impl Tree {
     }
 
     /// Root statistics: (visits, mean reward) per action slot.
-    #[allow(dead_code)] // used by the replay binary
     pub fn root_stats(&self) -> [(u32, f32); ACTIONS] {
         let n = &self.nodes[0];
         std::array::from_fn(|a| (n.visits[a], n.value[a] / n.visits[a].max(1) as f32))
@@ -89,6 +88,25 @@ impl Tree {
         (0..ACTIONS).max_by_key(|&a| self.nodes[0].visits[a]).unwrap_or(0)
     }
 
+    /// The root action to play, among the visited ones outside `banned` (all of them
+    /// when that leaves none): the most visited, or with `pick_share > 0` the best mean
+    /// among those with at least `pick_share` of the top visit count. Visits alone can
+    /// trail the mean: a fatal bomb drop with -0.80 still had more visits than the same
+    /// step without the bomb at -0.03 (game 929599238, turn 58).
+    pub fn choose_root_action(&self, banned: u16, pick_share: f32) -> usize {
+        let stats = self.root_stats();
+        let visited = |a: &usize| stats[*a].0 > 0;
+        let allowed: Vec<usize> = match (0..ACTIONS).filter(visited).filter(|a| banned & (1 << a) == 0).collect::<Vec<_>>() {
+            v if v.is_empty() => (0..ACTIONS).filter(visited).collect(),
+            v => v,
+        };
+        let Some(&most) = allowed.iter().max_by_key(|&&a| stats[a].0) else { return self.best_root_action() };
+        if pick_share <= 0.0 {
+            return most;
+        }
+        let floor = stats[most].0 as f32 * pick_share;
+        allowed.into_iter().filter(|&a| stats[a].0 as f32 >= floor).max_by(|&a, &b| stats[a].1.total_cmp(&stats[b].1)).unwrap_or(most)
+    }
 }
 
 #[cfg(test)]
@@ -106,5 +124,25 @@ mod tests {
         assert_eq!(tree.root_stats()[3], (1, 0.5));
         assert_eq!(tree.best_root_action(), 3);
         assert_eq!(tree.descend(0, 3, &mut false), 1, "the child exists now");
+    }
+
+    #[test]
+    fn root_choice_by_visits_mean_and_bans() {
+        let mut tree = Tree::new();
+        tree.reset();
+        // Action 8: 10 visits, mean -0.8; action 3: 9 visits, mean 0.0; action 1: 2 visits, mean 1.0.
+        for _ in 0..10 {
+            tree.backup(&[(0, 8)], -0.8);
+        }
+        for _ in 0..9 {
+            tree.backup(&[(0, 3)], 0.0);
+        }
+        tree.backup(&[(0, 1)], 1.0);
+        tree.backup(&[(0, 1)], 1.0);
+        assert_eq!(tree.choose_root_action(0, 0.0), 8, "most visited");
+        assert_eq!(tree.choose_root_action(0, 0.5), 3, "best mean among those with >= half the top visits");
+        assert_eq!(tree.choose_root_action(1 << 8, 0.0), 3, "banned action skipped");
+        assert_eq!(tree.choose_root_action(1 << 8 | 1 << 3 | 1 << 1, 0.0), 8, "all visited banned: ban ignored");
+        assert_eq!(tree.choose_root_action(0, 0.0), tree.best_root_action());
     }
 }

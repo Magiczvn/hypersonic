@@ -18,6 +18,8 @@
 
 #[path = "../../bitboard.rs"]
 mod bitboard;
+#[path = "../../escape.rs"]
+mod escape;
 #[path = "../../game.rs"]
 mod game;
 #[path = "../../heuristic.rs"]

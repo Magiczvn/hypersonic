@@ -1,0 +1,98 @@
+//! Root check against sealing ourselves in: an action after which a player has no
+//! way to survive the bombs on the map even if everybody else stands still.
+//!
+//! All 17 duel deaths of v1 and game 929651452 were such moves, taken as a bet that
+//! the opponent dies in the same round; the 6 bets where the opponent could still
+//! escape were all lost (plans/reports/brainstorm-261127-2016-duel-self-sealing.md).
+
+use crate::game::{neighbor, State, ACTIONS, P};
+
+/// Rounds simulated for escaping: every bomb on the map goes off within 8.
+const HORIZON: usize = 9;
+
+/// Mask of the legal root actions of `p` that leave it no way out, the others standing
+/// still and dropping nothing.
+pub fn sealed_mask(root: &State, p: usize) -> u16 {
+    let legal = {
+        let mut s = root.clone();
+        s.explode();
+        s.legal_mask(p)
+    };
+    let mut mask = 0u16;
+    for a in (0..ACTIONS).filter(|&a| legal & (1 << a) != 0) {
+        let mut world = root.clone();
+        let mut acts = [0usize; P];
+        acts[p] = a;
+        world.step(acts);
+        if !world.players[p].alive || !can_escape(world, p) {
+            mask |= 1 << a;
+        }
+    }
+    mask
+}
+
+/// Whether some sequence of moves of `p` (no more bombs, the others standing still)
+/// survives until the bombs on the map have gone off.
+fn can_escape(mut world: State, p: usize) -> bool {
+    // Floor items stop blasts, but `p` may pick them up on its way (game 929580861).
+    for c in 0..world.items.len() {
+        if !world.boxes[c] {
+            world.items[c] = 0;
+        }
+    }
+    let mut cells = vec![world.players[p].pos];
+    for _ in 0..HORIZON {
+        if world.bombs().is_empty() {
+            return true;
+        }
+        let mut seen = [false; 256];
+        let mut next = Vec::new();
+        for &c in &cells {
+            let mut probe = world.clone();
+            probe.players[p].pos = c;
+            probe.explode();
+            if !probe.players[p].alive {
+                continue;
+            }
+            let legal = probe.legal_mask(p);
+            for dir in (0..5).filter(|&d| legal & (1 << d) != 0) {
+                let n = neighbor(c, dir).unwrap_or(c);
+                if !std::mem::replace(&mut seen[n as usize], true) {
+                    next.push(n);
+                }
+            }
+        }
+        if next.is_empty() {
+            return false;
+        }
+        world.explode();
+        world.act([0; P]);
+        cells = next;
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::{idx, Bomb};
+
+    #[test]
+    fn walking_between_own_bombs_into_a_pocket_is_sealed() {
+        // Game 929651452 turn 44 in small: our bomb above (2,4); walls left and right of
+        // (2,5); dropping a bomb on (2,6) and stepping up into (2,5) leaves no way out.
+        let mut s = State::empty();
+        for (x, y) in [(1, 5), (3, 5), (1, 7), (3, 7)] {
+            s.walls[idx(x, y) as usize] = true;
+        }
+        s.players[0].pos = idx(2, 6);
+        s.players[0].range = 5;
+        s.players[1].pos = idx(12, 0);
+        s.add_bomb(Bomb { pos: idx(2, 4), owner: 0, timer: 6, range: 5 });
+        let mask = sealed_mask(&s, 0);
+        let (up_bomb, up, right) = (4 + 5, 4, 1);
+        assert!(mask & (1 << up_bomb) != 0, "up+bomb seals us in: {mask:#b}");
+        assert_eq!(mask & (1 << up), 0, "up alone: the way back down stays open");
+        assert_eq!(mask & (1 << right), 0);
+    }
+}

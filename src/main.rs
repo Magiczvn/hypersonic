@@ -4,6 +4,7 @@
 //! single file CodinGame needs (`submission/hypersonic-bot.rs`).
 
 mod bitboard;
+mod escape;
 mod game;
 mod heuristic;
 mod reward;

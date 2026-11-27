@@ -6,6 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
+use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, P};
 use crate::reward::Tally;
 use crate::rng::Rng;
@@ -60,6 +61,8 @@ impl Search {
     pub fn run(&mut self, root: &State, budget: Budget) -> SearchResult {
         self.cfg = self.profiles.for_root(root);
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        // Computed first so that its cost comes out of the budget.
+        let sealed: [u16; P] = std::array::from_fn(|p| if self.cfg.seal_veto && in_game[p] { sealed_mask(root, p) } else { 0 });
         for tree in &mut self.trees {
             tree.reset();
         }
@@ -77,7 +80,7 @@ impl Search {
             self.iterate(root, &in_game);
             iterations += 1;
         }
-        let actions = std::array::from_fn(|p| self.trees[p].best_root_action());
+        let actions = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
         SearchResult { actions, iterations }
     }
 
