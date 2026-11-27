@@ -178,18 +178,23 @@ impl Search {
         let mut path_len = [0usize; P];
         // Per-player score in boxes: boxes + items - death penalty, discounted by turn.
         let mut score = [0.0f32; P];
+        // Round of elimination (u8::MAX = alive) and its discounted penalty, for `cfg.trade`.
+        let mut died_at = [u8::MAX; P];
+        let mut penalty = [0.0f32; P];
         let mut discount = 1.0f32;
 
         let duel = root.alive_count() <= 2;
         let play_on = cfg.play_on && duel;
         let mut game_over = false;
-        for _ in 0..cfg.depth {
+        for round in 0..cfg.depth {
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
             let gains = s.explode();
             for p in 0..P {
                 score[p] += discount * gains[p] as f32;
                 if was_alive[p] && !s.players[p].alive {
                     score[p] -= discount * cfg.death_value;
+                    died_at[p] = round as u8;
+                    penalty[p] = discount * cfg.death_value;
                 }
             }
             if cfg.mutual_value > 0.0 {
@@ -271,7 +276,13 @@ impl Search {
         let players = in_game.iter().filter(|&&g| g).count().max(2) as f32;
         let total: f32 = (0..P).filter(|&p| in_game[p]).map(|p| score[p]).sum();
         for p in (0..P).filter(|&p| in_game[p]) {
-            let r = REWARD_SCALE * (score[p] - (total - score[p]) / (players - 1.0));
+            // Without trades, opponents eliminated with p don't count as dead for p.
+            let traded: f32 = if cfg.trade || died_at[p] == u8::MAX {
+                0.0
+            } else {
+                (0..P).filter(|&q| q != p && in_game[q] && died_at[q] == died_at[p]).map(|q| penalty[q]).sum()
+            };
+            let r = REWARD_SCALE * (score[p] - (total + traded - score[p]) / (players - 1.0));
             for &(n, a) in &path[p][..path_len[p]] {
                 let node = &mut self.trees[p][n as usize];
                 node.visits[a as usize] += 1;

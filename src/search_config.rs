@@ -18,6 +18,10 @@ pub struct SearchConfig {
     pub mutual_value: f32,
     /// Penalty for being eliminated, in boxes.
     pub death_value: f32,
+    /// false: a player's reward ignores the death penalty of opponents eliminated in
+    /// the same round, so dying to take someone along is never worth it (crowded
+    /// boards: a third player wins, game 929472188). true: lives can be traded.
+    pub trade: bool,
     /// Bonus for the last player standing when the simulated game ends with
     /// eliminations, in boxes. Elimination order decides the real ranking whatever
     /// the boxes, and without it dying ends the simulation and freezes the
@@ -68,6 +72,7 @@ impl Default for SearchConfig {
             item_value: 1.344, // GA, was 1.5
             mutual_value: 0.0,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
+            trade: false,
             win_value: 0.0,
             play_on: true,
             waste_value: 0.0,
@@ -102,6 +107,7 @@ impl SearchConfig {
             "item" => c.item_value = num(key, value)?,
             "mutual" => c.mutual_value = num(key, value)?,
             "death" => c.death_value = num(key, value)?,
+            "trade" => c.trade = num(key, value)?,
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
             "waste_last" => c.waste_last_only = num(key, value)?,
@@ -144,8 +150,21 @@ pub struct Profiles {
 impl Default for Profiles {
     fn default() -> Profiles {
         let crowd = SearchConfig::default();
-        // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend; items pay off less in a box race.
-        let duel = SearchConfig { item_value: 1.5, death_value: 3.291, ..crowd };
+        // GA (logs/ga-duel), best of 2p batches; was item 1.5, death 3.291 and the crowd values.
+        let duel = SearchConfig {
+            depth: 13,
+            gamma: 0.99,
+            ucb_c: 0.536,
+            item_value: 0.389,
+            death_value: 2.662,
+            potential_weight: 1.094,
+            bomb_odds: 13,
+            // Trading lives in a duel is fine, but the one with fewer total boxes
+            // loses the tie: as bad as dying alone.
+            trade: true,
+            mutual_value: 2.662,
+            ..crowd
+        };
         Profiles { crowd, duel }
     }
 }
@@ -190,7 +209,7 @@ mod tests {
         let pr = Profiles::parse("depth=12,duel.death=2,crowd.ucb=0.5").unwrap();
         assert_eq!((pr.duel.depth, pr.crowd.depth), (12, 12), "bare key sets both");
         assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.0, 5.0));
-        assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.618, 0.5));
+        assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.536, 0.5));
         assert_eq!(pr.for_alive(2).death_value, 2.0);
         assert_eq!(pr.for_alive(3).death_value, 5.0);
         assert!(Profiles::parse("duel.nope=1").is_err());
