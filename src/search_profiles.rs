@@ -51,6 +51,9 @@ impl Default for Profiles {
             // Experiment (versions/v2/experiments/seal-veto): never pick a root move that leaves
             // no way out with the others standing still; Legend v1 lost all 6 such lone bets.
             seal_veto: true,
+            // Experiment (versions/v2/experiments/seal-trade): but keep a sealing move that
+            // wins a forced trade (opponent doomed too, we end with more boxes).
+            seal_trade: true,
             ..base
         };
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
