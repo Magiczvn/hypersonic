@@ -69,6 +69,8 @@ fn timeline(log: &GameLog) {
     let mut bombs_placed = [0u32; P];
     let mut died: [Option<usize>; P] = [None; P];
     let (mut fresh_boxes, mut zero_bombs) = ([0u32; P], [0u32; P]);
+    // Most own bombs on the map at once, and rounds alive with every bomb out (capacity-bound).
+    let (mut max_out, mut all_out, mut alive_rounds) = ([0usize; P], [0u32; P], [0u32; P]);
     let row = |t: usize, s: &State, boxes: &[i32; P], placed: &[u32; P]| {
         let cols: Vec<String> = (0..log.players)
             .map(|p| {
@@ -92,6 +94,12 @@ fn timeline(log: &GameLog) {
             fresh_boxes[p] += fresh;
             zero_bombs[p] += (fresh == 0) as u32;
         }
+        for p in (0..log.players).filter(|&p| s.players[p].alive) {
+            let out = s.bombs().iter().filter(|b| b.owner as usize == p).count();
+            max_out[p] = max_out[p].max(out);
+            all_out[p] += (s.players[p].bombs_left == 0) as u32;
+            alive_rounds[p] += 1;
+        }
         let acts: [usize; P] = std::array::from_fn(|p| action_of(&s, p, round[p]));
         let gains = s.step(acts);
         for p in 0..log.players {
@@ -106,10 +114,12 @@ fn timeline(log: &GameLog) {
     for p in 0..log.players {
         let n = bombs_placed[p].max(1) as f32;
         println!(
-            "bombs {p}: placed {} | fresh boxes per bomb {:.2} | bombs with no fresh box {:.0}%",
+            "bombs {p}: placed {} | fresh boxes per bomb {:.2} | bombs with no fresh box {:.0}% | max on map {} | all bombs out {:.0}% of rounds",
             bombs_placed[p],
             fresh_boxes[p] as f32 / n,
-            100.0 * zero_bombs[p] as f32 / n
+            100.0 * zero_bombs[p] as f32 / n,
+            max_out[p],
+            100.0 * all_out[p] as f32 / alive_rounds[p].max(1) as f32
         );
     }
     let deaths: Vec<String> = (0..log.players).filter_map(|p| died[p].map(|t| format!("{p} at round {t}"))).collect();
