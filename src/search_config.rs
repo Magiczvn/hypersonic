@@ -73,6 +73,9 @@ pub struct SearchConfig {
     pub radius: i32,
     /// Opponents left out by `nearest` or `radius` play the rollout policy instead of standing still.
     pub far_rollout: bool,
+    /// r > 0: our root move avoids actions after which an opponent within distance r
+    /// bombing in place would seal us in (`trap_check.rs`), when another action is safe. 0 = off.
+    pub trap_near: i32,
     /// First-turn opening plan (`opening.rs`): depth of its solo search, 0 = off.
     pub plan_depth: usize,
     /// Follow the plan only while every opponent is farther than this (Manhattan).
@@ -109,6 +112,7 @@ impl Default for SearchConfig {
             nearest: 0,
             radius: 0,
             far_rollout: false,
+            trap_near: 0,
             plan_depth: 0,
             plan_far: 6,
             plan_margin: 0.1,
@@ -156,6 +160,7 @@ impl SearchConfig {
             "nearest" => c.nearest = num(key, value)?,
             "radius" => c.radius = num(key, value)?,
             "far_rollout" => c.far_rollout = num(key, value)?,
+            "trap_near" => c.trap_near = num(key, value)?,
             "plan_depth" => c.plan_depth = num(key, value)?,
             "plan_far" => c.plan_far = num(key, value)?,
             "plan_margin" => c.plan_margin = num(key, value)?,

@@ -11,6 +11,7 @@ use crate::heuristic::bombing_potential;
 use crate::rollout::{danger_map, rollout_action};
 use crate::search_config::{Profiles, SearchConfig, MAX_DEPTH};
 use crate::search_tree::{keep_subtree, Node, MAX_NODES};
+use crate::trap_check::trap_mask;
 use std::time::Instant;
 
 const REWARD_SCALE: f32 = 0.2;
@@ -101,6 +102,7 @@ impl Search {
     pub fn run(&mut self, root: &State, me: usize, budget: Budget) -> SearchResult {
         self.cfg = self.profiles.for_root(root);
         let sim = self.simulated(root, me);
+        let trap = if self.cfg.trap_near > 0 { trap_mask(root, me, self.cfg.trap_near) } else { 0 };
         for (t, reuse) in self.trees.iter_mut().zip(&mut self.reusable) {
             if !std::mem::take(reuse) {
                 t.clear();
@@ -122,7 +124,16 @@ impl Search {
             iterations += 1;
         }
         let best = |t: &Vec<Node>| (0..ACTIONS).max_by_key(|&a| t[0].visits[a]).unwrap_or(0);
-        SearchResult { actions: std::array::from_fn(|p| best(&self.trees[p])), iterations }
+        let mut actions: [usize; P] = std::array::from_fn(|p| best(&self.trees[p]));
+        if trap & (1 << actions[me]) != 0 {
+            // Most visited action that is not a trap, if the search tried one.
+            let root_me = &self.trees[me][0];
+            let safe = (0..ACTIONS).filter(|&a| trap & (1 << a) == 0 && root_me.visits[a] > 0);
+            if let Some(a) = safe.max_by_key(|&a| root_me.visits[a]) {
+                actions[me] = a;
+            }
+        }
+        SearchResult { actions, iterations }
     }
 
     /// After a real turn (`actions` = what everyone played), keeps each player's

@@ -34,6 +34,8 @@ mod search;
 mod search_config;
 #[path = "../../search_tree.rs"]
 mod search_tree;
+#[path = "../../trap_check.rs"]
+mod trap_check;
 
 use match_runner::{play, GameResult};
 use search_config::Profiles;

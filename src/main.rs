@@ -12,6 +12,7 @@ mod search;
 mod search_config;
 mod search_tree;
 mod sync_check;
+mod trap_check;
 mod turn_input;
 
 use game::{neighbor, xy, State};

@@ -24,6 +24,8 @@ mod search;
 mod search_config;
 #[path = "../../search_tree.rs"]
 mod search_tree;
+#[path = "../../trap_check.rs"]
+mod trap_check;
 
 use bitboard::Bits;
 use game::{idx, neighbor, xy, State, H, P, W};
@@ -193,4 +195,5 @@ fn main() {
     }
     let preds: Vec<String> = (0..log.players).filter(|&p| p != log.me).map(|p| format!("{p}:{}", action_name(result.actions[p]))).collect();
     println!("predicted opponents: {}", preds.join(" "));
+    println!("our move: {}", action_name(result.actions[log.me]));
 }
