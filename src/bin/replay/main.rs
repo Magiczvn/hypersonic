@@ -73,6 +73,8 @@ fn timeline(log: &GameLog) {
     let (mut fresh_boxes, mut zero_bombs) = ([0u32; P], [0u32; P]);
     // Most own bombs on the map at once, and rounds alive with every bomb out (capacity-bound).
     let (mut max_out, mut all_out, mut alive_rounds) = ([0usize; P], [0u32; P], [0u32; P]);
+    // Bombs dropped next to a bomb (any owner / own), and inside a bomb's blast (they chain).
+    let (mut next_to, mut next_to_own, mut chained) = ([0u32; P], [0u32; P], [0u32; P]);
     let row = |t: usize, s: &State, boxes: &[i32; P], placed: &[u32; P]| {
         let cols: Vec<String> = (0..log.players)
             .map(|p| {
@@ -95,6 +97,10 @@ fn timeline(log: &GameLog) {
             let fresh = s.blast(pl.pos, pl.range).iter().filter(|&c| s.boxes[c as usize] && !targeted.has(c)).count() as u32;
             fresh_boxes[p] += fresh;
             zero_bombs[p] += (fresh == 0) as u32;
+            let near: Vec<_> = s.bombs().iter().filter(|b| (1..5).any(|d| neighbor(pl.pos, d) == Some(b.pos))).collect();
+            next_to[p] += !near.is_empty() as u32;
+            next_to_own[p] += near.iter().any(|b| b.owner as usize == p) as u32;
+            chained[p] += targeted.has(pl.pos) as u32;
         }
         for p in (0..log.players).filter(|&p| s.players[p].alive) {
             let out = s.bombs().iter().filter(|b| b.owner as usize == p).count();
@@ -116,12 +122,15 @@ fn timeline(log: &GameLog) {
     for p in 0..log.players {
         let n = bombs_placed[p].max(1) as f32;
         println!(
-            "bombs {p}: placed {} | fresh boxes per bomb {:.2} | bombs with no fresh box {:.0}% | max on map {} | all bombs out {:.0}% of rounds",
+"bombs {p}: placed {} | fresh boxes per bomb {:.2} | bombs with no fresh box {:.0}% | max on map {} | all bombs out {:.0}% of rounds | next to a bomb {:.0}% (own {:.0}%) | in a blast {:.0}%",
             bombs_placed[p],
             fresh_boxes[p] as f32 / n,
             100.0 * zero_bombs[p] as f32 / n,
             max_out[p],
-            100.0 * all_out[p] as f32 / alive_rounds[p].max(1) as f32
+            100.0 * all_out[p] as f32 / alive_rounds[p].max(1) as f32,
+            100.0 * next_to[p] as f32 / n,
+            100.0 * next_to_own[p] as f32 / n,
+            100.0 * chained[p] as f32 / n
         );
     }
     let deaths: Vec<String> = (0..log.players).filter_map(|p| died[p].map(|t| format!("{p} at round {t}"))).collect();
