@@ -10,7 +10,7 @@ use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, P};
 use crate::reward::Tally;
 use crate::rng::Rng;
-use crate::rollout::{danger_map, rollout_action};
+use crate::rollout::{danger_map, escape_distance, rollout_action};
 use crate::search_config::{SearchConfig, MAX_DEPTH};
 use crate::search_profiles::Profiles;
 use crate::search_tree::{Tree, OUT};
@@ -137,10 +137,11 @@ impl Search {
         // Only the rollout policy of a living player needs the danger map (players out of
         // the game have no tree either, so `OUT` alone would compute it every round).
         let danger = (0..P).any(|p| walk.node[p] == OUT && s.players[p].alive).then(|| danger_map(s));
+        let escape = danger.as_ref().filter(|_| cfg.rollout_escape).map(|d| escape_distance(s, d));
         for p in 0..P {
             if walk.node[p] == OUT {
                 acts[p] = match &danger {
-                    Some(d) if s.players[p].alive => rollout_action(s, p, d, cfg.bomb_odds, self.rng.next_u64()),
+                    Some(d) if s.players[p].alive => rollout_action(s, p, d, escape.as_ref(), cfg.bomb_odds, self.rng.next_u64()),
                     _ => 0,
                 };
                 continue;
