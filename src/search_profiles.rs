@@ -19,7 +19,10 @@ pub struct Profiles {
 
 impl Default for Profiles {
     fn default() -> Profiles {
-        let base = SearchConfig::default();
+        // Experiment (versions/v2/experiments/rollout-escape): rollout players in danger step
+        // toward safety. Arena 2p vs v2 +0.23..+0.25 on 3 seeds. Seal veto/trade (seal-veto,
+        // seal-trade) stay off: they cost most of that 2p gain in self-play.
+        let base = SearchConfig { rollout_escape: true, ..SearchConfig::default() };
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
         let crowd = SearchConfig {
@@ -48,12 +51,6 @@ impl Default for Profiles {
             // +0.062 over 5 fresh seeds; 4p unchanged (logs/validate-duel-item-caps.txt).
             bomb_cap: 4,
             range_cap: 5,
-            // Experiment (versions/v2/experiments/seal-veto): never pick a root move that leaves
-            // no way out with the others standing still; Legend v1 lost all 6 such lone bets.
-            seal_veto: true,
-            // Experiment (versions/v2/experiments/seal-trade): but keep a sealing move that
-            // wins a forced trade (opponent doomed too, we end with more boxes).
-            seal_trade: true,
             ..base
         };
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
