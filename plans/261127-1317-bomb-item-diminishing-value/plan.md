@@ -1,4 +1,4 @@
-# Plan: bomb items worth less once capacity reaches ~4
+# Plan: separate value per item kind, less once capacity is reached
 
 Status: **waiting**. Start after the crowd GA (`logs/ga-crowd/`) ends, and run it before or after
 the first-turn plan (`plans/261127-1025-first-turn-opening-plan/`). Do not run both at the same time: they share the arena's 8 threads.
@@ -33,17 +33,30 @@ Most of our bombs on the map at once, per game:
 - Conclusion: capacity matters up to about 3–4 and adds little after that. This is correlation, not proof.
 - Today every item is worth `item_value`, flat. Lowering `item` everywhere gave mixed results (docs/bot-strategy.md, IT rows), probably because it also cut the value of the early, useful items.
 
+## Current behaviour
+- `act()` (src/game.rs:240-245) counts every picked item the same. Bomb items (`ITEM_BOMB`) and range items (`ITEM_RANGE`) both add 1 to `picked`.
+- The reward adds `item_value × picked`: 1.344 in the crowd profile and 1.5 in the duel profile.
+- The value is the same whatever the player's current bomb count or range.
+- Items also pay off indirectly: the simulation then has more bombs or a longer blast. Depth 15 sees only part of that gain, so `item_value` makes up for the rest.
+
 ## Idea
-A bomb item picked while capacity (`bombs_left` + own bombs on the map) is ≥ `bomb_cap` is worth `item_value * bomb_extra`.
-Range items get the same treatment with `range_cap` / `range_extra`. Range rarely limits play past 5–6; check with the `rN` column of the timeline first.
+Give each kind of item its own value and its own cap, because the two stop being useful at different points:
+- **Bomb items** help up to about 4 bombs (Legend data above).
+- **Range items:** the map is 13×11 with walls on odd/odd cells, so a range of about 5–6 already covers most of a row or a column. A longer blast also makes it easier to trap yourself.
+
+Config keys:
+- `bomb_item`: value of a bomb item while capacity (`bombs_left` + own bombs on the map) is below `bomb_cap`.
+- `bomb_cap`: from this capacity on, a bomb item is worth `bomb_item * bomb_extra`.
+- `range_item`, `range_cap`, `range_extra`: the same for range items.
+- Default values reproduce today's behaviour (both values = `item_value`, caps off), so the GA and arena can compare.
 
 ## Phases
 | # | Step | Status |
 |---|---|---|
-| 1 | Check range: max `rN` reached vs a useful blast (map 13×11) in the same battles; decide if range needs a cap too | todo |
-| 2 | `game.rs` `act()`: return picked items split by kind (bomb / range), or the capacity at pickup | todo |
-| 3 | `search_config.rs`: keys `bomb_cap` (0 = off), `bomb_extra`, maybe `range_cap`, `range_extra`; `search.rs` reward uses them | todo |
-| 4 | Arena 120 games, `--ms 20`, 2p and 4p, 2 seeds: `bomb_cap=4` with `bomb_extra` 0.25 / 0.5, against default | todo |
+| 1 | Measure range in the same battles. Add the max range reached and the range at round 30 vs win rate to `scripts/bomb-capacity-stats.py`. Pick a starting `range_cap` | todo |
+| 2 | `game.rs` `act()`: return the items picked split by kind (bomb / range) | todo |
+| 3 | `search_config.rs`: add the keys `bomb_item`, `bomb_cap` (0 = off), `bomb_extra`, `range_item`, `range_cap`, `range_extra`, set per profile. `search.rs` uses them in the reward | todo |
+| 4 | Arena, 120 games, `--ms 20`, 2p and 4p, 2 seeds, each against the default: (a) `bomb_cap=4` with `bomb_extra` 0.25 / 0.5; (b) `range_cap` from step 1; (c) both; (d) `bomb_item` ≠ `range_item` with no caps | todo |
 | 5 | If it is not worse in the arena: submit, then compare win rate and death rate per player count over ~110 battles (the rank alone drifts ±100) | todo |
 | 6 | Record the results in docs/bot-strategy.md and commit | todo |
 
