@@ -22,6 +22,8 @@ League hiện tại: **Gold** (2026-11-24: #1/457 Wood 3 → #1/443 Wood 2 → #
 | 41829180 | 2026-11-27 | Nộp lại đúng code 41826394 để đo nhiễu: hạng 472/808 (20.86 điểm) so với 374 lần đầu → cùng một code lệch ~100 hạng giữa hai lần chấm; 41828962 (443) không kém hơn |
 | 41829371 | 2026-11-27 | Nộp lại code 41828962 (trade chỉ khi 2 người): hạng 445/808 (21.43 điểm), lần trước 443 — bản đang chạy |
 | 41830036 | 2026-11-27 | Legend: bộ `crowd` từ GA (`logs/ga-crowd/`: depth 13, gamma 0.994, ucb 0.791, item 1.165, death 2.0, win 0.753, potential 1.003, bomb_odds 7; seed mới +0.207, giữ death=5 thì −0.059) — hạng 357/808 (23.49 điểm), nhánh `crowd-ga-death2` |
+| 41830880 | 2026-11-27 | Legend: giới hạn item trong `duel` (bom 4, range 5, ×0.25) — hạng ~350/808 (24.0 điểm) |
+| 41832260 | 2026-11-27 | Legend: + bộ `duel` khi hết hộp (`duel_no_boxes`), 75 ms mỗi lượt — đang chấm |
 
 ## 1. Luật đang áp dụng (Bronze = Silver = Gold)
 
@@ -210,6 +212,8 @@ Giá trị item theo loại (`bomb_item`/`bomb_cap`/`bomb_extra`, `range_item`/`
 Kế hoạch mở đầu (`src/opening.rs`, `plan_depth`/`plan_far`/`plan_margin`): lượt đầu dành 650/900 ms lập kế hoạch 15 lượt bằng search solo sâu 24 (từng lượt một: một search duy nhất chỉ cho đường đi ~4 lượt), sau đó chơi nước trong kế hoạch khi đúng ô, không ai trong 6 ô và kém nước của search ≤ `plan_margin`. Arena 120 ván, 20 ms, lượt đầu 225 ms (`--first-ms`), seed 7 / 11: `plan_depth=24` 2p +0.06/−0.03, 4p 0.00/0.00; `plan_margin=0.25` 2p −0.09/−0.01, 4p +0.11/−0.02; số hộp không đổi → không có lợi, để tắt.
 
 Bộ `duel` khi đã hết hộp (`duel_no_boxes`, còn ≥ 3 người): hộp không còn đổi được, chỉ thứ tự bị loại quyết định. Arena 120 ván, 20 ms, seed 7 / 11 / 13, hạng TB B lợi hơn A: 3p +0.18 / +0.02 / +0.06, 4p +0.04 / +0.13 / +0.18, chết ít hơn (3p 0.23 so với 0.27 mỗi ghế) → bật.
+
+Kiểm tra bị nhốt (`trap_near`, `src/trap_check.rs`: đối thủ đặt bom ở ô đi tới được trong ≤ 2 lượt khi đã có bom, gồm cả bom được trả lại): tránh được cả 5 lần chết đã phân tích, nhưng arena 120 ván, 20 ms, `trap_near=3` thua rõ — 2p −0.18 / −0.25, 4p −0.52 / −0.35 (seed 7 / 11), dù chết ít hơn (4p 0.05 so với 0.09 mỗi ghế): quá bi quan, bot bỏ nước tốt để né nguy cơ hiếm. Để tắt.
 
 ## 7a. Tuning bằng GA
 
