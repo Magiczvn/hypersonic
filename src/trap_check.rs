@@ -22,9 +22,6 @@ pub fn trap_mask(root: &State, me: usize, near: i32) -> u16 {
             (x - mx).abs() + (y - my).abs() <= near
         })
         .collect();
-    if threats.is_empty() {
-        return 0;
-    }
     let legal = {
         let mut s = root.clone();
         s.explode();
@@ -113,6 +110,9 @@ mod tests {
         let left = 2; // into the pocket's dead end (6,2)
         let mask = trap_mask(&s, 0, 3);
         assert!(mask & (1 << left) != 0, "left is a trap: mask {mask:#b}");
-        assert_eq!(trap_mask(&s, 0, 0), 0, "nobody near enough");
+        let right = 1; // onto our own bomb: illegal, never marked
+        assert_eq!(trap_mask(&s, 0, 0) & (1 << right), 0);
+        // Nobody near: going in is fine (the exit at (6,1) stays open).
+        assert_eq!(trap_mask(&s, 0, 0) & (1 << left), 0, "nobody near enough");
     }
 }
