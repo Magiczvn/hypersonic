@@ -2,6 +2,7 @@
 
 use crate::game::{State, P};
 use crate::map_gen;
+use crate::opening::Opening;
 use crate::search::{Budget, Search};
 use crate::search_config::Profiles;
 
@@ -27,7 +28,9 @@ fn budget(iters: u32, ms: u64) -> Budget {
 
 /// `iters[p]`: search iterations per move for seat `p`; `ms > 0` replaces them with
 /// a wall-clock budget per move (so a variant that searches faster gets more iterations).
-pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64) -> GameResult {
+/// `first_ms > 0`: wall-clock budget of the first move, shared with the opening plan
+/// like the real bot (650 of 900 ms).
+pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64, first_ms: u64) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
     let mut searches: Vec<Search> =
         (0..players).map(|p| Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p])).collect();
@@ -35,14 +38,28 @@ pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P]
     // Turn of elimination; survivors keep usize::MAX (they outlived everyone dead).
     let mut death_turn = [usize::MAX; P];
     let mut no_box_since: Option<usize> = None;
+    let mut openings: Vec<Opening> = (0..players).map(|_| Opening::none()).collect();
     let mut turn = 0;
     while turn < MAX_TURNS {
         // Every bot sees the state the referee would send, then all act at once.
         let mut acts = [0usize; P];
         for (p, search) in searches.iter_mut().enumerate() {
-            if s.players[p].alive {
-                acts[p] = search.run(&s, p, budget(iters[p], ms)).actions[p];
+            if !s.players[p].alive {
+                continue;
             }
+            let cfg = configs[p].for_alive(s.alive_count());
+            let mut b = budget(iters[p], ms);
+            if turn == 0 && first_ms > 0 {
+                if cfg.plan_depth > 0 {
+                    let until = budget(0, first_ms * 650 / 900);
+                    openings[p] = Opening::plan(&s, p, &cfg, until, seed ^ 0x5851_F42D_4C95_7F2D ^ p as u64);
+                    b = budget(0, first_ms * 250 / 900);
+                } else {
+                    b = budget(0, first_ms);
+                }
+            }
+            let chosen = search.run(&s, p, b).actions[p];
+            acts[p] = openings[p].follow(turn, &s, p, chosen, &search.root_stats(p), &cfg).unwrap_or(chosen);
         }
         for search in &mut searches {
             search.advance(acts);

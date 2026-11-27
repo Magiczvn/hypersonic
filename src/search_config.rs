@@ -2,7 +2,7 @@
 //! the submitted bot plays; the local arena overrides fields from `key=value` lists.
 
 /// Upper bound for `depth` (sizes the per-iteration path buffers).
-pub const MAX_DEPTH: usize = 24;
+pub const MAX_DEPTH: usize = 32;
 
 #[derive(Clone, Copy, Debug)]
 pub struct SearchConfig {
@@ -71,6 +71,12 @@ pub struct SearchConfig {
     pub radius: i32,
     /// Opponents left out by `nearest` or `radius` play the rollout policy instead of standing still.
     pub far_rollout: bool,
+    /// First-turn opening plan (`opening.rs`): depth of its solo search, 0 = off.
+    pub plan_depth: usize,
+    /// Follow the plan only while every opponent is farther than this (Manhattan).
+    pub plan_far: i32,
+    /// Play the planned move if its mean reward is at most this below the search's choice.
+    pub plan_margin: f32,
 }
 
 impl Default for SearchConfig {
@@ -101,6 +107,9 @@ impl Default for SearchConfig {
             nearest: 0,
             radius: 0,
             far_rollout: false,
+            plan_depth: 0,
+            plan_far: 6,
+            plan_margin: 0.1,
         }
     }
 }
@@ -145,14 +154,17 @@ impl SearchConfig {
             "nearest" => c.nearest = num(key, value)?,
             "radius" => c.radius = num(key, value)?,
             "far_rollout" => c.far_rollout = num(key, value)?,
+            "plan_depth" => c.plan_depth = num(key, value)?,
+            "plan_far" => c.plan_far = num(key, value)?,
+            "plan_margin" => c.plan_margin = num(key, value)?,
                 _ => return Err(format!("unknown key `{key}`")),
         }
         Ok(())
     }
 
     fn check(&self) -> Result<(), String> {
-        if self.depth == 0 || self.depth > MAX_DEPTH {
-            return Err(format!("depth must be 1..={MAX_DEPTH}"));
+        if self.depth == 0 || self.depth > MAX_DEPTH || self.plan_depth > MAX_DEPTH {
+            return Err(format!("depth and plan_depth must be <= {MAX_DEPTH}"));
         }
         if self.bomb_odds == 0 {
             return Err("bomb_odds must be >= 1".into());

@@ -141,7 +141,6 @@ impl Search {
     }
 
     /// Root statistics of player `p` after `run`: (visits, mean reward) per action slot.
-    #[allow(dead_code)] // used by the replay binary
     pub fn root_stats(&self, p: usize) -> [(u32, f32); ACTIONS] {
         let n = &self.trees[p][0];
         std::array::from_fn(|a| (n.visits[a], n.value[a] / n.visits[a].max(1) as f32))

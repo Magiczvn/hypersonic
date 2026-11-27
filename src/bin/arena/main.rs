@@ -7,7 +7,8 @@
 //! credit a variant that searches faster with the iterations it would get in 70 ms.
 //!
 //! `--ms N` replaces the iteration budgets with N ms of wall clock per move (use
-//! fewer `--threads` than cores so timing stays fair).
+//! fewer `--threads` than cores so timing stays fair). `--first-ms N` gives the first
+//! move N ms (the real bot: 900 vs 80), shared with the opening plan when `plan_depth > 0`.
 //!
 //! Each map is played twice with the seats swapped, so neither variant gets the
 //! better corners. With 4 players the seats alternate A, B, A, B.
@@ -23,6 +24,8 @@ mod game;
 mod heuristic;
 mod map_gen;
 mod match_runner;
+#[path = "../../opening.rs"]
+mod opening;
 #[path = "../../rollout.rs"]
 mod rollout;
 #[path = "../../search.rs"]
@@ -44,6 +47,7 @@ struct Args {
     iters: u32,
     iters_b: Option<u32>,
     ms: u64,
+    first_ms: u64,
     seed: u64,
     threads: usize,
     a: Profiles,
@@ -58,6 +62,7 @@ fn parse_args() -> Result<Args, String> {
         iters: 6000,
         iters_b: None,
         ms: 0,
+        first_ms: 0,
         seed: 1,
         threads,
         a: Profiles::default(),
@@ -73,6 +78,7 @@ fn parse_args() -> Result<Args, String> {
             "--iters" => args.iters = value.parse().map_err(|_| bad())?,
             "--iters-b" => args.iters_b = Some(value.parse().map_err(|_| bad())?),
             "--ms" => args.ms = value.parse().map_err(|_| bad())?,
+            "--first-ms" => args.first_ms = value.parse().map_err(|_| bad())?,
             "--seed" => args.seed = value.parse().map_err(|_| bad())?,
             "--threads" => args.threads = value.parse().map_err(|_| bad())?,
             "--a" => args.a = Profiles::parse(value)?,
@@ -113,7 +119,7 @@ fn main() {
                 let configs = std::array::from_fn(|p| if is_b(p, swap) { args.b } else { args.a });
                 let map_seed = args.seed.wrapping_mul(1_000_003).wrapping_add((g / 2) as u64);
                 let iters = std::array::from_fn(|p| if is_b(p, swap) { args.iters_b.unwrap_or(args.iters) } else { args.iters });
-                let result = play(map_seed, args.players, &configs, &iters, args.ms);
+                let result = play(map_seed, args.players, &configs, &iters, args.ms, args.first_ms);
                 results.lock().unwrap().push((swap, result));
             });
         }

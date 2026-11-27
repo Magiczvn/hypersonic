@@ -6,6 +6,7 @@
 mod bitboard;
 mod game;
 mod heuristic;
+mod opening;
 mod rollout;
 mod search;
 mod search_config;
@@ -14,6 +15,7 @@ mod sync_check;
 mod turn_input;
 
 use game::{neighbor, xy, State};
+use opening::Opening;
 use search::{Budget, Search};
 use search_config::Profiles;
 use std::io::{self, BufRead, Write};
@@ -21,6 +23,8 @@ use std::time::{Duration, Instant};
 use sync_check::SyncCheck;
 
 const FIRST_TURN_MS: u64 = 900;
+/// Part of the first turn given to the opening plan (when `plan_depth > 0`).
+const OPENING_MS: u64 = 650;
 /// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once).
 const TURN_MS: u64 = 80;
 
@@ -47,10 +51,13 @@ fn main() {
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
     let mut budget = Duration::from_millis(FIRST_TURN_MS);
+    let profiles = Profiles::default();
+    let mut opening = Opening::none();
+    let mut turn = 0usize;
 
     while let Some(mut state) = turn_input::read_turn(&mut lines) {
         let start = Instant::now();
-        if budget.as_millis() == FIRST_TURN_MS as u128 {
+        if turn == 0 {
             // First turn: dump the map and player spots (used to model maps in the arena).
             let spots: Vec<_> = state.players.iter().filter(|p| p.alive).map(|p| xy(p.pos)).collect();
             eprintln!("MAP {} players={spots:?}", turn_input::grid_rows(&state).join("/"));
@@ -60,9 +67,18 @@ fn main() {
         if let Some(acts) = sync.last_actions {
             search.advance(acts);
         }
+        let cfg = profiles.for_alive(state.alive_count());
+        if turn == 0 && cfg.plan_depth > 0 {
+            let until = Budget::Until(start + Duration::from_millis(OPENING_MS));
+            opening = Opening::plan(&state, my_id, &cfg, until, 0x5851_F42D_4C95_7F2D);
+            eprintln!("opening plan: {} turns", opening.len());
+        }
         let res = search.run(&state, my_id, Budget::Until(start + budget));
         budget = Duration::from_millis(TURN_MS);
-        let mine = res.actions[my_id];
+        let chosen = res.actions[my_id];
+        let planned = opening.follow(turn, &state, my_id, chosen, &search.root_stats(my_id), &cfg);
+        let mine = planned.unwrap_or(chosen);
+        turn += 1;
         // Predicted move of each living opponent, e.g. `P:1R+B,2S`.
         let predictions: Vec<String> = (0..game::P)
             .filter(|&p| p != my_id && state.players[p].alive)
