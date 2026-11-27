@@ -66,11 +66,32 @@ pub fn xy(pos: u8) -> (i32, i32) {
     (pos as i32 % W, pos as i32 / W)
 }
 
+/// `NEIGHBORS[c][dir]`: the cell next to `c` in direction `dir`, `OFF_GRID` outside.
+/// Built at compile time: `neighbor` is on the hot path of every blast and move.
+const OFF_GRID: u8 = u8::MAX;
+static NEIGHBORS: [[u8; 5]; N] = {
+    let mut t = [[OFF_GRID; 5]; N];
+    let mut c = 0;
+    while c < N {
+        let (x, y) = ((c as i32) % W, (c as i32) / W);
+        let mut d = 0;
+        while d < 5 {
+            let (nx, ny) = (x + DIRS[d].0, y + DIRS[d].1);
+            if nx >= 0 && nx < W && ny >= 0 && ny < H {
+                t[c][d] = (ny * W + nx) as u8;
+            }
+            d += 1;
+        }
+        c += 1;
+    }
+    t
+};
+
 /// Cell next to `pos` in direction `dir` (0 = `pos` itself), `None` outside the grid.
+#[inline]
 pub fn neighbor(pos: u8, dir: usize) -> Option<u8> {
-    let (x, y) = xy(pos);
-    let (nx, ny) = (x + DIRS[dir].0, y + DIRS[dir].1);
-    ((0..W).contains(&nx) && (0..H).contains(&ny)).then(|| idx(nx, ny))
+    let n = NEIGHBORS[pos as usize][dir];
+    (n != OFF_GRID).then_some(n)
 }
 
 impl State {
