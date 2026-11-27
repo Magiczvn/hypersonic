@@ -1,0 +1,11 @@
+2026-11-27 bot.rs from commit 6d819dd — v1 play, faster search: +38% iterations (+52% on duel positions), same decisions at equal iterations
+
+Speedup of the v1 search. Decisions are identical at equal iterations: checked with root statistics on
+real positions (same as the v1 tag) and the deterministic arena (same output). Iterations in 7 real
+positions x 75 ms (scripts/search-speed.py), steps measured one after the other:
+- State without heap allocations (fixed bomb array, doomed boxes as bits): about +5%
+- neighbor lookup table built at compile time: about +18%
+- no danger map when no living player is out of its tree (empty seats made it run every round): +38% in total,
+  +47..52% on the duel positions
+Tried and dropped: a per-leaf blocker table for the bombing potential (+1%, not worth the code).
+Submitted as 41833589. Compare with v1 (41832260): duel win and death rates.
