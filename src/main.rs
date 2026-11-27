@@ -25,8 +25,9 @@ use sync_check::SyncCheck;
 const FIRST_TURN_MS: u64 = 900;
 /// Part of the first turn given to the opening plan (when `plan_depth > 0`).
 const OPENING_MS: u64 = 650;
-/// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once).
-const TURN_MS: u64 = 80;
+/// Kept well under 100 ms: CodinGame machines are noisy (85 ms timed out once, and
+/// some Legend games still timed out at 80 ms).
+const TURN_MS: u64 = 75;
 
 /// Short label of an action for the viewer message, e.g. `R+B` = bomb then go right.
 fn label(a: usize) -> String {
