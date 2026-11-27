@@ -1,0 +1,4 @@
+Chain coverage bonus (heuristic::chain_coverage, key chain): leaf bonus per cell covered by our bomb chains.
+Code in main from f5fe630, off by default.
+Arena (arena.txt): chain=0.05 4p +0.24/+0.08, 2p -0.14/-0.21; 0.1 worse everywhere.
+Next: crowd.chain=0.05 on 5 fresh seeds (logs/validate-crowd-chain.txt).

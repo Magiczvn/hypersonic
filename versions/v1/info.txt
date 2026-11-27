@@ -1,0 +1,10 @@
+v1 — submission 41832260 (2026-11-27), git tag v1 = commit f2d6dc0.
+Base of every experiment in versions/v1/experiments/.
+
+Contents (vs the submissions before it):
+- crowd profile (3+ alive): GA set depth 13, gamma 0.994, ucb 0.791, item 1.165, death 2.0, win 0.753, potential 1.003, bomb_odds 7
+- duel profile (2 alive, or no box left): death 3.291, item 1.5, trade lives, mutual 3.291, bomb item cap 4 / range cap 5 (x0.25 past it)
+- duel profile once no box is left (duel_no_boxes)
+- 75 ms per turn (900 ms first turn)
+
+Legend: ranking in progress (52%: rank 360/808).

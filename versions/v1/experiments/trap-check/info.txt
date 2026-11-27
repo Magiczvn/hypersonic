@@ -1,0 +1,3 @@
+Trap check (src/trap_check.rs, key trap_near): avoid root moves an opponent could seal with one bomb.
+Code in main from 07ef4a2 / 51ccac7, off by default.
+Result: rejected. Arena trap_near=3 2p -0.18/-0.25, 4p -0.52/-0.35 avg rank (arena.txt): too cautious.

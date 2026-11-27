@@ -1,0 +1,3 @@
+Opening plan (src/opening.rs, keys plan_depth/plan_far/plan_margin): 15-turn solo plan on the 1000 ms first turn.
+Code in main from 1895040, off by default. Note: arena.txt was run on the pre-v1 base.
+Result: rejected, within noise (arena.txt).

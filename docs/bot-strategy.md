@@ -299,3 +299,16 @@ python scripts/codingame-cli.py progress
 
 `test` lưu log vào `logs/<id>.log` và in tóm tắt: điểm, số dòng `DESYNC`, timeout, số vòng lặp, tỉ lệ dự đoán đúng.
 `statement` tải luật hiện tại vào `logs/statement.md` — chạy lại sau mỗi lần thăng hạng.
+
+## 9. Version
+
+Từ 2026-11-27, bản 41832260 là **v1**. Quy ước:
+
+- **Version** = một bản đã submit và tốt hơn version trước trên Legend (so tỉ lệ thắng / chết theo số người trên ~110 trận xếp hạng, không chỉ hạng, vì hạng lệch ±100 giữa hai lần chấm). Bản tốt hơn thì tăng số: v2, v3, ...
+- Mỗi version có thư mục `versions/vN/`:
+  - `bot.rs` — đúng file đã submit;
+  - `info.txt` — submission id, commit (có git tag `vN`), nội dung so với version trước, kết quả Legend;
+  - `experiments/<tên>/` — mọi bản thử nghiệm phát triển trên nền vN: `info.txt` (ý tưởng, key/commit, kết quả, kết luận), `bot.rs` nếu đã submit hoặc test trên CodinGame, kết quả arena (`arena.txt`, ...).
+- Tạo `bot.rs` cho version hoặc thử nghiệm: `python scripts/snapshot-bot.py versions/v1/experiments/<tên> --note "..."` (bundle `src/` hiện tại, ghi commit vào `info.txt`).
+- Thử nghiệm thắng rõ thì submit; nếu tốt hơn version hiện tại trên Legend thì thành version mới: tạo `versions/vN+1/` (chép `bot.rs`, viết `info.txt`), gắn tag `vN+1`, và các thử nghiệm sau đặt trong thư mục của version mới.
+- `src/` vẫn là mã nguồn chính (luôn trên nền version mới nhất); tính năng thử nghiệm để tắt mặc định cho đến khi thành version.
