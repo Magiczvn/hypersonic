@@ -1,6 +1,6 @@
 # Plan: use the 1000 ms first turn for an opening plan
 
-Status: **phase 4 running** (`logs/arena-opening.txt`).
+Status: **closed, no gain** — kept in code, off by default (`plan_depth=0`).
 
 ## Why
 - Turn 1 already searches 900 ms (`FIRST_TURN_MS`, src/main.rs:23; ~172k iterations vs ~14k on later turns),
@@ -22,9 +22,9 @@ Drop the plan at the first deviation that the search chose, or when an opponent 
 | 1 | Arena: `--first-ms N` (first-move budget, default = `--ms`) so turn 1 can be modelled | done |
 | 2 | `opening` module: deep solo search on turn 1, returns the planned line | done: one deep line from one search thins out after ~4 turns, so the plan is built turn by turn (15 turns, solo search depth `plan_depth`, budget shared) |
 | 3 | Search bias (A, then B) behind config keys `plan_q`, `plan_bonus`, `plan_far` (0 = off) | done differently: play the planned move while we are on its cell, no opponent within `plan_far` (6) and its mean reward is within `plan_margin` (0.1) of the search's choice; off for good once left |
-| 4 | Arena: plan on vs off, `--ms 20 --first-ms 225` (same 1:11 ratio as 80/900), 2p and 4p, 2 seeds each | todo |
-| 5 | If clearly better (> noise ±0.07 rank): submit, follow to 100%, compare with the live rank | todo |
-| 6 | Record results in docs/bot-strategy.md, commit | todo |
+| 4 | Arena: plan on vs off, `--ms 20 --first-ms 225` (same 1:11 ratio as 80/900), 2p and 4p, 2 seeds each | done (`logs/arena-opening.txt`, avg-rank gain of B, seeds 7 / 11): `plan_depth=24` 2p +0.06/−0.03, 4p 0.00/0.00; with `plan_margin=0.25` 2p −0.09/−0.01, 4p +0.11/−0.02; boxes/seat unchanged → noise |
+| 5 | If clearly better (> noise ±0.07 rank): submit, follow to 100%, compare with the live rank | skipped: not better |
+| 6 | Record results in docs/bot-strategy.md, commit | done |
 
 ## Files
 - `src/bin/arena/main.rs`, `match_runner.rs` — first-move budget.
