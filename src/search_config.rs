@@ -173,7 +173,21 @@ pub struct Profiles {
 
 impl Default for Profiles {
     fn default() -> Profiles {
-        let crowd = SearchConfig::default();
+        let base = SearchConfig::default();
+        // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
+        // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
+        let crowd = SearchConfig {
+            depth: 13,
+            gamma: 0.994,
+            ucb_c: 0.791,
+            bomb_item: 1.165,
+            range_item: 1.165,
+            death_value: 2.0,
+            win_value: 0.753,
+            potential_weight: 1.003,
+            bomb_odds: 7,
+            ..base
+        };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
         // (depth 13, gamma 0.99, item 0.389, death 2.662, ...) ranked ~460 on Legend (41828857).
         let duel = SearchConfig {
@@ -184,7 +198,7 @@ impl Default for Profiles {
             // loses the tie: as bad as dying alone.
             trade: true,
             mutual_value: 3.291,
-            ..crowd
+            ..base
         };
         Profiles { crowd, duel }
     }
@@ -227,12 +241,12 @@ mod tests {
 
     #[test]
     fn prefixes_pick_the_profile() {
-        let pr = Profiles::parse("depth=12,duel.death=2,crowd.ucb=0.5").unwrap();
+        let pr = Profiles::parse("depth=12,duel.death=2.5,crowd.ucb=0.5").unwrap();
         assert_eq!((pr.duel.depth, pr.crowd.depth), (12, 12), "bare key sets both");
-        assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.0, 5.0));
+        assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.5, 2.0));
         assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.618, 0.5));
-        assert_eq!(pr.for_alive(2).death_value, 2.0);
-        assert_eq!(pr.for_alive(3).death_value, 5.0);
+        assert_eq!(pr.for_alive(2).death_value, 2.5);
+        assert_eq!(pr.for_alive(3).death_value, 2.0);
         assert!(Profiles::parse("duel.nope=1").is_err());
     }
 }
