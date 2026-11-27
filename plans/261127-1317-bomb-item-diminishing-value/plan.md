@@ -1,7 +1,6 @@
 # Plan: separate value per item kind, less once capacity is reached
 
 Status: **phases 1-3 done**; arena (phase 4) waits for the crowd GA validation (`logs/ga-crowd/validate.txt`).
-Previously: waiting. Start after the crowd GA (`logs/ga-crowd/`) ends, and run it before or after
 the first-turn plan (`plans/261127-1025-first-turn-opening-plan/`). Do not run both at the same time: they share the arena's 8 threads.
 
 ## Evidence (330 Legend battles of 41826394, 41828962, 41829371)
