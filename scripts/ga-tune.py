@@ -34,11 +34,12 @@ SPACE = {
     "potential": (0.0, 1.5, False, 0.768),
     "bomb_odds": (3, 20, True, 12),
     "box_slope": (0.0, 1.0, False, 0.0),
+    "box_lead": (-1.0, 1.0, False, 0.0),
 }
 DUEL_DEFAULTS = {"item": 1.5, "death": 3.291}
 # Current crowd profile (src/search_profiles.rs), for `--genes` runs.
 CROWD_DEFAULTS = {"depth": 13, "gamma": 0.994, "ucb": 0.791, "item": 1.165, "death": 2.0, "win": 0.753,
-                  "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25}
+                  "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25, "box_lead": 0.0}
 PLAYERS = {"duel": [2], "crowd": [3, 4]}
 PROFILE = "crowd"  # set from --profile in main()
 LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
