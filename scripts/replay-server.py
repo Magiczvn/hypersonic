@@ -1,0 +1,150 @@
+"""Local server for viewer/replay-viewer.html: browse the game logs under logs/ and open them.
+
+usage: python scripts/replay-server.py [--port 8765]   then open http://127.0.0.1:8765/
+
+Serves viewer/ and a small JSON API (127.0.0.1 only, read-only):
+  GET /api/dirs                  folders of logs/ holding game logs, with a version label
+  GET /api/games?dir=<folder>    the games of a folder: players, our place, turns
+  GET /api/replay?log=<path>     `replay <log> json` for one log (built into target-viewer/)
+Paths are relative to logs/ and must stay inside it.
+"""
+import argparse
+import functools
+import http.server
+import json
+import os
+import pathlib
+import re
+import subprocess
+import urllib.parse
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+LOGS = (ROOT / "logs").resolve()
+VIEWER = ROOT / "viewer"
+REPLAY = ROOT / "target-viewer" / "release" / ("replay.exe" if os.name == "nt" else "replay")
+AGENT = re.compile(r"^  (\d+) (\S+) \((me, )?agent_id", re.M)
+RANKING = re.compile(r"^  ranking \(agent indexes, winner first\): (.*)$", re.M)
+FRAME = re.compile(r"^frame (\d+)", re.M)
+
+
+def inside_logs(rel: str) -> pathlib.Path:
+    """`rel` resolved under logs/; raises ValueError for anything outside it."""
+    path = (LOGS / rel).resolve()
+    if path != LOGS and LOGS not in path.parents:
+        raise ValueError("path outside logs/")
+    return path
+
+
+def is_game_log(path: pathlib.Path) -> bool:
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        return fh.readline().startswith("game ")
+
+
+@functools.lru_cache(maxsize=1)
+def version_labels() -> dict:
+    """Submission id -> version or experiment folder, from versions/**/info.txt.
+    A version (versions/vN/info.txt) wins over the experiment it came from."""
+    labels = {}
+    for info in sorted((ROOT / "versions").glob("**/info.txt"), key=lambda p: (len(p.parts), str(p))):
+        name = "/".join(info.parent.relative_to(ROOT / "versions").parts).replace("experiments/", "")
+        for sub in re.findall(r"(?:submission|[Ss]ubmitted as) (\d{8})", info.read_text(encoding="utf-8", errors="replace")):
+            labels.setdefault(sub, name)
+    return labels
+
+
+def list_dirs() -> list:
+    counts = {}
+    for log in LOGS.rglob("*.log"):
+        if is_game_log(log):
+            rel = log.parent.relative_to(LOGS).as_posix()
+            rel = "" if rel == "." else rel  # logs/ itself
+            counts[rel] = counts.get(rel, 0) + 1
+    labels = version_labels()
+    return [{"dir": d, "games": n, "label": labels.get(pathlib.PurePosixPath(d).name, "")} for d, n in sorted(counts.items())]
+
+
+@functools.lru_cache(maxsize=4096)
+def game_summary(path: str, mtime: float) -> dict | None:
+    text = pathlib.Path(path).read_text(encoding="utf-8", errors="replace")
+    agents = AGENT.findall(text)
+    if not text.startswith("game ") or not agents:
+        return None
+    me = next((int(a[0]) for a in agents if a[2]), None)
+    ranking = RANKING.search(text)
+    order = [int(x) for x in ranking.group(1).split()] if ranking else []
+    frames = [int(f) for f in FRAME.findall(text)]
+    return {
+        "log": pathlib.Path(path).relative_to(LOGS).as_posix(),
+        "game": text.split(None, 2)[1],
+        "names": [a[1] for a in agents],
+        "me": me,
+        "place": order.index(me) + 1 if me is not None and me in order else None,
+        "turns": (max(frames) // len(agents)) if frames else 0,
+    }
+
+
+def list_games(rel: str) -> list:
+    folder = inside_logs(rel)
+    out = []
+    for log in sorted(folder.glob("*.log"), reverse=True):
+        summary = game_summary(str(log), log.stat().st_mtime)
+        if summary:
+            out.append(summary)
+    return out
+
+
+def replay_json(rel: str) -> bytes:
+    log = inside_logs(rel)
+    if log.suffix != ".log" or not log.is_file():
+        raise ValueError("not a log file")
+    done = subprocess.run([str(REPLAY), str(log), "json"], capture_output=True, timeout=60)
+    if done.returncode != 0:
+        raise ValueError(done.stderr.decode(errors="replace").strip().splitlines()[-1] if done.stderr else "replay failed")
+    return done.stdout
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(VIEWER), **kwargs)
+
+    def do_GET(self):
+        url = urllib.parse.urlparse(self.path)
+        if not url.path.startswith("/api/"):
+            if url.path == "/":
+                self.path = "/replay-viewer.html"
+            return super().do_GET()
+        query = urllib.parse.parse_qs(url.query)
+        try:
+            if url.path == "/api/dirs":
+                body = json.dumps(list_dirs()).encode()
+            elif url.path == "/api/games":
+                body = json.dumps(list_games(query.get("dir", [""])[0])).encode()
+            elif url.path == "/api/replay":
+                body = replay_json(query.get("log", [""])[0])
+            else:
+                return self.send_error(404)
+        except (ValueError, OSError, subprocess.TimeoutExpired) as err:
+            return self.send_error(400, str(err))
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):  # keep the console quiet
+        pass
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--port", type=int, default=8765)
+    args = p.parse_args()
+    env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target-viewer"))
+    subprocess.run(["cargo", "build", "--release", "-q", "--bin", "replay"], cwd=ROOT, env=env, check=True)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print(f"replay viewer on http://127.0.0.1:{args.port}/ (Ctrl+C to stop)", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

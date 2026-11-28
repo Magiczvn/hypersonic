@@ -13,7 +13,8 @@
   #drop { border: 2px dashed var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; color: var(--muted); }
   #drop.over { border-color: var(--accent); color: var(--text); }
   #main { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
-  #board { width: 624px; max-width: 100%; aspect-ratio: 13 / 11; border-radius: 8px; background: #2a3038; display: block; }
+  #stage { flex: 0 1 624px; min-width: 0; max-width: 100%; }
+  #board { width: 100%; max-width: 100%; aspect-ratio: 13 / 11; border-radius: 8px; background: #2a3038; display: block; }
   #side { background: var(--panel); border-radius: 8px; padding: 12px; min-width: 280px; flex: 1; }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -26,13 +27,33 @@
   input[type=range] { flex: 1; min-width: 160px; }
   .muted { color: var(--muted); }
   #bombs { margin-top: 10px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre; }
+  #browser { background: var(--panel); border-radius: 8px; padding: 10px; width: 300px; max-width: 100%; }
+  #browser select { width: 100%; margin-bottom: 6px; padding: 5px 6px; }
+  #browser .filters { display: flex; gap: 6px; } #browser .filters select { flex: 1; }
+  #game-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 560px; overflow-y: auto; }
+  #game-list li { padding: 6px 8px; border-radius: 6px; cursor: pointer; border-left: 3px solid transparent; }
+  #game-list li:hover { background: #283039; }
+  #game-list li.active { background: #2f3945; border-left-color: var(--accent); }
+  #game-list li.won b { color: #6fdc9a; }
+  #game-list .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
 <h1>Hypersonic Replay <span id="title" class="muted"></span></h1>
 <div id="drop">Drop a <code>replay &lt;log&gt; json</code> file here, or <input type="file" id="file" accept=".json"></div>
 <div id="main">
-  <div>
+  <div id="browser" hidden>
+    <select id="dir" title="Log folder"></select>
+    <div class="filters">
+      <select id="filter-players"><option value="all">all players</option><option value="2">2p</option><option value="3">3p</option><option value="4">4p</option></select>
+      <select id="filter-result"><option value="all">all results</option><option value="won">won</option><option value="lost">not won</option></select>
+    </div>
+    <div id="game-count" class="tag"></div>
+    <ul id="game-list"></ul>
+    <div class="tag">[ ] previous / next game</div>
+  </div>
+  <div id="stage">
     <canvas id="board"></canvas>
     <div id="controls">
       <button id="first" title="Home">⏮</button>
@@ -54,5 +75,6 @@
 <script src="replay-blast.js"></script>
 <script src="replay-sprites.js"></script>
 <script src="replay-viewer.js"></script>
+<script src="replay-browser.js"></script>
 </body>
 </html>

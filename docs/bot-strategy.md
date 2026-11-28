@@ -274,8 +274,10 @@ Còn tồn tại: hai bên cùng chết một lượt thì phạt chết triệt
 
 Xem replay offline: `replay <log> json > <file>.json` xuất mọi lượt (ô, bom, người chơi, số hộp, nước đi; lượt t = thế cờ bot đọc ở nước thứ t, như `replay <log> t`). Mở `viewer/replay-viewer.html` trong trình duyệt (không cần mạng, không cần server; hình tự vẽ bằng canvas trong `replay-sprites.js`, luật nổ và nổ dây chuyền trong `replay-blast.js`), kéo thả file JSON vào. Ô cam nhấp nháy: sẽ nổ ở đầu lượt sau; chuyển lượt có hoạt cảnh di chuyển và lửa nổ. Phím ← → đi từng lượt, Space chạy/dừng. Xuất cả thư mục trận:
 
+Duyệt mọi log mà không xuất từng file: chạy server cục bộ (chỉ 127.0.0.1, chỉ đọc `logs/`), mở http://127.0.0.1:8765/. Cột trái chọn thư mục log (có nhãn version/thử nghiệm lấy từ `versions/**/info.txt`), lọc theo số người và kết quả, bấm một trận để xem; phím `[` `]` sang trận trước/sau. Server build `replay` vào `target-viewer/` (không đụng `target/` của arena/GA).
+
 ```powershell
-Get-ChildItem logs\battles\41837076\*.log | ForEach-Object { target\release\replay.exe $_.FullName json > ($_.FullName -replace '\.log$', '.json') }
+python scripts/replay-server.py
 ```
 
 ## 8. Quy trình làm việc
