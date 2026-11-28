@@ -15,3 +15,4 @@ unchanged. 0.75 never behind in 2p (3 seeds).
 duel.contest=0.75 on 5 fresh seeds, 2p (ga-tune.py --validate, logs/validate-duel-contest.txt):
 +0.050 / +0.090 / +0.010 / +0.140 / +0.020, mean +0.062. With seeds 7/11/13: 8 runs, 7 ahead,
 1 even. Candidate: duel.contest=0.75 (crowd off).
+2026-11-28 bot.rs from commit 7fd4b66 — v4 + duel.contest=0.75
