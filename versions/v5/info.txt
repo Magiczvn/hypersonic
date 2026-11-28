@@ -1,0 +1,14 @@
+v5 — submission 41841564 (2026-11-28), git tag v5 = commit 7fd4b66.
+Base of every experiment in versions/v5/experiments/. Came from versions/v4/experiments/contest.
+
+Contents (vs v4), duel profile only (2 or fewer players alive, or no box left); crowd unchanged:
+- contest 0.75: at a search leaf, a bombing spot the nearest other living player reaches strictly
+  sooner is worth 0.75 of its value (src/heuristic.rs bombing_potential, src/reward.rs leaf).
+
+Legend: rank 308/811 (25.63 points; v4 345/811, v3 340/809). 110 battles.
+Per player count: games / win / avg rank (0 best) / we die
+  2p 43 / 56% / 0.44 / 26%   (v4: 37 / 49% / 0.51 / 16%)
+  3p 31 / 45% / 0.74 / 23%   (v4: 43 / 42% / 0.86 / 35%)
+  4p 36 / 31% / 1.19 / 17%   (v4: 40 / 40% / 0.88 / 15%)
+Best rank so far. 2p/3p better than v4; 4p worse with the crowd profile unchanged (to watch).
+2p deaths of ours: 9 of 10 together with the opponent, all won on boxes.
