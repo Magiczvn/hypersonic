@@ -24,6 +24,36 @@ struct Stats {
     next_to: [u32; P],
     next_to_own: [u32; P],
     chained: [u32; P],
+    /// Bomb worth against not placing it, with no later bomb (`bomb_worth`): boxes it
+    /// earned its owner, bombs that earned none, boxes it took from the others.
+    earned: [i32; P],
+    worthless: [u32; P],
+    stolen: [i32; P],
+}
+
+/// Boxes each player gets from the bombs on the map if nobody bombs again.
+fn settle(mut s: State) -> [i32; P] {
+    let mut total = [0; P];
+    for _ in 0..12 {
+        if s.bombs().is_empty() {
+            break;
+        }
+        let gains = s.step([0; P]);
+        (0..P).for_each(|p| total[p] += gains[p]);
+    }
+    total
+}
+
+/// What `p`'s bomb of this round changes: boxes for `p` and boxes taken from the others,
+/// from `before` (the state before the round) and `after` (with the bomb).
+fn bomb_worth(before: &State, after: &State, acts: [usize; P], p: usize) -> (i32, i32) {
+    let mut without = before.clone();
+    let mut no_bomb = acts;
+    no_bomb[p] %= 5;
+    without.step(no_bomb);
+    let (with, without) = (settle(after.clone()), settle(without));
+    let stolen = (0..P).filter(|&q| q != p).map(|q| without[q] - with[q]).sum();
+    (with[p] - without[p], stolen)
 }
 
 fn print_row(log: &GameLog, t: usize, s: &State, st: &Stats) {
@@ -65,7 +95,14 @@ pub fn timeline(log: &GameLog) {
         }
         causes.extend(death_causes(&s, t, log.players));
         let acts: [usize; P] = std::array::from_fn(|p| action_of(&s, p, round[p]));
+        let before = s.clone();
         let gains = s.step(acts);
+        for p in (0..log.players).filter(|&p| acts[p] >= 5) {
+            let (earned, stolen) = bomb_worth(&before, &s, acts, p);
+            st.earned[p] += earned;
+            st.worthless[p] += (earned <= 0) as u32;
+            st.stolen[p] += stolen;
+        }
         for p in 0..log.players {
             st.boxes[p] += gains[p];
             st.bombs_placed[p] += round[p].bomb as u32;
@@ -90,6 +127,12 @@ pub fn timeline(log: &GameLog) {
             pct(st.next_to[p]),
             pct(st.next_to_own[p]),
             pct(st.chained[p])
+        );
+        println!(
+            "bomb worth {p}: boxes per bomb {:.2} | bombs worth no box {:.0}% | boxes taken from others {}",
+            st.earned[p] as f32 / n,
+            pct(st.worthless[p]),
+            st.stolen[p]
         );
     }
     let deaths: Vec<String> = (0..log.players).filter_map(|p| st.died[p].map(|t| format!("{p} at round {t}"))).collect();
