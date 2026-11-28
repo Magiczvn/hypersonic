@@ -47,6 +47,9 @@ pub struct SearchConfig {
     /// Extra value of a box per player alive beyond 2 (`reward::box_value`); 0 = a box is
     /// worth 1 whatever the player count.
     pub box_slope: f32,
+    /// Weight of the gap to the best other player in a box's value (`reward::box_value`):
+    /// above 0, boxes are worth more when behind; 0 = ignored.
+    pub box_lead: f32,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
     /// true: a player's root move skips actions that leave it no way out even if the
@@ -97,6 +100,7 @@ impl Default for SearchConfig {
             win_value: 0.0,
             play_on: true,
             box_slope: 0.0,
+            box_lead: 0.0,
             potential_weight: 0.768, // GA, was 0.5
             seal_veto: false,
             seal_trade: false,
@@ -144,6 +148,7 @@ impl SearchConfig {
             "win" => c.win_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
             "box_slope" => c.box_slope = num(key, value)?,
+            "box_lead" => c.box_lead = num(key, value)?,
             "seal_veto" => c.seal_veto = num(key, value)?,
             "seal_trade" => c.seal_trade = num(key, value)?,
             "rollout_escape" => c.rollout_escape = num(key, value)?,

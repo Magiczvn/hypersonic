@@ -28,9 +28,14 @@ impl Tally {
     pub fn explosions(&mut self, cfg: &SearchConfig, s: &State, was_alive: &[bool; P], gains: &[i32; P], round: usize) {
         let discount = self.discount;
         let died = |p: &usize| was_alive[*p] && !s.players[*p].alive;
-        let per_box = box_value(cfg, was_alive.iter().filter(|&&a| a).count());
+        let alive = was_alive.iter().filter(|&&a| a).count();
+        // Box counts before this explosion: `explode` has already added `gains`.
+        let before: [i32; P] = std::array::from_fn(|p| s.scored[p] - gains[p]);
         for p in 0..P {
-            self.score[p] += discount * per_box * gains[p] as f32;
+            if gains[p] != 0 {
+                let per_box = box_value(cfg, alive, behind_leader(&before, was_alive, p));
+                self.score[p] += discount * per_box * gains[p] as f32;
+            }
             if died(&p) {
                 self.score[p] -= discount * cfg.death_value;
                 self.died_at[p] = round as u8;
@@ -70,19 +75,22 @@ impl Tally {
         // Let bombs still ticking go off so their boxes are credited. Players stand
         // still here, so being hit costs no death penalty (they could still dodge in
         // reality); it only costs the potential below. The potential counts boxes too.
-        let per_box = box_value(cfg, s.alive_count());
+        // Box values are taken at the leaf, before these last explosions.
+        let alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
+        let count = s.alive_count();
+        let per_box: [f32; P] = std::array::from_fn(|p| box_value(cfg, count, behind_leader(&s.scored, &alive, p)));
         for _ in 0..8 {
             if s.bombs().is_empty() {
                 break;
             }
             let gains = s.explode();
             for p in 0..P {
-                self.score[p] += self.discount * per_box * gains[p] as f32;
+                self.score[p] += self.discount * per_box[p] * gains[p] as f32;
             }
             s.act([0; P]);
         }
         for p in (0..P).filter(|&p| s.players[p].alive) {
-            self.score[p] += self.discount * per_box * cfg.potential_weight * bombing_potential(&s, p);
+            self.score[p] += self.discount * per_box[p] * cfg.potential_weight * bombing_potential(&s, p);
         }
     }
 
@@ -106,12 +114,26 @@ impl Tally {
     }
 }
 
-/// Value of one box, in the units of every other reward term (items, death...), with
-/// `alive` players in the game: 1 in a duel, `1 + box_slope` more per extra player.
-/// Boxes decide the ranking among survivors, and with more players a box taken by one
-/// is one fewer for each of the others.
-pub fn box_value(cfg: &SearchConfig, alive: usize) -> f32 {
-    1.0 + cfg.box_slope * alive.saturating_sub(2) as f32
+/// Box gap at which the `box_lead` term reaches its full weight.
+const LEAD_SPAN: i32 = 5;
+
+/// Value of one box, in the units of every other reward term (items, death...), for a
+/// player `behind` boxes behind the best other living player (negative when ahead), with
+/// `alive` players in the game:
+/// - `box_slope` per player beyond 2: boxes decide the ranking among survivors, and with
+///   more players a box taken by one is one fewer for each of the others;
+/// - `box_lead` times the gap over `LEAD_SPAN` (clamped to +-1): above 0, boxes are worth
+///   more when behind the leader and less when leading.
+///
+/// Never below 0.1. With both weights at 0 a box is worth 1.
+pub fn box_value(cfg: &SearchConfig, alive: usize, behind: i32) -> f32 {
+    let lead = cfg.box_lead * behind.clamp(-LEAD_SPAN, LEAD_SPAN) as f32 / LEAD_SPAN as f32;
+    (1.0 + cfg.box_slope * alive.saturating_sub(2) as f32 + lead).max(0.1)
+}
+
+/// Boxes `p` trails the best other player of `alive` by (`scored` counts); 0 when alone.
+fn behind_leader(scored: &[i32; P], alive: &[bool; P], p: usize) -> i32 {
+    (0..P).filter(|&q| q != p && alive[q]).map(|q| scored[q] - scored[p]).max().unwrap_or(0)
 }
 
 /// Value of the item of kind `kind` that `p` just picked (its effect already applied).
@@ -164,10 +186,23 @@ mod tests {
     #[test]
     fn a_box_is_worth_more_with_more_players() {
         let cfg = SearchConfig { box_slope: 0.25, ..Default::default() };
-        assert_eq!(box_value(&cfg, 2), 1.0);
-        assert_eq!(box_value(&cfg, 4), 1.5);
-        assert_eq!(box_value(&cfg, 1), 1.0, "a lone survivor counts as a duel");
-        assert_eq!(box_value(&SearchConfig::default(), 4), 1.0, "off by default");
+        assert_eq!(box_value(&cfg, 2, 0), 1.0);
+        assert_eq!(box_value(&cfg, 4, 0), 1.5);
+        assert_eq!(box_value(&cfg, 1, 0), 1.0, "a lone survivor counts as a duel");
+        assert_eq!(box_value(&SearchConfig::default(), 4, 3), 1.0, "off by default");
+    }
+
+    #[test]
+    fn a_box_is_worth_more_behind_the_leader() {
+        let cfg = SearchConfig { box_lead: 0.5, ..Default::default() };
+        assert_eq!(box_value(&cfg, 2, 5), 1.5, "5 behind: full weight");
+        assert_eq!(box_value(&cfg, 2, 20), 1.5, "clamped");
+        assert_eq!(box_value(&cfg, 2, -5), 0.5, "leading by 5");
+        let scored = [10, 14, 12, 30];
+        let alive = [true, true, true, false];
+        assert_eq!(behind_leader(&scored, &alive, 0), 4, "the dead player's boxes are ignored");
+        assert_eq!(behind_leader(&scored, &alive, 1), -2, "the leader is ahead of the next best");
+        assert_eq!(behind_leader(&scored, &[true, false, false, false], 0), 0, "alone");
     }
 
     #[test]
