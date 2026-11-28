@@ -17,3 +17,10 @@ duel.contest=0.75 on 5 fresh seeds, 2p (ga-tune.py --validate, logs/validate-due
 1 even. Candidate: duel.contest=0.75 (crowd off).
 2026-11-28 bot.rs from commit 7fd4b66 — v4 + duel.contest=0.75
 Submitted as 41841564 (v4 + duel.contest=0.75; crowd unchanged).
+Legend 41841564 at 100%: rank 308/811 (25.63), vs v4 41839337 rank 345 and v3 rank 340.
+logs/follow-contest-41841564.txt, 41841564 (110 battles) / v4 (120) / v3 (92):
+- 2p: win 56% / 49% / 56%, avg rank 0.44 / 0.51 / 0.44, I die 26% / 16% / 24%, opp die 40% / 38% / 34%
+- 3p: win 45% / 42% / 15%, avg rank 0.74 / 0.86 / 1.08, I die 23% / 35% / 27%
+- 4p: win 31% / 40% / 40%, avg rank 1.19 / 0.88 / 0.95, I die 17% / 15% / 14%
+2p and 3p better than v4 (3p ends as a duel); 4p worse although the crowd profile is unchanged
+(36 games, likely opponents/noise). 2p deaths of ours: 9 of 10 together with the opponent, all won.
