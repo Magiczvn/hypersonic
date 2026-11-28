@@ -55,6 +55,7 @@ fn main() {
     let my_id = turn_input::read_ints(&init).get(2).copied().unwrap_or(0) as usize;
     let profiles = Profiles::default();
     let mut search = Search::new(0x9E37_79B9_7F4A_7C15, profiles);
+    search.set_me(my_id);
     let mut sync = SyncCheck::new(my_id);
     let mut out = io::stdout();
     let mut turn = 0usize;

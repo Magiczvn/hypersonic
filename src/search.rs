@@ -46,6 +46,8 @@ pub struct Search {
     last: [usize; P],
     /// With `rollout_boxes`: each player's `box_distance` map at the root.
     box_dist: [[u8; N]; P],
+    /// Our player id (for `box_who`); 0 until `set_me`.
+    me: usize,
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -61,7 +63,12 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P] }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0 }
+    }
+
+    /// Tells the search which player is ours (only `box_who` uses it).
+    pub fn set_me(&mut self, me: usize) {
+        self.me = me;
     }
 
     /// Searches from `root`. Every living player gets a tree, so the result holds our
@@ -205,7 +212,12 @@ impl Search {
             if walk.node[p] == OUT {
                 acts[p] = match &danger {
                     Some(d) if s.players[p].alive => {
-                        let seek = cfg.rollout_boxes.then(|| (&self.box_dist[p], cfg.box_odds));
+                        let seeks = match cfg.box_who {
+                            1 => p != self.me,
+                            2 => p == self.me,
+                            _ => true,
+                        };
+                        let seek = (cfg.rollout_boxes && seeks).then(|| (&self.box_dist[p], cfg.box_odds, cfg.box_share));
                         let policy = Policy { escape: cfg.rollout_escape, bomb_odds: cfg.bomb_odds, seek };
                         rollout_action(s, p, d, &policy, self.rng.next_u64())
                     }

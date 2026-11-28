@@ -30,8 +30,13 @@ fn budget(iters: u32, ms: u64) -> Budget {
 /// `first_ms > 0`: wall-clock budget of the first move.
 pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64, first_ms: u64) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
-    let mut searches: Vec<Search> =
-        (0..players).map(|p| Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p])).collect();
+    let mut searches: Vec<Search> = (0..players)
+        .map(|p| {
+            let mut search = Search::new(seed ^ (p as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407), configs[p]);
+            search.set_me(p);
+            search
+        })
+        .collect();
     let mut boxes = [0i32; P];
     // Turn of elimination; survivors keep usize::MAX (they outlived everyone dead).
     let mut death_turn = [usize::MAX; P];

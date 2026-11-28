@@ -133,6 +133,7 @@ fn main() {
     let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
     let cfg = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
     let mut search = Search::new(opt("--seed", 1), cfg);
+    search.set_me(log.me);
     // `--ms N`: wall-clock budget instead of a fixed iteration count (speed measurements).
     let budget = match opt("--ms", 0) {
         0 => Budget::Iterations(opt("--iters", 20_000) as u32),

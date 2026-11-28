@@ -7,3 +7,13 @@ Arena F vs D, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of F (l
 - 2p -0.04 / -0.18 / -0.08     4p +0.05 / +0.01 / -0.15
 - F+G vs D: 2p -0.15 / -0.07 / +0.04   4p -0.12 / -0.13 / -0.10
 Result: rejected as is. Possible tunings not tried: box_odds, the 3-in-4 share, boxes for opponents only.
+
+Tuning (new keys box_share = nearer steps in 4, box_who 0 all / 1 opponents / 2 us), same arena
+setup, gain vs D (logs/arena-f-tuning.txt):
+- box_who=1 (opponents)  2p -0.14 / +0.06 / +0.00   4p -0.11 / -0.50 / +0.02
+- box_who=2 (us)         2p -0.06 / +0.02 / -0.11   4p -0.03 / +0.05 / +0.02
+- box_share=0            2p -0.05 / -0.04 / +0.00   4p +0.05 / +0.04 / +0.18
+- box_share=2            2p +0.05 / -0.07 / +0.10   4p -0.08 / -0.01 / +0.16
+- box_odds=4             2p +0.03 / +0.12 / +0.07   4p +0.03 / +0.22 / +0.04
+box_odds=4 is the only variant ahead on all 6 runs (mean 2p +0.07, 4p +0.10). Not yet confirmed
+on other seeds; not submitted.

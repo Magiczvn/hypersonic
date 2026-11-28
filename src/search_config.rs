@@ -62,6 +62,11 @@ pub struct SearchConfig {
     /// bomb targets yet, and bombs there 1 time in `box_odds` (`rollout_targets.rs`).
     pub rollout_boxes: bool,
     pub box_odds: u64,
+    /// With `rollout_boxes`: a nearer step is taken `box_share` times in 4 (0..=4).
+    pub box_share: u64,
+    /// With `rollout_boxes`: who seeks boxes. 0 = everyone, 1 = the opponents only,
+    /// 2 = our player only (`Search::set_me`).
+    pub box_who: u8,
     /// true: the next search starts from the subtree of the moves really played
     /// (`Tree::reroot`), and tree nodes keep the reward earned from their round on.
     pub tree_reuse: bool,
@@ -94,6 +99,8 @@ impl Default for SearchConfig {
             rollout_escape: false,
             rollout_boxes: false,
             box_odds: 2,
+            box_share: 3,
+            box_who: 0,
             tree_reuse: false,
             reuse_keep: 1.0,
             pick_share: 0.0,
@@ -137,6 +144,8 @@ impl SearchConfig {
             "rollout_escape" => c.rollout_escape = num(key, value)?,
             "rollout_boxes" => c.rollout_boxes = num(key, value)?,
             "box_odds" => c.box_odds = num(key, value)?,
+            "box_share" => c.box_share = num(key, value)?,
+            "box_who" => c.box_who = num(key, value)?,
             "tree_reuse" => c.tree_reuse = num(key, value)?,
             "reuse_keep" => c.reuse_keep = num(key, value)?,
             "pick_share" => c.pick_share = num(key, value)?,
@@ -153,6 +162,9 @@ impl SearchConfig {
         }
         if self.bomb_odds == 0 || self.box_odds == 0 {
             return Err("bomb_odds and box_odds must be >= 1".into());
+        }
+        if self.box_share > 4 || self.box_who > 2 {
+            return Err("box_share must be 0..=4 and box_who 0..=2".into());
         }
         Ok(())
     }

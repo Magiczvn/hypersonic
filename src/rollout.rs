@@ -75,17 +75,17 @@ pub struct Policy<'a> {
     /// A player with no safe neighbor steps toward the nearest safe cell (`escape_moves`).
     pub escape: bool,
     pub bomb_odds: u64,
-    /// Box seeking: this player's `rollout_targets::box_distance` map, and the bomb odds
-    /// on a cell whose blast hits a fresh box.
-    pub seek: Option<(&'a [u8; N], u64)>,
+    /// Box seeking: this player's `rollout_targets::box_distance` map, the bomb odds on a
+    /// cell whose blast hits a fresh box, and how many times in 4 a nearer step is taken.
+    pub seek: Option<(&'a [u8; N], u64, u64)>,
 }
 
 /// Picks a rollout action for player `p`: a random legal move whose target cell
 /// is out of danger (any legal move if none is), plus a bomb 1 time in `bomb_odds`.
 /// With `escape`, a player with no safe neighbor steps toward the nearest safe cell
 /// (`escape_moves`) instead of at random. With `seek`, a safe step that gets closer to
-/// a box target is taken 3 times in 4, and a bomb hitting a fresh box is placed 1 time
-/// in its odds.
+/// a box target is taken `share` times in 4, and a bomb hitting a fresh box is placed
+/// 1 time in its odds.
 pub fn rollout_action(s: &State, p: usize, danger: &Bits, policy: &Policy, rnd: u64) -> usize {
     let mask = s.legal_mask(p);
     let pos = s.players[p].pos;
@@ -111,13 +111,14 @@ pub fn rollout_action(s: &State, p: usize, danger: &Bits, policy: &Policy, rnd: 
         moves
     };
     let mut odds = policy.bomb_odds;
-    if let Some((dist, box_odds)) = policy.seek {
+    if let Some((dist, box_odds, share)) = policy.seek {
         let here = dist[pos as usize];
         let nearer = (1..5)
             .filter(|&d| safe & (1 << d) != 0)
             .filter(|&d| neighbor(pos, d).is_some_and(|n| dist[n as usize] < here))
             .fold(0u16, |m, d| m | (1 << d));
-        if nearer != 0 && (rnd >> 48) & 3 != 0 {
+        // `>= 4 - share`: share 3 takes 1..=3, as the first version did (`!= 0`).
+        if nearer != 0 && (rnd >> 48) & 3 >= 4u64.saturating_sub(share) {
             pool = nearer;
         }
         if hits_fresh_box(s, pos, s.players[p].range, danger) {
@@ -181,7 +182,7 @@ mod tests {
         s.boxes[idx(6, 0) as usize] = true;
         let danger = danger_map(&s);
         let dist = crate::rollout_targets::box_distance(&s, 2, &danger);
-        let seek = Policy { escape: false, bomb_odds: 1000, seek: Some((&dist, 1)) };
+        let seek = Policy { escape: false, bomb_odds: 1000, seek: Some((&dist, 1, 3)) };
         let rnd = |r: u64| r << 8 | r << 48;
         let acts: Vec<usize> = (0..64u64).map(|r| rollout_action(&s, 0, &danger, &seek, rnd(r))).collect();
         let right = acts.iter().filter(|&&a| a == 1).count();
