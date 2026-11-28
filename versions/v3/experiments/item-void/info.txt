@@ -21,3 +21,4 @@ Arena item_void=true vs 41838816, 120 games, 20 ms, seeds 7/11/13 (logs/arena-it
 - 4p +0.08 / +0.21 / +0.10   deaths 0.13-0.23 vs 0.21-0.26
 Ahead on all 6 crowd runs with fewer deaths; 2p mixed. Candidate: crowd.item_void=true.
 2026-11-28 bot.rs from commit fa2a42f — 41838816 + crowd.item_void=true
+Submitted as 41839337 (41838816 + crowd.item_void=true; duel unchanged).
