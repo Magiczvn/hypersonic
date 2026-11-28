@@ -1,0 +1,17 @@
+v4 — submission 41839337 (2026-11-28), git tag v4 = commit fa2a42f.
+Base of every experiment in versions/v4/experiments/. Came from versions/v3/experiments/item-void,
+built on versions/v3/experiments/box-value (submission 41838816).
+
+Contents (vs v3), crowd profile only (3+ players alive); duel unchanged:
+- box_slope 0.25: a box is worth 1 + 0.25 per player beyond 2 (1.25 with 3, 1.5 with 4)
+  (src/reward.rs box_value).
+- item_void: a player eliminated in a simulation loses the value of the items it picked in it
+  (src/reward.rs Tally), so items on the way to a dead end no longer pay for the death.
+
+Legend: rank 345/811 (24.41 points; v3 340/809, 41838816 339/809 at 69%). 112 battles.
+Per player count: games / win / avg rank (0 best) / we die
+  2p 35 / 46% / 0.54 / 14%   (v3: 41 / 56% / 0.44 / 24%)
+  3p 40 / 40% / 0.90 / 35%   (v3: 26 / 15% / 1.08 / 27%)
+  4p 37 / 38% / 0.92 / 16%   (v3: 43 / 40% / 0.95 / 14%)
+Chosen by the user over v3: 3p much better, 4p even, crowd deaths half of 41838816's; the 2p
+drop has the duel profile unchanged (opponent mix). Rank within noise of v3.
