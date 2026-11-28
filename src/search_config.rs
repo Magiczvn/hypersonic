@@ -31,6 +31,9 @@ pub struct SearchConfig {
     /// true: a player eliminated in a simulation loses the value of the items it picked
     /// in it (`reward::Tally`), so items no longer pay for a death.
     pub item_void: bool,
+    /// Cost, in boxes, of each bomb a player places in a simulation: placing is free
+    /// otherwise, and half of our Legend bombs earned no box (replay timeline, bomb worth).
+    pub bomb_cost: f32,
     /// false: a player's reward ignores the death penalty of opponents eliminated in
     /// the same round, so dying to take someone along is never worth it (crowded
     /// boards: a third player wins, game 929472188). true: lives can be traded.
@@ -100,6 +103,7 @@ impl Default for SearchConfig {
             mutual_value: 0.0,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
             item_void: false,
+            bomb_cost: 0.0,
             trade: false,
             win_value: 0.0,
             play_on: true,
@@ -148,6 +152,7 @@ impl SearchConfig {
             "mutual" => c.mutual_value = num(key, value)?,
             "death" => c.death_value = num(key, value)?,
             "item_void" => c.item_void = num(key, value)?,
+            "bomb_cost" => c.bomb_cost = num(key, value)?,
             "trade" => c.trade = num(key, value)?,
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
