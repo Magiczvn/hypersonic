@@ -28,8 +28,9 @@ impl Tally {
     pub fn explosions(&mut self, cfg: &SearchConfig, s: &State, was_alive: &[bool; P], gains: &[i32; P], round: usize) {
         let discount = self.discount;
         let died = |p: &usize| was_alive[*p] && !s.players[*p].alive;
+        let per_box = box_value(cfg, was_alive.iter().filter(|&&a| a).count());
         for p in 0..P {
-            self.score[p] += discount * gains[p] as f32;
+            self.score[p] += discount * per_box * gains[p] as f32;
             if died(&p) {
                 self.score[p] -= discount * cfg.death_value;
                 self.died_at[p] = round as u8;
@@ -68,19 +69,20 @@ impl Tally {
     pub fn leaf(&mut self, cfg: &SearchConfig, mut s: State) {
         // Let bombs still ticking go off so their boxes are credited. Players stand
         // still here, so being hit costs no death penalty (they could still dodge in
-        // reality); it only costs the potential below.
+        // reality); it only costs the potential below. The potential counts boxes too.
+        let per_box = box_value(cfg, s.alive_count());
         for _ in 0..8 {
             if s.bombs().is_empty() {
                 break;
             }
             let gains = s.explode();
             for p in 0..P {
-                self.score[p] += self.discount * gains[p] as f32;
+                self.score[p] += self.discount * per_box * gains[p] as f32;
             }
             s.act([0; P]);
         }
         for p in (0..P).filter(|&p| s.players[p].alive) {
-            self.score[p] += self.discount * cfg.potential_weight * bombing_potential(&s, p);
+            self.score[p] += self.discount * per_box * cfg.potential_weight * bombing_potential(&s, p);
         }
     }
 
@@ -102,6 +104,14 @@ impl Tally {
             REWARD_SCALE * (self.score[p] - (total + traded - self.score[p]) / (players - 1.0))
         })
     }
+}
+
+/// Value of one box, in the units of every other reward term (items, death...), with
+/// `alive` players in the game: 1 in a duel, `1 + box_slope` more per extra player.
+/// Boxes decide the ranking among survivors, and with more players a box taken by one
+/// is one fewer for each of the others.
+pub fn box_value(cfg: &SearchConfig, alive: usize) -> f32 {
+    1.0 + cfg.box_slope * alive.saturating_sub(2) as f32
 }
 
 /// Value of the item of kind `kind` that `p` just picked (its effect already applied).
@@ -149,6 +159,15 @@ mod tests {
         let mut tally = Tally::new();
         tally.explosions(&cfg, &s, &[true, true, true, false], &[0; P], 0);
         tally.rewards(&cfg, &[true, true, true, false])
+    }
+
+    #[test]
+    fn a_box_is_worth_more_with_more_players() {
+        let cfg = SearchConfig { box_slope: 0.25, ..Default::default() };
+        assert_eq!(box_value(&cfg, 2), 1.0);
+        assert_eq!(box_value(&cfg, 4), 1.5);
+        assert_eq!(box_value(&cfg, 1), 1.0, "a lone survivor counts as a duel");
+        assert_eq!(box_value(&SearchConfig::default(), 4), 1.0, "off by default");
     }
 
     #[test]

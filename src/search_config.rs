@@ -44,6 +44,9 @@ pub struct SearchConfig {
     /// 160 games, deaths 0.28 vs 0.50 per seat; with 4 players at the root it was
     /// slightly worse on average rank, hence the 2-player gate.
     pub play_on: bool,
+    /// Extra value of a box per player alive beyond 2 (`reward::box_value`); 0 = a box is
+    /// worth 1 whatever the player count.
+    pub box_slope: f32,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
     /// true: a player's root move skips actions that leave it no way out even if the
@@ -93,6 +96,7 @@ impl Default for SearchConfig {
             trade: false,
             win_value: 0.0,
             play_on: true,
+            box_slope: 0.0,
             potential_weight: 0.768, // GA, was 0.5
             seal_veto: false,
             seal_trade: false,
@@ -139,6 +143,7 @@ impl SearchConfig {
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
+            "box_slope" => c.box_slope = num(key, value)?,
             "seal_veto" => c.seal_veto = num(key, value)?,
             "seal_trade" => c.seal_trade = num(key, value)?,
             "rollout_escape" => c.rollout_escape = num(key, value)?,

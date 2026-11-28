@@ -7,3 +7,4 @@ handing the game to the third player). Replays: v2's rollout plays the same fata
 seal_veto=true a move with a way out is picked on all 5 turns.
 Arena 3p/4p vs v3 queued (logs/arena-crowd-seal-veto.txt); the user chose to test by submitting.
 2026-11-28 bot.rs from commit 09c8eae — v3 + crowd.seal_veto=true
+Submitted as 41838632 (src also holds the F/G code, off: same play as v3 apart from the veto).
