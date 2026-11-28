@@ -277,8 +277,10 @@ Xem replay offline: `replay <log> json > <file>.json` xuất mọi lượt (ô, 
 Duyệt mọi log mà không xuất từng file: chạy server cục bộ (chỉ 127.0.0.1, chỉ đọc `logs/`), mở http://127.0.0.1:8765/. Cột trái chọn thư mục log (có nhãn version/thử nghiệm lấy từ `versions/**/info.txt`), lọc theo số người và kết quả, bấm một trận để xem; phím `[` `]` sang trận trước/sau. Server build `replay` vào `target-viewer/` (không đụng `target/` của arena/GA).
 
 ```powershell
-python scripts/replay-server.py
+python scripts/replay-server.py --open
 ```
+
+Hoặc bấm đúp `run-replay-viewer.bat` ở thư mục gốc (tự thêm cargo vào PATH, build, mở trình duyệt; giữ cửa sổ mở trong lúc xem, đóng để tắt server). Bấm lần nữa khi server đang chạy thì chỉ mở lại trang.
 
 ## 8. Quy trình làm việc
 

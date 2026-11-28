@@ -1,6 +1,7 @@
 """Local server for viewer/replay-viewer.html: browse the game logs under logs/ and open them.
 
-usage: python scripts/replay-server.py [--port 8765]   then open http://127.0.0.1:8765/
+usage: python scripts/replay-server.py [--port 8765] [--open]   then open http://127.0.0.1:8765/
+       (or double-click run-replay-viewer.bat at the repo root)
 
 Serves viewer/ and a small JSON API (127.0.0.1 only, read-only):
   GET /api/dirs                  folders of logs/ holding game logs, with a version label
@@ -17,6 +18,7 @@ import pathlib
 import re
 import subprocess
 import urllib.parse
+import webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGS = (ROOT / "logs").resolve()
@@ -103,6 +105,12 @@ def replay_json(rel: str) -> bytes:
     return done.stdout
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # SO_REUSEADDR on Windows lets a second server bind the same port: a second launch must
+    # fail to bind instead, so that it opens the viewer already running.
+    allow_reuse_address = os.name != "nt"
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(VIEWER), **kwargs)
@@ -138,12 +146,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--open", action="store_true", help="open the viewer in the default browser")
     args = p.parse_args()
+    url = f"http://127.0.0.1:{args.port}/"
+    try:
+        server = Server(("127.0.0.1", args.port), Handler)
+    except OSError:
+        # Port taken: most likely a viewer started earlier, so just show it.
+        print(f"port {args.port} is in use (viewer already running?): opening {url}", flush=True)
+        if args.open:
+            webbrowser.open(url)
+        return
     env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target-viewer"))
-    subprocess.run(["cargo", "build", "--release", "-q", "--bin", "replay"], cwd=ROOT, env=env, check=True)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"replay viewer on http://127.0.0.1:{args.port}/ (Ctrl+C to stop)", flush=True)
-    server.serve_forever()
+    try:
+        subprocess.run(["cargo", "build", "--release", "-q", "--bin", "replay"], cwd=ROOT, env=env, check=True)
+    except FileNotFoundError:
+        if not REPLAY.is_file():
+            raise SystemExit("cargo not found and no replay binary in target-viewer/: install Rust (rustup.rs)")
+        print("cargo not found: using the replay binary already built", flush=True)
+    print(f"replay viewer on {url} (Ctrl+C to stop)", flush=True)
+    if args.open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":
