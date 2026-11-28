@@ -39,6 +39,10 @@ impl Default for Profiles {
             // players alive, 1.5 with 4. Arena vs v3: 4p +0.32..+0.43, 3p -0.04..+0.21, more
             // deaths. (crowd-seal-veto lost the arena everywhere: off.)
             box_slope: 0.25,
+            // Experiment (versions/v3/experiments/item-void): items of a player that dies in
+            // the simulation are void. Arena vs 41838816: 3p +0.01..+0.17, 4p +0.08..+0.21,
+            // fewer deaths; 2p mixed, so the duel profile keeps it off.
+            item_void: true,
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best

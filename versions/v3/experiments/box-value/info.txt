@@ -26,3 +26,4 @@ The early leader (death 2.328, slope 0.371, lead 0.101) faded from +0.054 to +0.
 Gains are within noise: 41838816 (death 2.0, slope 0.25) is already in the good region; death=0.5
 lost badly (-0.37 in 3p). Best candidate still to validate on fresh seeds.
 Validation of the GA best (death 2.3, box_slope 0.276, box_lead -0.126) on 5 fresh seeds, 3p/4p: mean +0.030 over 10 batches (3p +0.01/-0.02/+0.08/+0.10/-0.05, 4p +0.05/+0.00/-0.00/+0.08/+0.04; logs/validate-ga-box-value.txt). Small, not worth a submission alone.
+Legend 41838816: replaced by item_void at 69% of the ranking games, rank 339/809 (24.97 points); v3 ended 340.
