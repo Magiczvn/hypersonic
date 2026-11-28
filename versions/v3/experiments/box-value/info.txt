@@ -9,3 +9,5 @@ Arena vs v3, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain (logs/ar
 - box_slope=0.5   3p -0.23 / -0.08 / -0.03   4p +0.07 / -0.10 / +0.04   (deaths up to 0.43)
 box_slope=0.25 gives the largest 4p arena gain so far, but more deaths: self-play rewards risk
 (the crowd GA warning), so Legend deaths must be checked. 2p unchanged (a box is worth 1 there).
+2026-11-28 bot.rs from commit 9882aaf — v3 + crowd.box_slope=0.25
+Submitted as 41838816 (crowd.box_slope=0.25, crowd seal veto off; F/G/box_lead code present, off).
