@@ -1,5 +1,5 @@
 // Board rendering, animation and controls of replay-viewer.html. Loads after
-// replay-blast.js (rules), replay-sprites.js, replay-effects.js and replay-panel.js.
+// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-panel.js and replay-chart.js.
 "use strict";
 
 const canvas = document.getElementById("board");
@@ -88,6 +88,7 @@ function go(n) {
   anim = next === t + 1 ? { start: performance.now(), dur: Math.min(420, Number($("speed").value) * 0.9) } : null;
   t = next;
   updatePanel(game, t);
+  drawChart(game, t);
   if (t === game.frames.length - 1) stop();
 }
 
@@ -111,6 +112,7 @@ function load(text, name) {
     buildPanel(g);
     setChips(g, name);
     updatePanel(g, 0);
+    drawChart(g, 0);
   } catch (e) {
     alert(`Cannot read ${name}: ${e.message}`);
   }

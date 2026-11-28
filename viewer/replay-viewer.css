@@ -42,6 +42,8 @@ body.dragging::after { content: "Drop the replay JSON"; position: fixed; inset: 
 .empty { color: var(--muted); text-align: center; padding: 40px 10px; }
 
 /* Controls and timeline */
+#chart { width: 100%; height: 130px; display: block; margin-top: 10px; border-radius: 8px; cursor: crosshair; touch-action: none;
+         background: rgba(0,0,0,.18); border: 1px solid var(--line); }
 #controls { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 #controls .btn { width: 38px; height: 34px; padding: 0; display: grid; place-items: center; }
 #play.btn { width: 46px; }

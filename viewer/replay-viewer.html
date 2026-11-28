@@ -36,17 +36,19 @@
       <span id="turn">turn 0 / 0</span>
       <select id="speed" title="Speed"><option value="700">0.5×</option><option value="350" selected>1×</option><option value="160">2×</option><option value="80">4×</option></select>
     </div>
+    <canvas id="chart" title="Boxes per player by turn: click or drag to seek"></canvas>
   </section>
   <aside id="side" class="card">
     <div id="players"><div class="empty">Open a replay JSON, drop it on the page,<br>or start run-replay-viewer.bat to browse the logs.</div></div>
     <details><summary>Bombs on the map</summary><div id="bombs"></div></details>
-    <p class="legend">Pulsing orange: hit at the start of the next round (chains included). Purple orb: range +1, gold orb: bomb +1; a badge on a crate shows the item inside. Dots under the timeline: deaths. Hover a bomb to see the blast of its whole chain.</p>
+    <p class="legend">Pulsing orange: hit at the start of the next round (chains included). Purple orb: range +1, gold orb: bomb +1; a badge on a crate shows the item inside. Dots under the timeline: deaths. Chart: boxes per player by turn (cross = death), click or drag to seek. Hover a bomb to see the blast of its whole chain.</p>
   </aside>
 </div>
 <script src="replay-blast.js"></script>
 <script src="replay-sprites.js"></script>
 <script src="replay-effects.js"></script>
 <script src="replay-panel.js"></script>
+<script src="replay-chart.js"></script>
 <script src="replay-viewer.js"></script>
 <script src="replay-browser.js"></script>
 </body>
