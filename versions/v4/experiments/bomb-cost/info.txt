@@ -1,0 +1,17 @@
+bomb_cost: every bomb a player places in a simulation costs bomb_cost boxes, discounted like
+the other terms (src/reward.rs Tally::bombs, commit 522a18c, off by default). Both profiles.
+
+Why: replay timeline "bomb worth" (commit cc21a66) replays each bomb against not placing it,
+with no later bomb. Over 222 Legend games of v3 + v4, ours vs the opponents:
+- 2p boxes per bomb 0.67 vs 1.16, bombs worth no box 50% vs 22%
+- 3p 0.69 vs 1.13, 52% vs 24%;  4p 0.60 vs 1.05, 57% vs 26%
+Boxes taken from others ~0.3 per game on both sides, so stealing (idea C) is not the gap.
+In the games we survived and lost, the box gap opens from turn 20 to 60 (2p +5.3 at the end);
+items at turn 40 are even. Placing a bomb is free in the search today.
+
+Arena bomb_cost=0.15 and 0.3 vs v4, 120 games, 20 ms, seeds 7/11/13 (logs/arena-bomb-cost.txt).
+Arena B = bomb_cost vs A = v4, avg-rank gain of B (logs/arena-bomb-cost.txt):
+- 0.15: 2p -0.10 / -0.09 / -0.15   3p -0.06 / +0.23 / -0.05   4p -0.09 / -0.06 / -0.03
+- 0.3:  2p -0.35 / -0.18 / -0.16   3p -0.26 / -0.18 / +0.02   4p -0.31 / -0.26 / -0.10
+Worse on 16 of 18 runs, and worse the higher the cost: the "worthless" bombs are worth
+something the box count misses (pressure, blocking, traps). Result: rejected.
