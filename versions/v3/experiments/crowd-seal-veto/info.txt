@@ -8,3 +8,9 @@ seal_veto=true a move with a way out is picked on all 5 turns.
 Arena 3p/4p vs v3 queued (logs/arena-crowd-seal-veto.txt); the user chose to test by submitting.
 2026-11-28 bot.rs from commit 09c8eae — v3 + crowd.seal_veto=true
 Submitted as 41838632 (src also holds the F/G code, off: same play as v3 apart from the veto).
+
+Arena vs v3, 120 games, 20 ms, 12 threads, avg-rank gain of the veto (logs/arena-crowd-seal-veto.txt):
+- 3p seeds 7/11/13/17/19/23: -0.15 / -0.08 / -0.14 / -0.15 / -0.10 / -0.27 (deaths 0.11-0.19 vs 0.17-0.24)
+- 4p seeds 7/11/13:          -0.35 / -0.48 / -0.39
+Fewer deaths in 3p but a worse rank everywhere: the veto gives up too many box-taking bombs.
+Caveat: self-play. Legend at 17%: rank 437/809 (too early to judge).
