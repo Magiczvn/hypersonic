@@ -1,5 +1,5 @@
 // Board rendering, animation and controls of replay-viewer.html. Loads after
-// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-panel.js and replay-chart.js.
+// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-panel.js, replay-chart.js and replay-search.js.
 "use strict";
 
 const canvas = document.getElementById("board");
@@ -89,6 +89,7 @@ function go(n) {
   t = next;
   updatePanel(game, t);
   drawChart(game, t);
+  requestSearch(game, t);
   if (t === game.frames.length - 1) stop();
 }
 
@@ -102,17 +103,20 @@ function togglePlay() {
   $("play").textContent = "⏸";
 }
 
-function load(text, name) {
+/** `log`: path under logs/ when opened from the log browser (enables the bot search box). */
+function load(text, name, log = null) {
   try {
     const g = JSON.parse(text);
     if (!Array.isArray(g.frames) || !g.frames.length) throw new Error("no frames");
     stop();
+    g.log = log;
     game = g; t = 0; anim = null;
     $("slider").max = g.frames.length - 1;
     buildPanel(g);
     setChips(g, name);
     updatePanel(g, 0);
     drawChart(g, 0);
+    requestSearch(g, 0);
   } catch (e) {
     alert(`Cannot read ${name}: ${e.message}`);
   }

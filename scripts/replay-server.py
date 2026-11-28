@@ -7,6 +7,9 @@ Serves viewer/ and a small JSON API (127.0.0.1 only, read-only):
   GET /api/dirs                  folders of logs/ holding game logs, with a version label
   GET /api/games?dir=<folder>    the games of a folder: players, our place, turns
   GET /api/replay?log=<path>     `replay <log> json` for one log (built into target-viewer/)
+  GET /api/search?log=<path>&turn=<t>[&iters=<n>]
+                                 our bot's search at turn t, run by the version that played the
+                                 game (scripts/version_replay.py), else by the current source
 Paths are relative to logs/ and must stay inside it.
 """
 import argparse
@@ -19,6 +22,8 @@ import re
 import subprocess
 import urllib.parse
 import webbrowser
+
+import version_replay
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGS = (ROOT / "logs").resolve()
@@ -42,16 +47,9 @@ def is_game_log(path: pathlib.Path) -> bool:
         return fh.readline().startswith("game ")
 
 
-@functools.lru_cache(maxsize=1)
 def version_labels() -> dict:
-    """Submission id -> version or experiment folder, from versions/**/info.txt.
-    A version (versions/vN/info.txt) wins over the experiment it came from."""
-    labels = {}
-    for info in sorted((ROOT / "versions").glob("**/info.txt"), key=lambda p: (len(p.parts), str(p))):
-        name = "/".join(info.parent.relative_to(ROOT / "versions").parts).replace("experiments/", "")
-        for sub in re.findall(r"(?:submission|[Ss]ubmitted as) (\d{8})", info.read_text(encoding="utf-8", errors="replace")):
-            labels.setdefault(sub, name)
-    return labels
+    """Submission id -> version or experiment folder (versions/**/info.txt)."""
+    return {sub: label for sub, (label, _) in version_replay.submissions().items()}
 
 
 def list_dirs() -> list:
@@ -105,6 +103,17 @@ def replay_json(rel: str) -> bytes:
     return done.stdout
 
 
+def search_json(query: dict) -> dict:
+    log = inside_logs(query.get("log", [""])[0])
+    if log.suffix != ".log" or not log.is_file():
+        raise ValueError("not a log file")
+    try:
+        turn, iters = int(query.get("turn", [""])[0]), int(query.get("iters", ["20000"])[0])
+    except ValueError:
+        raise ValueError("turn and iters must be integers") from None
+    return version_replay.search(log, turn, iters, REPLAY)
+
+
 class Server(http.server.ThreadingHTTPServer):
     # SO_REUSEADDR on Windows lets a second server bind the same port: a second launch must
     # fail to bind instead, so that it opens the viewer already running.
@@ -129,15 +138,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = json.dumps(list_games(query.get("dir", [""])[0])).encode()
             elif url.path == "/api/replay":
                 body = replay_json(query.get("log", [""])[0])
+            elif url.path == "/api/search":
+                body = json.dumps(search_json(query)).encode()
             else:
                 return self.send_error(404)
-        except (ValueError, OSError, subprocess.TimeoutExpired) as err:
+        except (ValueError, OSError, subprocess.SubprocessError) as err:
             return self.send_error(400, str(err))
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def end_headers(self):
+        # Revalidate viewer files on every load: an updated viewer otherwise mixes old and new scripts.
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
 
     def log_message(self, fmt, *args):  # keep the console quiet
         pass

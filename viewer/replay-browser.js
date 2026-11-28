@@ -47,7 +47,7 @@ async function openGame(i) {
   try {
     const data = await fetch(`/api/replay?log=${encodeURIComponent(g.log)}`);
     if (!data.ok) throw new Error(`${data.status} ${data.statusText}`);
-    load(await data.text(), `${g.game} · ${g.log}`);
+    load(await data.text(), `${g.game} · ${g.log}`, g.log);
   } catch (e) {
     $("chips").innerHTML = `<span class="chip"><b>${escapeHtml(g.game)}</b> ${escapeHtml(e.message)}</span>`;
   }
