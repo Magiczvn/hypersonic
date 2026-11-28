@@ -121,6 +121,23 @@ function drawBomb(g, x, y, owner, timer, t) {
   g.fillText(String(timer), cx, cy + 1);
 }
 
+/** Name tag centred above the robot drawn at (px, py), text in the player's color. Kept inside
+ *  the board: on the top row the tag goes below the robot. Long names are shortened. */
+function drawNameTag(g, px, py, p, name, alpha) {
+  const text = name.length > 12 ? name.slice(0, 11) + "…" : name;
+  g.save();
+  g.globalAlpha = alpha;
+  g.font = "600 11px 'Segoe UI', system-ui";
+  const w = g.measureText(text).width + 12, h = 16;
+  const x = Math.min(Math.max(px + CELL / 2 - w / 2, 2), GRID_W * CELL - w - 2);
+  const y = py - 12 < 2 ? py + CELL - 2 : py - 12;
+  g.fillStyle = "rgba(12,15,20,.82)"; roundRect(g, x, y, w, h, 8); g.fill();
+  g.strokeStyle = PLAYER_COLORS[p]; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = PLAYER_COLORS[p]; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, x + w / 2, y + h / 2 + 0.5);
+  g.restore();
+}
+
 /** A player: rounded robot in its color, eyes looking in `dir`, bobbing by `bob` pixels. */
 function drawPlayer(g, px, py, p, isMe, dir, bob) {
   const cx = px + CELL / 2, cy = py + CELL / 2 - bob, col = PLAYER_COLORS[p];

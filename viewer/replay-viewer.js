@@ -43,6 +43,7 @@ function drawBoard(now) {
   }
   for (const [x, y, owner, tm] of f.bombs) drawBomb(ctx, x * CELL, y * CELL, owner, tm, secs);
   if (prev) drawDebris(ctx, prev, f, p);
+  const tags = []; // name tags drawn last, above flames and other robots
   f.players.forEach(([x, y, alive], i) => {
     const before = prev && prev.players[i];
     let dir = [0, 0], fx = x, fy = y, alpha = 1;
@@ -60,8 +61,11 @@ function drawBoard(now) {
     ctx.globalAlpha = alpha;
     drawPlayer(ctx, fx * CELL + stack * 6, fy * CELL - stack * 6, i, i === game.me, dir, bob);
     ctx.globalAlpha = 1;
+    // Stacked players get their tags one above the other.
+    tags.push([fx * CELL, fy * CELL - stack * 17, i, alpha]);
   });
   if (prev) drawFlames(ctx, burned, p);
+  for (const [px, py, i, alpha] of tags) drawNameTag(ctx, px, py, i, game.names[i], alpha);
   ctx.restore();
 }
 
