@@ -2,7 +2,7 @@
 //! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
 
 use crate::game::{State, ITEM_BOMB, N, P};
-use crate::heuristic::{bombing_potential, distances, rival_distances, FAR};
+use crate::heuristic::{bombing_potential, distances, rival_distances, Spots, FAR};
 use crate::search_config::SearchConfig;
 
 const REWARD_SCALE: f32 = 0.2;
@@ -103,7 +103,10 @@ impl Tally {
         for p in (0..P).filter(|&p| s.players[p].alive) {
             // `contest` < 1: spots a rival reaches first are worth less (versions/v4/experiments/contest).
             let rival = (cfg.contest < 1.0).then(|| rival_distances(&s, &dist, p));
-            let potential = bombing_potential(&s, p, &dist[p], rival.as_ref().map(|r| (r, cfg.contest)));
+            // `spots` > 1: one spot per bomb in hand, up to `spots` (versions/v5/experiments/multi-spot).
+            let count = (cfg.spots as usize).min(s.players[p].bombs_left as usize).max(1);
+            let opt = Spots { rival: rival.as_ref().map(|r| (r, cfg.contest)), count, decay: cfg.spot_decay };
+            let potential = bombing_potential(&s, p, &dist[p], opt);
             self.score[p] += self.discount * per_box[p] * cfg.potential_weight * potential;
         }
     }
