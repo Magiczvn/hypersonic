@@ -55,6 +55,9 @@ pub struct SearchConfig {
     pub box_lead: f32,
     /// Weight of the leaf "bombing potential" heuristic.
     pub potential_weight: f32,
+    /// Factor on a leaf bombing spot that a rival reaches strictly sooner (1 = off): with
+    /// boxes scarce mid-game, a spot someone else gets to first is not ours.
+    pub contest: f32,
     /// true: a player's root move skips actions that leave it no way out even if the
     /// others stand still (`escape.rs`), when another action keeps one.
     pub seal_veto: bool,
@@ -106,6 +109,7 @@ impl Default for SearchConfig {
             box_slope: 0.0,
             box_lead: 0.0,
             potential_weight: 0.768, // GA, was 0.5
+            contest: 1.0,
             seal_veto: false,
             seal_trade: false,
             rollout_escape: false,
@@ -152,6 +156,7 @@ impl SearchConfig {
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
+            "contest" => c.contest = num(key, value)?,
             "box_slope" => c.box_slope = num(key, value)?,
             "box_lead" => c.box_lead = num(key, value)?,
             "seal_veto" => c.seal_veto = num(key, value)?,
@@ -177,6 +182,9 @@ impl SearchConfig {
         }
         if self.bomb_odds == 0 || self.box_odds == 0 {
             return Err("bomb_odds and box_odds must be >= 1".into());
+        }
+        if !(0.0..=1.0).contains(&self.contest) {
+            return Err("contest must be 0..=1".into());
         }
         if self.box_share > 4 || self.box_who > 2 {
             return Err("box_share must be 0..=4 and box_who 0..=2".into());

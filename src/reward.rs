@@ -1,8 +1,8 @@
 //! Score bookkeeping of one search iteration: what every simulated player earned
 //! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
 
-use crate::game::{State, ITEM_BOMB, P};
-use crate::heuristic::bombing_potential;
+use crate::game::{State, ITEM_BOMB, N, P};
+use crate::heuristic::{bombing_potential, distances, rival_distances, FAR};
 use crate::search_config::SearchConfig;
 
 const REWARD_SCALE: f32 = 0.2;
@@ -99,8 +99,12 @@ impl Tally {
             }
             s.act([0; P]);
         }
+        let dist: [[u8; N]; P] = std::array::from_fn(|p| if s.players[p].alive { distances(&s, p) } else { [FAR; N] });
         for p in (0..P).filter(|&p| s.players[p].alive) {
-            self.score[p] += self.discount * per_box[p] * cfg.potential_weight * bombing_potential(&s, p);
+            // `contest` < 1: spots a rival reaches first are worth less (versions/v4/experiments/contest).
+            let rival = (cfg.contest < 1.0).then(|| rival_distances(&s, &dist, p));
+            let potential = bombing_potential(&s, p, &dist[p], rival.as_ref().map(|r| (r, cfg.contest)));
+            self.score[p] += self.discount * per_box[p] * cfg.potential_weight * potential;
         }
     }
 
