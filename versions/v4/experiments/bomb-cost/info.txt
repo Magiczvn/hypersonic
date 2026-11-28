@@ -15,3 +15,4 @@ Arena B = bomb_cost vs A = v4, avg-rank gain of B (logs/arena-bomb-cost.txt):
 - 0.3:  2p -0.35 / -0.18 / -0.16   3p -0.26 / -0.18 / +0.02   4p -0.31 / -0.26 / -0.10
 Worse on 16 of 18 runs, and worse the higher the cost: the "worthless" bombs are worth
 something the box count misses (pressure, blocking, traps). Result: rejected.
+Code removed by revert of 522a18c on 2026-11-28 (rejected); the last commit with it is cd80fa3.

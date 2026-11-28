@@ -180,7 +180,6 @@ impl Search {
             let acts = self.choose_actions(&s, &mut walk);
             let picked = s.act(acts);
             tally.items(&cfg, &s, &picked);
-            tally.bombs(&cfg, &s);
             tally.end_round(&cfg);
         }
         if !game_over {
