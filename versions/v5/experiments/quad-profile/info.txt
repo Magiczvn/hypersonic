@@ -1,0 +1,12 @@
+quad-profile: a 4th search profile, `quad`, played with 4 players alive and boxes left
+(src/search_profiles.rs Profiles::for_root); 3 alive keeps `crowd`. Defaults to a copy of crowd,
+so the default bot plays as v5 (replay 930256429 turn 30, 5000 iterations, seed 3: identical).
+Spec keys: `quad.x` sets quad only (applied last), `crowd.x` sets crowd and quad, bare keys all.
+scripts/ga-tune.py --profile quad: 4p arena only, starts from CROWD_DEFAULTS.
+
+Why: v5 4p Legend avg rank 1.19 (v4 0.88, v3 0.95); 30/36 games alive at the end, lost on boxes
+(gap -1.28 at turn 40). The crowd profile was GA-tuned on 3p and 4p together; 4 trees share the
+budget and boxes are split four ways, so 4p may want another depth / gamma / potential.
+
+GA: --profile quad --pop 10 --gens 6 --threads 12, genes depth,gamma,ucb,item,death,win,potential,
+bomb_odds,box_slope (logs/ga-quad).

@@ -1,6 +1,6 @@
 """Genetic tuning of SearchConfig parameters with the local arena.
 
-Tunes one profile of the bot (`--profile duel`: 2 players alive, `crowd`: 3+) at a time.
+Tunes one profile of the bot (`--profile duel`: 2 players alive, `crowd`: 3+, `quad`: 4 alive) at a time.
 Each candidate plays the default (seat-swapped, `--b duel.depth=...`) in batches of the
 profile's player counts (duel: 2p; crowd: 3p and 4p, which turn into duels late). Fitness = mean of (A avg rank - B avg rank) / (players - 1) over every
 batch it played: > 0 means better than the default. All candidates of a generation
@@ -8,7 +8,7 @@ use the same seed; survivors play again on each new generation's seed, so lucky
 one-off scores fade out. State is saved after every evaluation (resume by rerunning).
 
 Usage:
-  python scripts/ga-tune.py --profile duel|crowd [--pop 12] [--gens 8] [--games 120] [--ms 20]
+  python scripts/ga-tune.py --profile duel|crowd|quad [--pop 12] [--gens 8] [--games 120] [--ms 20]
   python scripts/ga-tune.py --profile duel --validate "depth=17,item=1.2" [--seeds 5]   # fresh seeds
   python scripts/ga-tune.py --profile crowd --genes death,box_slope   # tune only these genes
 
@@ -40,7 +40,7 @@ DUEL_DEFAULTS = {"item": 1.5, "death": 3.291}
 # Current crowd profile (src/search_profiles.rs), for `--genes` runs.
 CROWD_DEFAULTS = {"depth": 13, "gamma": 0.994, "ucb": 0.791, "item": 1.165, "death": 2.0, "win": 0.753,
                   "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25, "box_lead": 0.0}
-PLAYERS = {"duel": [2], "crowd": [3, 4]}
+PLAYERS = {"duel": [2], "crowd": [3, 4], "quad": [4]}
 PROFILE = "crowd"  # set from --profile in main()
 LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
 
@@ -131,7 +131,7 @@ def run_ga(args) -> None:
         default = {k: v[3] for k, v in SPACE.items()}
         if PROFILE == "duel":
             default.update(DUEL_DEFAULTS)
-        elif args.genes:
+        elif args.genes or PROFILE == "quad":  # quad starts as a copy of crowd
             default.update({k: v for k, v in CROWD_DEFAULTS.items() if k in SPACE})
         pop = [new_individual(default)] + [new_individual(mutate(default, 1.0, rng)) for _ in range(args.pop - 1)]
         state = {"gen": 0, "pop": pop, "rng": None}
@@ -171,7 +171,7 @@ def main() -> None:
     p.add_argument("--games", type=int, default=120)
     p.add_argument("--ms", type=int, default=20)
     p.add_argument("--threads", type=int, default=8)
-    p.add_argument("--profile", choices=["duel", "crowd"], required=True)
+    p.add_argument("--profile", choices=["duel", "crowd", "quad"], required=True)
     p.add_argument("--players", type=lambda s: [int(n) for n in s.split(",")], help="default: by profile")
     p.add_argument("--seed", type=int, default=5000)
     p.add_argument("--rng", type=int, default=1)
