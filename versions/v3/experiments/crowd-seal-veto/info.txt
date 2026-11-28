@@ -1,0 +1,8 @@
+crowd.seal_veto: with 3+ players alive, the root move skips actions that leave us no way out even
+if the others stand still (src/escape.rs sealed_mask), when another action keeps one. On top of v3.
+
+Why (plans/reports/analysis-261128-0813-v3-three-player-games.md): v3 won 4 of 26 3p games on
+Legend. All 7 deaths were by our own bombs, 5 of them self-sealed (4 also killed one opponent,
+handing the game to the third player). Replays: v2's rollout plays the same fatal moves; with
+seal_veto=true a move with a way out is picked on all 5 turns.
+Arena 3p/4p vs v3 queued (logs/arena-crowd-seal-veto.txt); the user chose to test by submitting.
