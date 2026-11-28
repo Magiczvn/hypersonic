@@ -1,0 +1,20 @@
+multi-spot: the leaf bombing potential sums up to `spots` spots (one per bomb in hand), picked
+greedily: best boxes/(dist+2) spot, its boxes marked used, repeat; the k-th extra spot weighs
+spot_decay^k (src/heuristic.rs bombing_potential / later_spot_weight, keys spots, spot_decay;
+spots 1 = off, the default). Default output identical to v5 (replay 930090792 turn 60 and
+930256429 turn 30, 5000 iterations, seed 3); search speed unchanged.
+
+Why: Legend 4p games are box races lost by ~1.5 boxes (v5: 30/36 games alive at the end, gap to
+the best opponent -1.28 at turn 40, -2.39 at turn 80); our bombs hit 0.60 boxes each vs 1.05 for
+the opponents (57% hit nothing). The duel phase is rare in 4p (4/36 games): contest is not the cause.
+With max over spots, a cell near one good spot is worth as much as one among several clusters.
+Arena crowd.spots=2 and 3 (spot_decay 0.5) vs v5, 120 games, 20 ms, seeds 7/11/13
+(logs/arena-multi-spot.txt). Avg-rank gain of B:
+- spots=2: 3p -0.22 / -0.23 / -0.07   4p -0.14 / -0.07 / -0.03
+- spots=3: 3p -0.12 / +0.09 / -0.17   4p -0.04 / -0.06 / -0.05
+11 of 12 behind; deaths unchanged. Boxes/seat slightly lower (3p seed 7: 15.6 vs 15.9).
+spot_decay=0.25, same arena (logs/arena-multi-spot-025.txt):
+- spots=2: 3p -0.15 / +0.02 / -0.04   4p -0.09 / +0.21 / -0.09   (means 3p -0.06, 4p +0.01)
+- spots=3: 3p -0.25 / -0.18 / -0.07   4p -0.05 / -0.21 / +0.09   (means 3p -0.17, 4p -0.06)
+Still behind or within noise; no setting helps 4p.
+Verdict: rejected (user, 2026-11-29). Code removed from src/ in 48c665d; last commit with it: 24e58f9.
