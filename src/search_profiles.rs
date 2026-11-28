@@ -59,6 +59,10 @@ impl Default for Profiles {
             // +0.062 over 5 fresh seeds; 4p unchanged (logs/validate-duel-item-caps.txt).
             bomb_cap: 4,
             range_cap: 5,
+            // Experiment (versions/v4/experiments/contest): leaf bombing spots the opponent
+            // reaches first are worth 0.75. Arena 2p vs v4: 7 ahead, 1 even over 8 seeds
+            // (+0.062 on 5 fresh ones); crowd within noise, so off there.
+            contest: 0.75,
             ..base
         };
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
