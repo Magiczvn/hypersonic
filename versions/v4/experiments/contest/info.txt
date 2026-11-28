@@ -12,3 +12,6 @@ Arena B = contest vs A = v4, avg-rank gain of B (logs/arena-contest.txt):
 - 0.75: 2p +0.07 / +0.05 / +0.00   3p +0.02 / -0.04 / -0.07   4p -0.13 / +0.15 / -0.05
 Means: 0.5 2p +0.02 3p -0.02 4p -0.03; 0.75 2p +0.04 3p -0.03 4p -0.01. Within noise, deaths
 unchanged. 0.75 never behind in 2p (3 seeds).
+duel.contest=0.75 on 5 fresh seeds, 2p (ga-tune.py --validate, logs/validate-duel-contest.txt):
++0.050 / +0.090 / +0.010 / +0.140 / +0.020, mean +0.062. With seeds 7/11/13: 8 runs, 7 ahead,
+1 even. Candidate: duel.contest=0.75 (crowd off).
