@@ -1,0 +1,16 @@
+item_void: a player eliminated in a simulation loses the value of the items it picked in it
+(src/reward.rs Tally, key item_void, commit 956c63c, off by default). Both profiles.
+
+Why: game 929854019 (v3, 3p), turn 46: the bot planted a bomb and walked up a dead end to pick a
+range and a bomb item (2 x 1.165 = 2.33 > crowd death 2.0); the chain (10,8) -> (8,8) -> new bomb
+went off 2 rounds later and killed it (and the opponent at its side). Replays of turn 46: crowd
+death=5 or items worth 0 pick `left` (safe); death 3.291 or trade=true still pick up+bomb.
+
+Replays of v3's 5 self-sealing 3p deaths (20000 iterations, 3 seeds), our move without -> with:
+- 929854019 t46  up+bomb x3            -> left x3
+- 929836650 t30  left, left+bomb x2    -> left x3
+- 929841405 t58  down+bomb x3          -> down+bomb x3 (not fixed)
+- 929859243 t42  right+bomb x3         -> down x3
+- 929918296 t63  down+bomb x3          -> down x3
+Baseline of the replays: src defaults = 41838816 (crowd box_slope 0.25).
+Arena vs 41838816 queued after the GA (logs/arena-item-void.txt).
