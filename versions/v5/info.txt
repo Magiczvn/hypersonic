@@ -12,3 +12,7 @@ Per player count: games / win / avg rank (0 best) / we die
   4p 36 / 31% / 1.19 / 17%   (v4: 40 / 40% / 0.88 / 15%)
 Best rank so far. 2p/3p better than v4; 4p worse with the crowd profile unchanged (to watch).
 2p deaths of ours: 9 of 10 together with the opponent, all won on boxes.
+Known loss kept (user, 2026-11-29): game 930321033 turn 54, 2p at 13-13, down+bomb into the dead end
+(2,9) = a trade bet (duel trade=true: dying together with one more box wins), the opponent escaped.
+duel.seal_veto+seal_trade picks `right` there, but 9 of the 10 v5 2p deaths were won trades and
+seal_trade on v2 (41836237) ranked worse; left as is.
