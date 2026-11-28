@@ -15,12 +15,14 @@ pub struct Tally {
     /// Round of elimination (`ALIVE` if none) and its discounted penalty, for `cfg.trade`.
     died_at: [u8; P],
     penalty: [f32; P],
+    /// Discounted value of the items each player picked in this iteration (`cfg.item_void`).
+    picked: [f32; P],
     discount: f32,
 }
 
 impl Tally {
     pub fn new() -> Tally {
-        Tally { score: [0.0; P], died_at: [ALIVE; P], penalty: [0.0; P], discount: 1.0 }
+        Tally { score: [0.0; P], died_at: [ALIVE; P], penalty: [0.0; P], picked: [0.0; P], discount: 1.0 }
     }
 
     /// Credits what `State::explode` just did in `round`: boxes (`gains`), eliminations
@@ -40,6 +42,12 @@ impl Tally {
                 self.score[p] -= discount * cfg.death_value;
                 self.died_at[p] = round as u8;
                 self.penalty[p] = discount * cfg.death_value;
+                if cfg.item_void {
+                    // A dead player gets no use of its items: without this, items on the
+                    // way to a dead end paid for the death (game 929854019, turn 46).
+                    self.score[p] -= self.picked[p];
+                    self.picked[p] = 0.0;
+                }
             }
         }
         if cfg.mutual_value > 0.0 && (0..P).filter(died).count() > 1 {
@@ -61,7 +69,9 @@ impl Tally {
     /// Credits the items `State::act` just handed out (`picked`: item kind per player, 0 = none).
     pub fn items(&mut self, cfg: &SearchConfig, s: &State, picked: &[u8; P]) {
         for p in (0..P).filter(|&p| picked[p] != 0) {
-            self.score[p] += self.discount * item_worth(cfg, s, p, picked[p]);
+            let worth = self.discount * item_worth(cfg, s, p, picked[p]);
+            self.score[p] += worth;
+            self.picked[p] += worth;
         }
     }
 
@@ -203,6 +213,22 @@ mod tests {
         assert_eq!(behind_leader(&scored, &alive, 0), 4, "the dead player's boxes are ignored");
         assert_eq!(behind_leader(&scored, &alive, 1), -2, "the leader is ahead of the next best");
         assert_eq!(behind_leader(&scored, &[true, false, false, false], 0), 0, "alone");
+    }
+
+    #[test]
+    fn items_of_a_dead_player_are_void() {
+        let score_after_pick_and_death = |item_void: bool| {
+            let cfg = SearchConfig { item_void, bomb_item: 1.0, death_value: 2.0, ..Default::default() };
+            let mut s = State::empty();
+            s.players[0].bombs_left = 2;
+            let mut tally = Tally::new();
+            tally.items(&cfg, &s, &[ITEM_BOMB, 0, 0, 0]);
+            s.players[0].alive = false;
+            tally.explosions(&cfg, &s, &[true, true, false, false], &[0; P], 1);
+            tally.score[0]
+        };
+        assert_eq!(score_after_pick_and_death(false), 1.0 - 2.0);
+        assert_eq!(score_after_pick_and_death(true), -2.0, "the item no longer counts");
     }
 
     #[test]
