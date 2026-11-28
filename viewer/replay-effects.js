@@ -69,6 +69,43 @@ function drawDebris(g, prev, f, p) {
   }
 }
 
+/** Blast of `bomb` and of the bombs it sets off, for the bomb under the mouse, with a summary
+ *  pill: when the chain goes off (its lowest timer), its bombs, and the crates and players hit. */
+function drawChainHover(g, frame, bomb, names, t) {
+  const { cells, bombs } = chainBlast(frame, [bomb]);
+  const color = PLAYER_COLORS[bomb[2]];
+  const a = 0.28 + 0.1 * Math.sin(t * TAU * 2);
+  g.save();
+  for (const [x, y] of cells) {
+    g.globalAlpha = a; g.fillStyle = color; g.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+    g.globalAlpha = 0.9; g.strokeStyle = color; g.lineWidth = 2; g.strokeRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6);
+  }
+  g.globalAlpha = 1; g.strokeStyle = "#fff"; g.lineWidth = 2; g.setLineDash([4, 3]);
+  for (const [x, y] of bombs) { g.beginPath(); g.arc(x * CELL + CELL / 2, y * CELL + CELL / 2 + 4, 19, 0, TAU); g.stroke(); }
+  g.restore();
+  const hitSet = new Set(cells.map(([x, y]) => y * GRID_W + x));
+  const crates = cells.filter(([x, y]) => "#rb".includes(cellAt(frame, x, y))).length;
+  const victims = frame.players.map((pl, p) => pl[2] && hitSet.has(pl[1] * GRID_W + pl[0]) ? names[p] : null).filter(Boolean);
+  const timer = Math.min(...bombs.map(b => b[3]));
+  const parts = [`in ${timer}`, `${bombs.length} bomb${bombs.length > 1 ? "s" : ""}`, `${crates} crate${crates === 1 ? "" : "s"}`];
+  if (victims.length) parts.push(`hits ${victims.join(", ")}`);
+  drawPill(g, bomb[0] * CELL + CELL / 2, bomb[1] * CELL - 14, parts.join(" · "), color);
+}
+
+/** Text pill centred at `cx`, top at `y`, kept inside the board. */
+function drawPill(g, cx, y, text, color) {
+  g.save();
+  g.font = "600 12px 'Segoe UI', system-ui";
+  const w = g.measureText(text).width + 16, h = 20;
+  const x = Math.min(Math.max(cx - w / 2, 2), GRID_W * CELL - w - 2);
+  const top = Math.min(Math.max(y, 2), GRID_H * CELL - h - 2);
+  g.fillStyle = "rgba(12,15,20,.92)"; roundRect(g, x, top, w, h, 10); g.fill();
+  g.strokeStyle = color; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, x + w / 2, top + h / 2 + 0.5);
+  g.restore();
+}
+
 /** Small camera shake right after an explosion: [dx, dy] in pixels. */
 function shake(exploded, p) {
   if (!exploded || p >= 0.5) return [0, 0];

@@ -8,6 +8,8 @@ const $ = id => document.getElementById(id);
 let game = null, t = 0, timer = null;
 /** Step animation from frame t-1 to t: start time and duration in ms (null = none). */
 let anim = null;
+/** Board cell under the mouse ([x, y]) or null. */
+let hover = null;
 
 function fitCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -66,6 +68,9 @@ function drawBoard(now) {
   });
   if (prev) drawFlames(ctx, burned, p);
   for (const [px, py, i, alpha] of tags) drawNameTag(ctx, px, py, i, game.names[i], alpha);
+  const hovered = hover && f.bombs.find(b => b[0] === hover[0] && b[1] === hover[1]);
+  canvas.style.cursor = hovered ? "pointer" : "default";
+  if (hovered) drawChainHover(ctx, f, hovered, game.names, secs);
   ctx.restore();
 }
 
@@ -122,6 +127,12 @@ document.addEventListener("drop", e => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
   readFile(e.dataTransfer.files[0]);
 });
+canvas.addEventListener("mousemove", e => {
+  const r = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * GRID_W), y = Math.floor((e.clientY - r.top) / r.height * GRID_H);
+  hover = x >= 0 && y >= 0 && x < GRID_W && y < GRID_H ? [x, y] : null;
+});
+canvas.addEventListener("mouseleave", () => { hover = null; });
 $("first").onclick = () => go(0);
 $("prev").onclick = () => go(t - 1);
 $("next").onclick = () => go(t + 1);

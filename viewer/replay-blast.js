@@ -24,18 +24,24 @@ function blastCells(frame, bomb) {
   return cells;
 }
 
-/** Cells hit at the start of the next round: bombs at timer 1 and every bomb they chain. */
-function explodingCells(frame) {
-  const pending = frame.bombs.filter(b => b[3] === 1);
+/** Blast of `start` bombs and of every bomb they set off: { cells: [x, y][], bombs: bomb[] }. */
+function chainBlast(frame, start) {
+  const pending = [...start];
   const fired = new Set(pending.map(([x, y]) => y * GRID_W + x));
+  const bombs = [...start];
   const hit = new Map(); // key -> [x, y]
   while (pending.length) {
     for (const [x, y] of blastCells(frame, pending.pop())) {
       const key = y * GRID_W + x;
       hit.set(key, [x, y]);
       const chained = frame.bombs.find(b => b[0] === x && b[1] === y);
-      if (chained && !fired.has(key)) { fired.add(key); pending.push(chained); }
+      if (chained && !fired.has(key)) { fired.add(key); pending.push(chained); bombs.push(chained); }
     }
   }
-  return [...hit.values()];
+  return { cells: [...hit.values()], bombs };
+}
+
+/** Cells hit at the start of the next round: bombs at timer 1 and every bomb they chain. */
+function explodingCells(frame) {
+  return chainBlast(frame, frame.bombs.filter(b => b[3] === 1)).cells;
 }
