@@ -1,0 +1,13 @@
+v3 — submission 41837076 (2026-11-28), git tag v3 = commit 6d45240.
+Base of every experiment in versions/v3/experiments/. Came from versions/v2/experiments/rollout-escape.
+
+Contents (vs v2): rollout_escape on in both profiles: a rollout player in danger with no safe
+neighbor steps toward the nearest safe cell (src/rollout.rs escape_moves) instead of at random.
+
+Legend: rank 340/809 (24.80 points; v2 346). 110 battles.
+Per player count: games / win / avg rank (0 best) / we die / opponents die
+  2p 41 / 56% / 0.44 / 24% / 34%   (v2: 43 / 51% / 0.49 / 30% / 40%)
+  3p 26 / 15% / 1.08 / 27% / 17%   (v2: 24 / 54% / 0.58 / 21% / 35%)
+  4p 43 / 40% / 0.95 / 14% / 28%   (v2: 43 / 42% / 0.91 / 28% / 33%)
+Better than v2 in 2p and on 4p deaths; 3p much worse (4 wins in 26, small sample, not yet
+looked at; the arena has no 3-player games).

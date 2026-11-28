@@ -14,3 +14,5 @@ Arena D vs each, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain of D
 Largest and steadiest arena gain so far in 2p. Caveat: self-play; a better opponent model
 helps most against bots that play like ours.
 2026-11-28 bot.rs from commit 6d45240 — bot.rs from commit 6d45240 - v2 + rollout_escape=true in both profiles (option D)
+Legend 100% (2026-11-28 08:08): rank 340/809, 24.80 points (logs/follow-d-41837076.txt).
+v2 ended at 346; B was at 420 when replaced at 60%.
