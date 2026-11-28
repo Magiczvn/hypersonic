@@ -1,0 +1,14 @@
+contest: at a search leaf, a bombing spot that a rival (nearest other living player) reaches
+strictly sooner is worth contest times its value in bombing_potential (src/heuristic.rs,
+commit 49f6964; 1 = off, the default). Both profiles. Default output identical to v4
+(replay 930090792 turn 60, 5000 iterations, seed 3); search speed unchanged.
+
+Why: in the Legend games we survived and lost (v3 + v4), the box gap opens from turn 20 to 60
+while items are even; the leaf potential counted any box as ours, even one a rival is nearer to.
+
+Arena contest=0.5 and 0.75 vs v4, 120 games, 20 ms, seeds 7/11/13 (logs/arena-contest.txt).
+Arena B = contest vs A = v4, avg-rank gain of B (logs/arena-contest.txt):
+- 0.5:  2p -0.06 / +0.05 / +0.06   3p -0.06 / +0.10 / -0.10   4p +0.07 / -0.08 / -0.07
+- 0.75: 2p +0.07 / +0.05 / +0.00   3p +0.02 / -0.04 / -0.07   4p -0.13 / +0.15 / -0.05
+Means: 0.5 2p +0.02 3p -0.02 4p -0.03; 0.75 2p +0.04 3p -0.03 4p -0.01. Within noise, deaths
+unchanged. 0.75 never behind in 2p (3 seeds).
