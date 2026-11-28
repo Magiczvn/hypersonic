@@ -10,6 +10,10 @@ one-off scores fade out. State is saved after every evaluation (resume by rerunn
 Usage:
   python scripts/ga-tune.py --profile duel|crowd [--pop 12] [--gens 8] [--games 120] [--ms 20]
   python scripts/ga-tune.py --profile duel --validate "depth=17,item=1.2" [--seeds 5]   # fresh seeds
+  python scripts/ga-tune.py --profile crowd --genes death,box_slope   # tune only these genes
+
+With `--genes`, the other genes are left out of the spec (they keep the profile's values) and the
+tuned ones start from the profile's current values (CROWD_DEFAULTS / DUEL_DEFAULTS).
 """
 import argparse
 import json
@@ -25,12 +29,16 @@ SPACE = {
     "gamma": (0.85, 1.0, False, 0.975),
     "ucb": (0.3, 1.6, False, 0.618),
     "item": (0.3, 3.0, False, 1.344),
-    "death": (2.0, 12.0, False, 5.0),
+    "death": (0.5, 12.0, False, 5.0),
     "win": (0.0, 10.0, False, 0.0),
     "potential": (0.0, 1.5, False, 0.768),
     "bomb_odds": (3, 20, True, 12),
+    "box_slope": (0.0, 1.0, False, 0.0),
 }
 DUEL_DEFAULTS = {"item": 1.5, "death": 3.291}
+# Current crowd profile (src/search_profiles.rs), for `--genes` runs.
+CROWD_DEFAULTS = {"depth": 13, "gamma": 0.994, "ucb": 0.791, "item": 1.165, "death": 2.0, "win": 0.753,
+                  "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25}
 PLAYERS = {"duel": [2], "crowd": [3, 4]}
 PROFILE = "crowd"  # set from --profile in main()
 LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
@@ -122,6 +130,8 @@ def run_ga(args) -> None:
         default = {k: v[3] for k, v in SPACE.items()}
         if PROFILE == "duel":
             default.update(DUEL_DEFAULTS)
+        elif args.genes:
+            default.update({k: v for k, v in CROWD_DEFAULTS.items() if k in SPACE})
         pop = [new_individual(default)] + [new_individual(mutate(default, 1.0, rng)) for _ in range(args.pop - 1)]
         state = {"gen": 0, "pop": pop, "rng": None}
     while state["gen"] < args.gens:
@@ -167,9 +177,17 @@ def main() -> None:
     p.add_argument("--out", help="default: logs/ga-<profile>")
     p.add_argument("--validate", help="config spec to check on fresh seeds instead of running the GA")
     p.add_argument("--seeds", type=int, default=5)
+    p.add_argument("--genes", help="comma list: tune only these genes of SPACE")
     args = p.parse_args()
     global PROFILE
     PROFILE = args.profile
+    if args.genes:
+        names = args.genes.split(",")
+        unknown = [n for n in names if n not in SPACE]
+        if unknown:
+            p.error(f"unknown genes: {unknown}")
+        for name in [n for n in SPACE if n not in names]:
+            del SPACE[name]
     args.players = args.players or PLAYERS[PROFILE]
     args.out = args.out or f"logs/ga-{PROFILE}"
     validate(args) if args.validate else run_ga(args)
