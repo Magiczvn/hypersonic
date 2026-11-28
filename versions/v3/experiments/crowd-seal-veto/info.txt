@@ -14,3 +14,4 @@ Arena vs v3, 120 games, 20 ms, 12 threads, avg-rank gain of the veto (logs/arena
 - 4p seeds 7/11/13:          -0.35 / -0.48 / -0.39
 Fewer deaths in 3p but a worse rank everywhere: the veto gives up too many box-taking bombs.
 Caveat: self-play. Legend at 17%: rank 437/809 (too early to judge).
+Legend: replaced by box_slope=0.25 at 24% of the ranking games, rank 406/809 (22.45 points).

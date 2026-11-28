@@ -35,9 +35,10 @@ impl Default for Profiles {
             win_value: 0.753,
             potential_weight: 1.003,
             bomb_odds: 7,
-            // Experiment (versions/v3/experiments/crowd-seal-veto): 5 of v3's 7 deaths in 3p
-            // games were self-sealing bombs; the veto avoids all 5 in replay.
-            seal_veto: true,
+            // Experiment (versions/v3/experiments/box-value): a box is worth 1.25 with 3
+            // players alive, 1.5 with 4. Arena vs v3: 4p +0.32..+0.43, 3p -0.04..+0.21, more
+            // deaths. (crowd-seal-veto lost the arena everywhere: off.)
+            box_slope: 0.25,
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
