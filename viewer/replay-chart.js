@@ -1,4 +1,4 @@
-// Box-score chart under the timeline of replay-viewer.html: one step line per player
+// Box-score chart at the top of the side panel of replay-viewer.html: one step line per player
 // (frames[].players[p][5]), a cross where a player dies, a cursor on the shown turn.
 // Click or drag on it to seek. Loads after replay-panel.js, before replay-viewer.js.
 "use strict";
