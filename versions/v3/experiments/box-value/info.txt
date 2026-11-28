@@ -17,3 +17,11 @@ box_lead vs v3 (box_slope 0), 120 games, 20 ms, seeds 7/11/13 (logs/arena-box-le
 - box_lead=-0.5 (boxes worth more when leading) 2p -0.09 / +0.03 / +0.11   3p +0.07 / +0.14 / +0.01   4p +0.26 / +0.19 / +0.32
 Chasing the leader loses everywhere; the opposite sign wins in 3p/4p without more deaths
 (4p 0.10-0.13 vs 0.10-0.13). Not combined with box_slope yet.
+
+GA (scripts/ga-tune.py --profile crowd --genes death,box_slope,box_lead, pop 10, 6 generations,
+3p+4p batches of 120 games at 20 ms, vs 41838816; logs/ga-crowd-box-value/):
+- best +0.066 over 4 batches: crowd.death=2.3, box_slope=0.276, box_lead=-0.126
+- next +0.042 over 2 batches: crowd.death=3.22, box_slope=0.371, box_lead=0.089
+The early leader (death 2.328, slope 0.371, lead 0.101) faded from +0.054 to +0.028 over 6 batches.
+Gains are within noise: 41838816 (death 2.0, slope 0.25) is already in the good region; death=0.5
+lost badly (-0.37 in 3p). Best candidate still to validate on fresh seeds.
