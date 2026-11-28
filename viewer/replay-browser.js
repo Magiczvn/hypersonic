@@ -43,13 +43,13 @@ async function openGame(i) {
   browser.current = i;
   renderList();
   const g = list[i];
-  $("title").textContent = `${g.game} (loading…)`;
+  $("chips").innerHTML = `<span class="chip"><b>${escapeHtml(g.game)}</b> loading…</span>`;
   try {
     const data = await fetch(`/api/replay?log=${encodeURIComponent(g.log)}`);
     if (!data.ok) throw new Error(`${data.status} ${data.statusText}`);
     load(await data.text(), `${g.game} · ${g.log}`);
   } catch (e) {
-    $("title").textContent = `${g.game}: ${e.message}`;
+    $("chips").innerHTML = `<span class="chip"><b>${escapeHtml(g.game)}</b> ${escapeHtml(e.message)}</span>`;
   }
 }
 

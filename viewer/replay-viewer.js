@@ -1,5 +1,5 @@
-// Board rendering, animation and controls of replay-viewer.html.
-// Needs replay-blast.js (rules) and replay-sprites.js (drawing) loaded first.
+// Board rendering, animation and controls of replay-viewer.html. Loads after
+// replay-blast.js (rules), replay-sprites.js, replay-effects.js and replay-panel.js.
 "use strict";
 
 const canvas = document.getElementById("board");
@@ -17,22 +17,32 @@ function fitCanvas() {
 }
 
 const ease = p => p * p * (3 - 2 * p);
+const solid = c => c === "X" || "#rb".includes(c);
 
 function drawBoard(now) {
-  const f = game.frames[t];
+  const f = game.frames[t], secs = now / 1000;
   const prev = anim && t > 0 ? game.frames[t - 1] : null;
   const p = prev ? Math.min(1, (now - anim.start) / anim.dur) : 1;
   if (p >= 1) anim = null;
-  const pulse = (now / 700) % 1;
+  const burned = prev ? explodingCells(prev) : [];
+  const [sx, sy] = shake(burned.length > 0, p);
+  ctx.save();
+  ctx.clearRect(0, 0, GRID_W * CELL, GRID_H * CELL);
+  ctx.translate(sx, sy);
+  for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
+    ctx.drawImage((x + y) % 2 ? TILES.floorB : TILES.floorA, x * CELL, y * CELL, CELL, CELL);
+  }
+  for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) if (solid(cellAt(f, x, y))) drawCastShadow(ctx, x, y);
+  for (const [x, y] of explodingCells(f)) drawDanger(ctx, x, y, secs);
   for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
     const c = cellAt(f, x, y), px = x * CELL, py = y * CELL;
-    ctx.drawImage(c === "X" ? TILES.wall : "#rb".includes(c) ? TILES.box : TILES.floor, px, py);
-    if (c === "r" || c === "b") drawItem(ctx, px, py, c, true);
-    if (c === "1" || c === "2") drawItem(ctx, px, py, c, false);
+    if (c === "X") ctx.drawImage(TILES.wall, px, py, CELL, CELL);
+    else if ("#rb".includes(c)) ctx.drawImage(TILES.box, px, py, CELL, CELL);
+    if (c === "r" || c === "b") drawItem(ctx, px, py, c, true, secs);
+    if (c === "1" || c === "2") drawItem(ctx, px, py, c, false, secs);
   }
-  for (const [x, y] of explodingCells(f)) drawDanger(ctx, x * CELL, y * CELL, pulse);
-  if (prev && p < 1) for (const [x, y] of explodingCells(prev)) drawFlame(ctx, x * CELL, y * CELL, 1 - p);
-  for (const [x, y, owner, tm] of f.bombs) drawBomb(ctx, x * CELL, y * CELL, owner, tm, pulse);
+  for (const [x, y, owner, tm] of f.bombs) drawBomb(ctx, x * CELL, y * CELL, owner, tm, secs);
+  if (prev) drawDebris(ctx, prev, f, p);
   f.players.forEach(([x, y, alive], i) => {
     const before = prev && prev.players[i];
     let dir = [0, 0], fx = x, fy = y, alpha = 1;
@@ -46,10 +56,13 @@ function drawBoard(now) {
       alpha = 1 - p; // fades out the round it dies
     }
     const stack = f.players.slice(0, i).filter(q => q[0] === x && q[1] === y && q[2]).length;
+    const bob = 1.5 + 1.5 * Math.sin(secs * 4 + i * 1.7);
     ctx.globalAlpha = alpha;
-    drawPlayer(ctx, fx * CELL + stack * 6, fy * CELL - stack * 6, i, i === game.me, dir);
+    drawPlayer(ctx, fx * CELL + stack * 6, fy * CELL - stack * 6, i, i === game.me, dir, bob);
     ctx.globalAlpha = 1;
   });
+  if (prev) drawFlames(ctx, burned, p);
+  ctx.restore();
 }
 
 function loop(now) {
@@ -59,23 +72,13 @@ function loop(now) {
 
 function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-function panel() {
-  const f = game.frames[t];
-  $("rows").innerHTML = f.players.map(([, , alive, bombsLeft, range, boxes], p) =>
-    `<tr class="${alive ? "" : "dead"}"><td><span class="dot" style="background:${PLAYER_COLORS[p]}"></span>${p} ${escapeHtml(game.names[p])}${p === game.me ? " (me)" : ""}</td>` +
-    `<td>${boxes}</td><td>${bombsLeft}</td><td>${range}</td><td>${f.moves ? escapeHtml(f.moves[p]) : ""}</td></tr>`).join("");
-  $("bombs").textContent = f.bombs.map(([x, y, o, tm, r]) => `bomb (${x},${y}) owner ${o} timer ${tm} range ${r}`).join("\n") || "no bombs";
-  $("turn").textContent = `turn ${t} / ${game.frames.length - 1}`;
-  $("slider").value = t;
-}
-
 function go(n) {
   if (!game) return;
   const next = Math.max(0, Math.min(game.frames.length - 1, n));
   // Animate single steps forward; jumps and steps back show the frame at once.
-  anim = next === t + 1 ? { start: performance.now(), dur: Math.min(320, Number($("speed").value) * 0.85) } : null;
+  anim = next === t + 1 ? { start: performance.now(), dur: Math.min(420, Number($("speed").value) * 0.9) } : null;
   t = next;
-  panel();
+  updatePanel(game, t);
   if (t === game.frames.length - 1) stop();
 }
 
@@ -96,8 +99,9 @@ function load(text, name) {
     stop();
     game = g; t = 0; anim = null;
     $("slider").max = g.frames.length - 1;
-    $("title").textContent = name;
-    panel();
+    buildPanel(g);
+    setChips(g, name);
+    updatePanel(g, 0);
   } catch (e) {
     alert(`Cannot read ${name}: ${e.message}`);
   }
@@ -106,20 +110,28 @@ function load(text, name) {
 function readFile(file) { if (file) file.text().then(text => load(text, file.name)); }
 
 $("file").addEventListener("change", e => readFile(e.target.files[0]));
-const drop = $("drop");
-drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
-drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); readFile(e.dataTransfer.files[0]); });
+let dragDepth = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  readFile(e.dataTransfer.files[0]);
+});
 $("first").onclick = () => go(0);
 $("prev").onclick = () => go(t - 1);
 $("next").onclick = () => go(t + 1);
 $("play").onclick = togglePlay;
 $("slider").oninput = e => go(Number(e.target.value));
+// A death marker replays the step in which that player dies.
+$("markers").onclick = e => { if (e.target.dataset.t) { stop(); go(Number(e.target.dataset.t) - 1); go(t + 1); } };
 $("speed").onchange = () => { if (timer) { stop(); togglePlay(); } };
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" && e.target.type === "file") return;
+  if (e.target.tagName === "SELECT") return;
   if (e.key === "ArrowLeft") go(t - 1);
   else if (e.key === "ArrowRight") go(t + 1);
+  else if (e.key === "Home") go(0);
+  else if (e.key === "End" && game) go(game.frames.length - 1);
   else if (e.key === " ") { e.preventDefault(); togglePlay(); }
 });
 fitCanvas();
