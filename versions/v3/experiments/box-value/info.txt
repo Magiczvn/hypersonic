@@ -1,0 +1,11 @@
+Box value by players alive and by the gap to the leader (src/reward.rs box_value):
+  value = max(0.1, 1 + box_slope * (alive - 2) + box_lead * clamp(behind leader, -5, 5) / 5)
+Idea from the user: the more players, the more a box is worth. Keys box_slope, box_lead
+(commits f6f78d6, d8533ec), both 0 by default (then a box is worth exactly 1: same games as v3 at
+fixed iterations, 3p and 4p, logs/check-box-slope.txt). Tested on top of v3 (crowd.seal_veto off).
+
+Arena vs v3, 120 games, 20 ms, 12 threads, seeds 7/11/13, avg-rank gain (logs/arena-box-slope.txt):
+- box_slope=0.25  3p -0.04 / +0.21 / +0.13   4p +0.43 / +0.32 / +0.40   (deaths 3p 0.22-0.34 vs 0.17-0.27, 4p 0.17-0.26 vs 0.12-0.16)
+- box_slope=0.5   3p -0.23 / -0.08 / -0.03   4p +0.07 / -0.10 / +0.04   (deaths up to 0.43)
+box_slope=0.25 gives the largest 4p arena gain so far, but more deaths: self-play rewards risk
+(the crowd GA warning), so Legend deaths must be checked. 2p unchanged (a box is worth 1 there).
