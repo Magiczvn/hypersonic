@@ -3,6 +3,7 @@
 //!
 //! cargo run --release --bin replay -- logs/928445002.log 38 [--iters 20000] [--seed 1] [--cfg death=30]
 //! cargo run --release --bin replay -- logs/928445002.log timeline
+//! cargo run --release --bin replay -- logs/928445002.log json > replay.json   (viewer/replay-viewer.html)
 //!
 //! Turn t is the state our bot read on its t-th move (0-based; frame 2t+1 in a
 //! 2-player log). Needs a test-game log: only those carry our first-turn MAP dump.
@@ -37,6 +38,7 @@ mod search_profiles;
 #[path = "../../search_tree.rs"]
 mod search_tree;
 mod doom;
+mod export_json;
 mod timeline;
 
 use game::{idx, neighbor, xy, State, H, P, W};
@@ -107,14 +109,18 @@ fn print_state(s: &State, players: usize) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let (Some(path), Some(mode @ ("timeline" | "doom"))) = (args.first(), args.get(1).map(String::as_str)) {
+    if let (Some(path), Some(mode @ ("timeline" | "doom" | "json"))) = (args.first(), args.get(1).map(String::as_str)) {
         let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
         let log = game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
-        if mode == "timeline" { timeline::timeline(&log) } else { doom::doom(&log) }
+        match mode {
+            "timeline" => timeline::timeline(&log),
+            "doom" => doom::doom(&log),
+            _ => print!("{}", export_json::export(&log, &text)),
+        }
         return;
     }
     let (Some(path), Some(turn)) = (args.first(), args.get(1).and_then(|t| t.parse::<usize>().ok())) else {
-        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline | replay <log> doom");
+        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline|doom|json");
         std::process::exit(2);
     };
     let opt = |name: &str, default: u64| {

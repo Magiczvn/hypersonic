@@ -52,7 +52,7 @@ Silver và Gold không thêm luật mới so với Bronze (đã so sánh stateme
 | `search_tree.rs` | `Tree`: cây của một người chơi — chọn theo UCB1, mở rộng, cộng thưởng, thống kê gốc, giữ cây con giữa hai lượt |
 | `reward.rs` | `Tally`: sổ điểm của một lượt lặp — hộp, item, phạt chết / cùng chết / thưởng sống sót, heuristic ở lá, và phần thưởng trả về cho từng người |
 | `rng.rs` | Bộ sinh số ngẫu nhiên xorshift của search, chọn bit thứ k (dùng chung với rollout) |
-| `bin/replay/` | Dựng lại một trận từ log: `main.rs` (thế cờ + search ở một lượt), `timeline.rs` (diễn biến và thói quen đặt bom), `game_log.rs` (đọc log) |
+| `bin/replay/` | Dựng lại một trận từ log: `main.rs` (thế cờ + search ở một lượt), `timeline.rs` (diễn biến và thói quen đặt bom), `game_log.rs` (đọc log), `export_json.rs` (xuất JSON cho `viewer/replay-viewer.html`) |
 | `heuristic.rs` | Heuristic ở lá: tiềm năng vị trí (thuật toán tham lam cũ), diện tích phủ của chuỗi bom |
 | `sync_check.rs` | So mô phỏng với game thật + đo độ chính xác dự đoán đối thủ (stderr) |
 | `main.rs` | Vòng lặp, quản lý thời gian, in lệnh |
@@ -271,6 +271,12 @@ Ví dụ trận 928445002 (bot tự sát ở frame 77): ở lượt 36 bot còn 
 Sửa: `play_on=true` (mặc định từ 2026-11-25): khi gốc còn ≤ 2 người sống, mô phỏng chạy tiếp sau khi một bên chết để người sống tiếp tục được cộng hộp; chỉ dừng khi không còn ai. Lượt 36 của trận trên giờ chọn `up` (thoát). Thử `win` (thưởng người sống cuối) thay thế: hết tự sát nhưng thụ động, thua đậm cả arena lẫn boss Gold (4/4 ván 2 người thua hộp 7–13 so với 25–37, cùng seed bản cũ thắng 3) → bỏ (`win=0`). Với 4 người ở gốc `play_on` làm hạng TB hơi kém nên chỉ bật khi ≤ 2 người.
 
 Còn tồn tại: hai bên cùng chết một lượt thì phạt chết triệt tiêu nhau, nên bot sẵn sàng đổi mạng khi ngang hộp (gặp 2 lần trong test với boss Gold: hoà 20–20, thua 23–25).
+
+Xem replay offline: `replay <log> json > <file>.json` xuất mọi lượt (ô, bom, người chơi, số hộp, nước đi; lượt t = thế cờ bot đọc ở nước thứ t, như `replay <log> t`). Mở `viewer/replay-viewer.html` trong trình duyệt (không cần mạng, không cần server), kéo thả file JSON vào. Phím ← → đi từng lượt, Space chạy/dừng. Xuất cả thư mục trận:
+
+```powershell
+Get-ChildItem logs\battles\41837076\*.log | ForEach-Object { target\release\replay.exe $_.FullName json > ($_.FullName -replace '\.log$', '.json') }
+```
 
 ## 8. Quy trình làm việc
 
