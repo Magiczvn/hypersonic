@@ -43,11 +43,15 @@ impl Default for Profiles {
             // the simulation are void. Arena vs 41838816: 3p +0.01..+0.17, 4p +0.08..+0.21,
             // fewer deaths; 2p mixed, so the duel profile keeps it off.
             item_void: true,
-            // Experiment (versions/v5/experiments/opp-noise): opponents play a random legal move
-            // 30% of the time in our search. Prediction benchmark on Legend logs: calibrated
-            // log-p +0.020 (3 alive) / +0.047 (4 alive), spread 0.015; arena vs v5 3p/4p within
-            // the noise floor, 2p clearly worse (-0.22), so the duel profile keeps it off.
-            opp_noise: 0.3,
+            // (opp_noise 0.3 ranked 360 vs v5's 294 on Legend, worse in 3p/4p: off.)
+            // Experiment (versions/v5/experiments/item-balance): diminishing item values
+            // (x1/capacity for bombs, x3/range for range), worth a quarter past 4 bombs / range 5,
+            // and cut once fewer than 20 boxes are left. Legend 4p: our capacity behind the best
+            // opponent's at turn 40 (54% of games) goes with avg rank 1.03-1.54 vs 0.74 when even.
+            item_curve: true,
+            bomb_cap: 4,
+            range_cap: 5,
+            item_scarcity: 1.0,
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
