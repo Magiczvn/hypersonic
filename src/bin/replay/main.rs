@@ -41,6 +41,7 @@ mod search_profiles;
 mod search_tree;
 mod doom;
 mod export_json;
+mod predict;
 mod timeline;
 
 use game::{idx, neighbor, xy, State, H, P, W};
@@ -105,8 +106,40 @@ fn print_state(s: &State, players: usize) {
     }
 }
 
+/// `replay <dir|log> predict [--every N] [--iters N] [--seed S] [--threads T] [--cfg spec]`.
+fn run_predict(path: &str, args: &[String]) {
+    let opt = |name: &str, default: u64| {
+        args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(default)
+    };
+    let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
+    let profiles = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
+    let dir = std::path::Path::new(path);
+    let mut files: Vec<std::path::PathBuf> = if dir.is_dir() {
+        std::fs::read_dir(dir).unwrap_or_else(|e| panic!("cannot read {path}: {e}")).filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "log")).collect()
+    } else {
+        vec![dir.to_path_buf()]
+    };
+    files.sort();
+    let mut logs = Vec::new();
+    for file in &files {
+        let parsed = std::fs::read_to_string(file).map_err(|e| e.to_string()).and_then(|text| {
+            let game = text.strip_prefix("game ").and_then(|r| r.split_whitespace().next()).and_then(|g| g.parse().ok()).unwrap_or(0);
+            game_log::parse(&text).map(|log| (game, log))
+        });
+        match parsed {
+            Ok(entry) => logs.push(entry),
+            Err(e) => eprintln!("skipped {}: {e}", file.display()),
+        }
+    }
+    let options = predict::Options { every: opt("--every", 3) as usize, iters: opt("--iters", 8_000) as u32, seed: opt("--seed", 1), threads: opt("--threads", 4) as usize, profiles };
+    predict::predict(&logs, &options);
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let (Some(path), Some("predict")) = (args.first(), args.get(1).map(String::as_str)) {
+        return run_predict(path, &args[2..]);
+    }
     if let (Some(path), Some(mode @ ("timeline" | "doom" | "json"))) = (args.first(), args.get(1).map(String::as_str)) {
         let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
         let log = game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -118,7 +151,7 @@ fn main() {
         return;
     }
     let (Some(path), Some(turn)) = (args.first(), args.get(1).and_then(|t| t.parse::<usize>().ok())) else {
-        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline|doom|json");
+        eprintln!("usage: replay <log> <turn> [--iters N] [--seed S] [--cfg key=value,...] | replay <log> timeline|doom|json | replay <dir|log> predict [--every N] [--iters N] [--seed S] [--threads T] [--cfg ...]");
         std::process::exit(2);
     };
     let opt = |name: &str, default: u64| {
