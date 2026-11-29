@@ -40,3 +40,4 @@ Default output unchanged (replay 930504704 turn 45, 5000 iterations, seed 3). In
 moves at turns 45 and 64 stay the same; `right` (two range items) drops from 0.62 to 0.43 (A) and
 0.35 (A + C, p = 1). Not run in the arena yet.2026-11-29 bot.rs from commit d928b24 — v5 + crowd item_curve, bomb_cap 4, range_cap 5, item_scarcity 1 (opp_noise off)
 Submitted as 41847719 (v5 + crowd item_curve, bomb_cap 4, range_cap 5, item_scarcity 1; duel unchanged; opp_noise off), commit d928b24. Replaced 41846989 at 75%.
+Replaced by 41848501 (crowd seal_veto) at 60%, rank 347/813 (24.54). Partial battle stats (66 games; early games face weaker opponents, not comparable with a full run): 2p 25 games win 76% avg rank 0.24; 3p 26 win 58% rank 0.69; 4p 15 win 60% rank 0.80. v5 full: 2p 0.45, 3p 0.75, 4p 1.26.
