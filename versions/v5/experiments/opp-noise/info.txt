@@ -23,3 +23,4 @@ avg-rank gain of B:
 - 4p -0.05 / +0.02 / +0.04 (within the noise floor), deaths 0.10-0.16 vs 0.12-0.17
 Self-play opponents follow our own model exactly, so the arena cannot reward noise; 2p loses beyond
 that bias. Candidate for Legend: crowd.opp_noise=0.3 (duel off).2026-11-29 bot.rs from commit 8502551 — v5 + crowd.opp_noise=0.3
+Submitted as 41846989 (v5 + crowd.opp_noise=0.3; duel unchanged), commit 8502551.
