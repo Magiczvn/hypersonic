@@ -47,8 +47,9 @@ def game_stats(text: str):
     return n, rank, we_died, we_died and rank > 0, opp_dead, n - 1, death if we_died else None
 
 
-def stats(folder: pathlib.Path) -> list:
-    """One line per player count."""
+def stats_rows(folder: pathlib.Path) -> list:
+    """One dict per player count: players, games, win, avg_rank, die, lost_dead, opp_die (rates
+    0..1) and death_median (turn, None without deaths)."""
     acc = collections.defaultdict(collections.Counter)
     deaths = collections.defaultdict(list)
     for log in sorted(folder.glob("*.log")):
@@ -66,11 +67,18 @@ def stats(folder: pathlib.Path) -> list:
         c["opps"] += opps
         if death is not None:
             deaths[n].append(death)
-    lines = []
+    rows = []
     for n in sorted(acc):
         c, g = acc[n], acc[n]["games"]
-        median = statistics.median(deaths[n]) if deaths[n] else "-"
-        lines.append(f" {n}p games {g:3d} win {c['won'] / g:4.0%} avg rank {c['rank'] / g:.2f} we die {c['dead'] / g:4.0%}"
-                     f" (lost while dead {c['lost_dead'] / g:3.0%}) opp die {c['opp_dead'] / c['opps']:4.0%}"
-                     f" death turn median {median}")
-    return lines
+        rows.append({"players": n, "games": g, "win": c["won"] / g, "avg_rank": c["rank"] / g, "die": c["dead"] / g,
+                     "lost_dead": c["lost_dead"] / g, "opp_die": c["opp_dead"] / c["opps"],
+                     "death_median": statistics.median(deaths[n]) if deaths[n] else None})
+    return rows
+
+
+def stats(folder: pathlib.Path) -> list:
+    """One printable line per player count."""
+    return [f" {r['players']}p games {r['games']:3d} win {r['win']:4.0%} avg rank {r['avg_rank']:.2f} we die {r['die']:4.0%}"
+            f" (lost while dead {r['lost_dead']:3.0%}) opp die {r['opp_die']:4.0%}"
+            f" death turn median {r['death_median'] if r['death_median'] is not None else '-'}"
+            for r in stats_rows(folder)]

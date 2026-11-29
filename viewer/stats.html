@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypersonic Stats</title>
+<!-- Per player-count Legend stats of saved submissions (logs/battles/<id>/), from /api/stats. -->
+<link rel="stylesheet" href="replay-viewer.css">
+</head>
+<body>
+<header>
+  <div class="logo"><i></i>Hypersonic Stats</div>
+  <div class="chips"><span class="chip">Ranking battles saved by codingame-cli.py battles / follow</span></div>
+  <a class="btn" href="/">Replays</a>
+  <a class="btn" href="play.html">Play vs bot</a>
+</header>
+<div id="main">
+  <aside class="card stats-pick">
+    <div class="tag">Submissions (newest first, pick up to 8)</div>
+    <div id="subs"></div>
+  </aside>
+  <section class="card stats-main">
+    <div id="tables"><div class="empty">Pick submissions on the left.</div></div>
+    <p class="legend">Avg rank: 0 = first, ties shared. Win: first place outright or shared. Lost while dead:
+      we were eliminated and did not finish first. Best value per row in bold. Small samples (under ~30 games)
+      move by several points between submissions of the same bot.</p>
+  </section>
+</div>
+<script src="stats.js"></script>
+</body>
+</html>

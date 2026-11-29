@@ -10,6 +10,7 @@ Serves viewer/ and a small JSON API (127.0.0.1 only, read-only):
   GET /api/search?log=<path>&turn=<t>[&iters=<n>]
                                  our bot's search at turn t, run by the version that played the
                                  game (scripts/version_replay.py), else by the current source
+  GET /api/stats?subs=<id>,<id>  per player-count stats of logs/battles/<id>/ (scripts/battle_stats.py)
   POST /api/play/new  {"players":2..4,"ms":10..1000[,"seed":n]}   a game against the bot
   POST /api/play/step {"id":..,"action":0..9}                     (viewer/play.html, scripts/play_session.py)
 Paths are relative to logs/ and must stay inside it.
@@ -25,6 +26,7 @@ import subprocess
 import urllib.parse
 import webbrowser
 
+import battle_stats
 import play_session
 import version_replay
 
@@ -108,6 +110,14 @@ def replay_json(rel: str) -> bytes:
     return done.stdout
 
 
+def stats_json(query: dict) -> list:
+    subs = [s for s in query.get("subs", [""])[0].split(",") if s]
+    if not subs or len(subs) > 8 or not all(s.isdigit() for s in subs):
+        raise ValueError("subs must be 1 to 8 submission ids")
+    labels = version_labels()
+    return [{"sub": s, "label": labels.get(s, ""), "rows": battle_stats.stats_rows(inside_logs(f"battles/{s}"))} for s in subs]
+
+
 def search_json(query: dict) -> dict:
     log = inside_logs(query.get("log", [""])[0])
     if log.suffix != ".log" or not log.is_file():
@@ -143,6 +153,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = json.dumps(list_games(query.get("dir", [""])[0])).encode()
             elif url.path == "/api/replay":
                 body = replay_json(query.get("log", [""])[0])
+            elif url.path == "/api/stats":
+                body = json.dumps(stats_json(query)).encode()
             elif url.path == "/api/search":
                 body = json.dumps(search_json(query)).encode()
             else:

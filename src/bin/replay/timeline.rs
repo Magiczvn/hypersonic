@@ -46,7 +46,7 @@ fn settle(mut s: State) -> [i32; P] {
 
 /// What `p`'s bomb of this round changes: boxes for `p` and boxes taken from the others,
 /// from `before` (the state before the round) and `after` (with the bomb).
-fn bomb_worth(before: &State, after: &State, acts: [usize; P], p: usize) -> (i32, i32) {
+pub fn bomb_worth(before: &State, after: &State, acts: [usize; P], p: usize) -> (i32, i32) {
     let mut without = before.clone();
     let mut no_bomb = acts;
     no_bomb[p] %= 5;

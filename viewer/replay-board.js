@@ -14,6 +14,20 @@ function fitBoardCanvas(canvas) {
   return g;
 }
 
+/** Dashed red ring and a small cross on a bomb that will destroy no box for its owner. */
+function drawWorthless(g, px, py) {
+  const cx = px + CELL / 2, cy = py + CELL / 2, r = CELL * 0.44;
+  g.save();
+  g.strokeStyle = "rgba(255,70,70,.95)";
+  g.lineWidth = 2;
+  g.setLineDash([4, 3]);
+  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  g.setLineDash([]);
+  const s = CELL * 0.12, ox = px + CELL - s * 1.6, oy = py + s * 1.6;
+  g.beginPath(); g.moveTo(ox - s, oy - s); g.lineTo(ox + s, oy + s); g.moveTo(ox + s, oy - s); g.lineTo(ox - s, oy + s); g.stroke();
+  g.restore();
+}
+
 /**
  * Draws frame `f`, animated from `prev` (null = no animation) at progress `p` (0..1).
  * `hover`: board cell under the mouse or null. Returns the hovered bomb, if any.
@@ -36,7 +50,10 @@ function drawScene(g, f, prev, p, secs, names, me, hover) {
     if (c === "r" || c === "b") drawItem(g, px, py, c, true, secs);
     if (c === "1" || c === "2") drawItem(g, px, py, c, false, secs);
   }
-  for (const [x, y, owner, tm] of f.bombs) drawBomb(g, x * CELL, y * CELL, owner, tm, secs);
+  f.bombs.forEach(([x, y, owner, tm], i) => {
+    drawBomb(g, x * CELL, y * CELL, owner, tm, secs);
+    if (f.bombWorth && f.bombWorth[i] != null && f.bombWorth[i] <= 0) drawWorthless(g, x * CELL, y * CELL);
+  });
   if (prev) drawDebris(g, prev, f, p);
   const tags = []; // name tags drawn last, above flames and other robots
   f.players.forEach(([x, y, alive], i) => {

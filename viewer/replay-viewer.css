@@ -51,6 +51,14 @@ body.dragging::after { content: "Drop the replay JSON"; position: fixed; inset: 
 #cards { display: flex; flex-direction: column; gap: 8px; }
 header a.btn { text-decoration: none; color: var(--text); }
 
+/* Stats page */
+.stats-pick { width: 300px; max-width: 100%; padding: 12px; }
+.stats-main { flex: 1; min-width: 0; padding: 14px; }
+.sub-row { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
+table.stats td.best { color: var(--good); font-weight: 700; }
+table.stats th { white-space: nowrap; }
+.stats-main h3 { margin: 6px 0 4px; font-size: 14px; color: var(--accent); }
+
 /* Bot search box */
 #search-box label { display: inline-flex; gap: 6px; align-items: center; margin: 6px 0; }
 #search-box select { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 4px; }

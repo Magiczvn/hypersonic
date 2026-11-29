@@ -60,6 +60,7 @@ function load(text, name, log = null) {
     g.log = log;
     game = g; t = 0; anim = null;
     $("slider").max = g.frames.length - 1;
+    annotateBombs(g);
     buildPanel(g);
     setChips(g, name);
     updatePanel(g, 0);

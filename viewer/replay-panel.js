@@ -9,6 +9,29 @@ function deathTurns(g) {
   });
 }
 
+/**
+ * From the frames' `placed` records ([owner, x, y, boxes, stolen], from `replay json`): sets
+ * `f.bombWorth[i]` (boxes the i-th bomb of frame f adds for its owner, null if unknown) and
+ * `g.bombTally[t][p]` = [bombs placed before turn t, how many of them worth no box].
+ */
+function annotateBombs(g) {
+  const active = new Map(); // "x,y,owner" -> boxes
+  const tally = g.frames[0].players.map(() => [0, 0]);
+  g.bombTally = [];
+  for (const f of g.frames) {
+    const keys = f.bombs.map(([x, y, o]) => `${x},${y},${o}`);
+    for (const k of [...active.keys()]) if (!keys.includes(k)) active.delete(k);
+    f.bombWorth = keys.map(k => (active.has(k) ? active.get(k) : null));
+    g.bombTally.push(tally.map(c => c.slice()));
+    for (const [o, x, y, boxes] of f.placed || []) {
+      active.set(`${x},${y},${o}`, boxes);
+      tally[o][0] += 1;
+      tally[o][1] += boxes <= 0 ? 1 : 0;
+    }
+  }
+  g.hasWorth = g.frames.some(f => f.placed);
+}
+
 /** A small robot portrait for a player card. */
 function avatar(p, isMe) {
   const c = document.createElement("canvas");
@@ -52,7 +75,9 @@ function updatePanel(g, t) {
     card.querySelector(".boxes").textContent = boxes;
     card.querySelector(".bar i").style.width = `${(100 * boxes) / g.maxBoxes}%`;
     const move = f.moves && f.moves[p] ? `<span>${escapeHtml(f.moves[p])}</span>` : "";
-    card.querySelector(".stats").innerHTML = `<span>bombs ${bombsLeft}</span><span>range ${range}</span>${move}`;
+    const [placed, wasted] = g.hasWorth ? g.bombTally[t][p] : [0, 0];
+    const waste = placed ? `<span title="bombs placed so far that destroyed no box">no box ${wasted}/${placed} (${Math.round((100 * wasted) / placed)}%)</span>` : "";
+    card.querySelector(".stats").innerHTML = `<span>bombs ${bombsLeft}</span><span>range ${range}</span>${waste}${move}`;
     card.querySelector(".state").innerHTML = !alive ? `<span class="badge dead">died t${g.deaths[p]}</span>`
       : end && p === g.winner ? '<span class="badge win">winner</span>' : "";
   });
