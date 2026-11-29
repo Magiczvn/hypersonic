@@ -27,4 +27,8 @@ Arena crowd.item_balance vs 41846989 (current src), 120 games, 20 ms, 6 threads,
 (logs/arena-item-balance.txt), avg-rank gain of B:
 - 0.25: 3p +0.02 / -0.03 / -0.09 (mean -0.03)   4p -0.05 / -0.12 / +0.07 (mean -0.03)
 - 0.5:  3p -0.02 / -0.03 / -0.05 (mean -0.03)   4p +0.01 / +0.23 / -0.05 (mean +0.06)
-Deaths unchanged. 0.25 nothing; 0.5 one strong 4p seed (+0.23) and the rest within the noise floor.
+Deaths unchanged. 0.25 nothing; 0.5 one strong 4p seed (+0.23) and the rest within the noise floor.crowd.item_balance=0.5 on 5 fresh 4p seeds (ga-tune --validate, 6 threads, logs/validate-crowd-item-balance05.txt):
+-0.027 / +0.050 / +0.053 / +0.030 / -0.060, mean +0.009 (ga-tune divides by players - 1; raw rank
+gain x3: -0.08 / +0.15 / +0.16 / +0.09 / -0.18, mean +0.03). With the 3 arena seeds (raw +0.01 /
++0.23 / -0.05): 8 runs, 5 ahead, raw mean +0.04, about one standard error (per-run spread ~0.12).
+Weak positive in 4p, slightly negative in 3p: not proven in self-play.
