@@ -43,6 +43,11 @@ impl Default for Profiles {
             // the simulation are void. Arena vs 41838816: 3p +0.01..+0.17, 4p +0.08..+0.21,
             // fewer deaths; 2p mixed, so the duel profile keeps it off.
             item_void: true,
+            // Experiment (versions/v5/experiments/opp-noise): opponents play a random legal move
+            // 30% of the time in our search. Prediction benchmark on Legend logs: calibrated
+            // log-p +0.020 (3 alive) / +0.047 (4 alive), spread 0.015; arena vs v5 3p/4p within
+            // the noise floor, 2p clearly worse (-0.22), so the duel profile keeps it off.
+            opp_noise: 0.3,
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
