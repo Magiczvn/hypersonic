@@ -8,3 +8,4 @@ cheaper. Replay: seal_veto picks stay / right in both. crowd.death needed ~3.3 (
 Reward-side fixes failed in the arena (box-void). crowd seal_veto lost the arena in v3; Legend test.
 
 Replaced 41847719 at ~57% (rank ~350/813).
+Submitted as 41848501. 41847719 when replaced: 15:10 60 347 813 24.54 41847719
