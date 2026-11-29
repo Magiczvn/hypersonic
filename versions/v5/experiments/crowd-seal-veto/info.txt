@@ -9,3 +9,12 @@ Reward-side fixes failed in the arena (box-void). crowd seal_veto lost the arena
 
 Replaced 41847719 at ~57% (rank ~350/813).
 Submitted as 41848501. 41847719 when replaced: 15:10 60 347 813 24.54 41847719
+
+Legend 100%: rank 336/813 (25.16) vs v5 308/811. 110 battles (v5 103):
+  2p 35 games avg rank 0.34 (v5 0.45), win 66% (55%): duel config identical -> 0.11 is noise
+  3p 45 games 0.76 (0.75), we die 18% (22%), opp die 32% (47%)
+  4p 30 games 1.37 (1.26), we die 17% (16%), win 23% (29%)
+Deaths by players alive at the doom turn (`replay doom`), self-sealed / all:
+  3-4 alive: 5/13 (v5 12/13); 2 alive: 8/8 (v5 10/10)
+Reading: the veto removes most crowd self-seals, but crowd deaths and avg rank do not improve;
+4p a bit worse (within the ~0.1 noise seen in 2p). Fewer opponent deaths in 3p.
