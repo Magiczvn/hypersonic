@@ -4,7 +4,6 @@ use crate::game::idx;
 fn profiles(reuse: bool) -> Profiles {
     let mut p = Profiles::default();
     p.crowd.tree_reuse = reuse;
-    p.quad.tree_reuse = reuse;
     p.duel.tree_reuse = reuse;
     p
 }
