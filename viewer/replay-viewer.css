@@ -52,13 +52,31 @@ body.dragging::after { content: "Drop the replay JSON"; position: fixed; inset: 
 header a.btn { text-decoration: none; color: var(--text); }
 
 /* Stats page */
-.stats-pick { width: 300px; max-width: 100%; padding: 12px; }
-.stats-main { flex: 1; min-width: 0; padding: 14px; }
-.sub-row { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
-table.stats td.best { color: var(--good); font-weight: 700; }
-table.stats th { white-space: nowrap; }
-.stats-main h3 { margin: 6px 0 4px; font-size: 14px; color: var(--accent); }
-
+.stats-pick { width: 240px; max-width: 100%; padding: 12px; }
+.pick-head { font-weight: 600; margin-bottom: 6px; }
+.sub-row { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.sub-row:hover { background: var(--card2); }
+.sub-row .sub-name { flex: 1; font-weight: 600; }
+.sub-row.dim .sub-name { color: var(--muted); font-weight: 400; }
+.pick-toggle { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.stats-main { flex: 1; min-width: 0; padding: 14px; overflow-x: auto; }
+table.matrix { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.matrix th, table.matrix td { padding: 6px 10px; white-space: nowrap; }
+table.matrix thead th { color: var(--muted); font-weight: 500; font-size: 12px; }
+table.matrix th.group { color: var(--accent); font-weight: 600; text-align: center; border-bottom: 1px solid var(--line); }
+table.matrix td.first, table.matrix th.group { border-left: 1px solid var(--line); }
+table.matrix .num { text-align: right; }
+table.matrix tbody tr { border-top: 1px solid var(--line); cursor: pointer; }
+table.matrix tbody tr:hover { background: rgba(255,255,255,.03); }
+table.matrix tbody tr.ref { background: rgba(255,181,71,.08); }
+table.matrix th.name { text-align: left; font-weight: 600; }
+table.matrix th.name .tag { display: block; font-weight: 400; }
+table.matrix .delta { display: block; font-size: 11px; color: var(--muted); }
+table.matrix .delta.good { color: var(--good); }
+table.matrix .delta.bad { color: var(--accent2); }
+table.matrix .games { display: block; font-size: 11px; color: var(--muted); }
+#more { margin-top: 14px; }
+#more summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 /* Bot search box */
 #search-box label { display: inline-flex; gap: 6px; align-items: center; margin: 6px 0; }
 #search-box select { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 4px; }

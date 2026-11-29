@@ -10,20 +10,22 @@
 <body>
 <header>
   <div class="logo"><i></i>Hypersonic Stats</div>
-  <div class="chips"><span class="chip">Ranking battles saved by codingame-cli.py battles / follow</span></div>
+  <div class="chips" id="picked"></div>
   <a class="btn" href="/">Replays</a>
   <a class="btn" href="play.html">Play vs bot</a>
 </header>
 <div id="main">
   <aside class="card stats-pick">
-    <div class="tag">Submissions (newest first, pick up to 8)</div>
+    <div class="pick-head">Submissions</div>
     <div id="subs"></div>
+    <label class="tag pick-toggle"><input type="checkbox" id="show-all"> show unlabeled folders</label>
   </aside>
   <section class="card stats-main">
-    <div id="tables"><div class="empty">Pick submissions on the left.</div></div>
-    <p class="legend">Avg rank: 0 = first, ties shared. Win: first place outright or shared. Lost while dead:
-      we were eliminated and did not finish first. Best value per row in bold. Small samples (under ~30 games)
-      move by several points between submissions of the same bot.</p>
+    <div id="matrix"><div class="empty">Pick submissions on the left.</div></div>
+    <details id="more"><summary>More metrics</summary><div id="matrix-more"></div></details>
+    <p class="legend">Click a row to compare the others with it (★ = reference). Win: first place, ties included.
+      Rank: average place, 0 = first. Deltas are against the reference; green = better. Under ~30 games a
+      cell moves by several points between two submissions of the same bot.</p>
   </section>
 </div>
 <script src="stats.js"></script>
