@@ -14,6 +14,8 @@
 mod bitboard;
 #[path = "../../escape.rs"]
 mod escape;
+#[path = "../../frame_json.rs"]
+mod frame_json;
 #[path = "../../game.rs"]
 mod game;
 mod game_log;
@@ -46,11 +48,7 @@ use game_log::{GameLog, Move};
 use search::{Budget, Search};
 use search_profiles::Profiles;
 
-const DIR_NAMES: [&str; 5] = ["stay", "right", "left", "down", "up"];
-
-fn action_name(a: usize) -> String {
-    format!("{}{}", DIR_NAMES[a % 5], if a >= 5 { "+bomb" } else { "" })
-}
+use frame_json::action_name;
 
 /// Action slot that turns the logged move of player `p` into a simulator action.
 pub fn action_of(s: &State, p: usize, m: Move) -> usize {

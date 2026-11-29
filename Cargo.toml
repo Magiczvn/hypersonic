@@ -18,3 +18,9 @@ test = false
 name = "replay"
 path = "src/bin/replay/main.rs"
 test = false
+
+# Interactive game against the bot for viewer/play.html (src/bin/play).
+[[bin]]
+name = "play"
+path = "src/bin/play/main.rs"
+test = false

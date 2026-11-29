@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypersonic Play</title>
+<!-- A turn-based game against the bot. Needs scripts/replay-server.py (run-replay-viewer.bat),
+     which runs the `play` binary (src/bin/play). -->
+<link rel="stylesheet" href="replay-viewer.css">
+</head>
+<body>
+<header>
+  <div class="logo"><i></i>Hypersonic Play</div>
+  <div class="chips" id="chips"><span class="chip">Start a game</span></div>
+  <a class="btn" href="/">Replays</a>
+</header>
+<div id="main">
+  <section id="stage" class="card">
+    <div class="frame"><canvas id="board"></canvas></div>
+    <div id="play-bar">
+      <span id="status" class="tag">Choose the players and press New game.</span>
+      <span id="armed" class="badge win" hidden>bomb armed</span>
+    </div>
+  </section>
+  <aside id="side" class="card">
+    <div class="play-setup">
+      <label class="tag">players <select id="players"><option value="2" selected>2 (you + 1 bot)</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label class="tag">bot time <select id="ms"><option value="50">50 ms</option><option value="100" selected>100 ms (CodinGame)</option><option value="300">300 ms</option></select></label>
+      <button class="btn primary" id="new">New game (N)</button>
+      <button class="btn" id="finish" hidden>Let the bots finish</button>
+    </div>
+    <div id="cards"></div>
+    <p class="legend">Turn-based: the game waits for you. Arrows move. Space alone places a bomb and stays;
+      hold Space and press an arrow to place a bomb and move away in the same turn. Enter waits one turn.
+      Pulsing orange cells blow up at the start of the next turn. Hover a bomb to see its chain.</p>
+  </aside>
+</div>
+<script src="replay-blast.js"></script>
+<script src="replay-sprites.js"></script>
+<script src="replay-effects.js"></script>
+<script src="replay-board.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

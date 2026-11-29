@@ -10,6 +10,8 @@ Serves viewer/ and a small JSON API (127.0.0.1 only, read-only):
   GET /api/search?log=<path>&turn=<t>[&iters=<n>]
                                  our bot's search at turn t, run by the version that played the
                                  game (scripts/version_replay.py), else by the current source
+  POST /api/play/new  {"players":2..4,"ms":10..1000[,"seed":n]}   a game against the bot
+  POST /api/play/step {"id":..,"action":0..9}                     (viewer/play.html, scripts/play_session.py)
 Paths are relative to logs/ and must stay inside it.
 """
 import argparse
@@ -23,12 +25,15 @@ import subprocess
 import urllib.parse
 import webbrowser
 
+import play_session
 import version_replay
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGS = (ROOT / "logs").resolve()
 VIEWER = ROOT / "viewer"
 REPLAY = ROOT / "target-viewer" / "release" / ("replay.exe" if os.name == "nt" else "replay")
+PLAY = REPLAY.with_name("play.exe" if os.name == "nt" else "play")
+MAX_BODY = 4096
 AGENT = re.compile(r"^  (\d+) (\S+) \((me, )?agent_id", re.M)
 RANKING = re.compile(r"^  ranking \(agent indexes, winner first\): (.*)$", re.M)
 FRAME = re.compile(r"^frame (\d+)", re.M)
@@ -144,6 +149,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_error(404)
         except (ValueError, OSError, subprocess.SubprocessError) as err:
             return self.send_error(400, str(err))
+        self.send_json(body)
+
+    def do_POST(self):
+        url = urllib.parse.urlparse(self.path)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 < length <= MAX_BODY:
+                raise ValueError("missing or oversized JSON body")
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError("the body must be a JSON object")
+            if url.path == "/api/play/new":
+                answer = play_session.new_game(data, PLAY)
+            elif url.path == "/api/play/step":
+                answer = play_session.step(data)
+            else:
+                return self.send_error(404)
+        except (ValueError, OSError) as err:  # json.JSONDecodeError is a ValueError
+            return self.send_error(400, str(err))
+        self.send_json(json.dumps(answer).encode())
+
+    def send_json(self, body: bytes):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -175,7 +202,7 @@ def main() -> None:
         return
     env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target-viewer"))
     try:
-        subprocess.run(["cargo", "build", "--release", "-q", "--bin", "replay"], cwd=ROOT, env=env, check=True)
+        subprocess.run(["cargo", "build", "--release", "-q", "--bin", "replay", "--bin", "play"], cwd=ROOT, env=env, check=True)
     except FileNotFoundError:
         if not REPLAY.is_file():
             raise SystemExit("cargo not found and no replay binary in target-viewer/: install Rust (rustup.rs)")

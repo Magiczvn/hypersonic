@@ -42,6 +42,15 @@ body.dragging::after { content: "Drop the replay JSON"; position: fixed; inset: 
 #board { width: 100%; aspect-ratio: 13 / 11; display: block; border-radius: 6px; background: #232a33; }
 .empty { color: var(--muted); text-align: center; padding: 40px 10px; }
 
+/* Play page */
+#play-bar { display: flex; gap: 10px; align-items: center; margin-top: 12px; min-height: 28px; }
+#status { font-size: 13px; color: var(--text); }
+#status.error { color: var(--accent2); }
+.play-setup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.play-setup select { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+#cards { display: flex; flex-direction: column; gap: 8px; }
+header a.btn { text-decoration: none; color: var(--text); }
+
 /* Bot search box */
 #search-box label { display: inline-flex; gap: 6px; align-items: center; margin: 6px 0; }
 #search-box select { background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 4px; }

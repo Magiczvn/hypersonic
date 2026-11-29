@@ -1,5 +1,5 @@
 // Board rendering, animation and controls of replay-viewer.html. Loads after
-// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-panel.js, replay-chart.js and replay-search.js.
+// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-board.js, replay-panel.js, replay-chart.js and replay-search.js.
 "use strict";
 
 const canvas = document.getElementById("board");
@@ -11,69 +11,17 @@ let anim = null;
 /** Board cell under the mouse ([x, y]) or null. */
 let hover = null;
 
-function fitCanvas() {
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = GRID_W * CELL * dpr;
-  canvas.height = GRID_H * CELL * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
+function fitCanvas() { fitBoardCanvas(canvas); }
 
-const ease = p => p * p * (3 - 2 * p);
-const solid = c => c === "X" || "#rb".includes(c);
 
 function drawBoard(now) {
   const f = game.frames[t], secs = now / 1000;
   const prev = anim && t > 0 ? game.frames[t - 1] : null;
   const p = prev ? Math.min(1, (now - anim.start) / anim.dur) : 1;
   if (p >= 1) anim = null;
-  const burned = prev ? explodingCells(prev) : [];
-  const [sx, sy] = shake(burned.length > 0, p);
-  ctx.save();
-  ctx.clearRect(0, 0, GRID_W * CELL, GRID_H * CELL);
-  ctx.translate(sx, sy);
-  for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
-    ctx.drawImage((x + y) % 2 ? TILES.floorB : TILES.floorA, x * CELL, y * CELL, CELL, CELL);
-  }
-  for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) if (solid(cellAt(f, x, y))) drawCastShadow(ctx, x, y);
-  for (const [x, y] of explodingCells(f)) drawDanger(ctx, x, y, secs);
-  for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
-    const c = cellAt(f, x, y), px = x * CELL, py = y * CELL;
-    if (c === "X") ctx.drawImage(TILES.wall, px, py, CELL, CELL);
-    else if ("#rb".includes(c)) ctx.drawImage(TILES.box, px, py, CELL, CELL);
-    if (c === "r" || c === "b") drawItem(ctx, px, py, c, true, secs);
-    if (c === "1" || c === "2") drawItem(ctx, px, py, c, false, secs);
-  }
-  for (const [x, y, owner, tm] of f.bombs) drawBomb(ctx, x * CELL, y * CELL, owner, tm, secs);
-  if (prev) drawDebris(ctx, prev, f, p);
-  const tags = []; // name tags drawn last, above flames and other robots
-  f.players.forEach(([x, y, alive], i) => {
-    const before = prev && prev.players[i];
-    let dir = [0, 0], fx = x, fy = y, alpha = 1;
-    if (before && before[2]) {
-      dir = [Math.sign(x - before[0]), Math.sign(y - before[1])];
-      fx = before[0] + (x - before[0]) * ease(p);
-      fy = before[1] + (y - before[1]) * ease(p);
-    }
-    if (!alive) {
-      if (!before || !before[2] || p >= 1) return;
-      alpha = 1 - p; // fades out the round it dies
-    }
-    const stack = f.players.slice(0, i).filter(q => q[0] === x && q[1] === y && q[2]).length;
-    const bob = 1.5 + 1.5 * Math.sin(secs * 4 + i * 1.7);
-    ctx.globalAlpha = alpha;
-    drawPlayer(ctx, fx * CELL + stack * 6, fy * CELL - stack * 6, i, i === game.me, dir, bob);
-    ctx.globalAlpha = 1;
-    // Stacked players get their tags one above the other.
-    tags.push([fx * CELL, fy * CELL - stack * 17, i, alpha]);
-  });
-  if (prev) drawFlames(ctx, burned, p);
-  for (const [px, py, i, alpha] of tags) drawNameTag(ctx, px, py, i, game.names[i], alpha);
-  const hovered = hover && f.bombs.find(b => b[0] === hover[0] && b[1] === hover[1]);
+  const hovered = drawScene(ctx, f, prev, p, secs, game.names, game.me, hover);
   canvas.style.cursor = hovered ? "pointer" : "default";
-  if (hovered) drawChainHover(ctx, f, hovered, game.names, secs);
-  ctx.restore();
 }
-
 function loop(now) {
   if (game) drawBoard(now);
   requestAnimationFrame(loop);
