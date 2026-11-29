@@ -121,20 +121,30 @@ function drawBomb(g, x, y, owner, timer, t) {
   g.fillText(String(timer), cx, cy + 1);
 }
 
-/** Name tag centred above the robot drawn at (px, py), text in the player's color. Kept inside
- *  the board: on the top row the tag goes below the robot. Long names are shortened. */
-function drawNameTag(g, px, py, p, name, alpha) {
+/** Name tag centred above the robot drawn at (px, py), text in the player's color, then a small
+ *  bomb and the number of bombs it can place now (`bombs`, omitted when null; red at 0). Kept
+ *  inside the board: on the top row the tag goes below the robot. Long names are shortened. */
+function drawNameTag(g, px, py, p, name, alpha, bombs = null) {
   const text = name.length > 12 ? name.slice(0, 11) + "…" : name;
   g.save();
   g.globalAlpha = alpha;
   g.font = "600 11px 'Segoe UI', system-ui";
-  const w = g.measureText(text).width + 12, h = 16;
+  const textW = g.measureText(text).width;
+  const count = bombs == null ? "" : String(bombs);
+  const extra = bombs == null ? 0 : 16 + g.measureText(count).width;
+  const w = textW + 12 + extra, h = 16;
   const x = Math.min(Math.max(px + CELL / 2 - w / 2, 2), GRID_W * CELL - w - 2);
   const y = py - 12 < 2 ? py + CELL - 2 : py - 12;
   g.fillStyle = "rgba(12,15,20,.82)"; roundRect(g, x, y, w, h, 8); g.fill();
   g.strokeStyle = PLAYER_COLORS[p]; g.lineWidth = 1.2; g.stroke();
-  g.fillStyle = PLAYER_COLORS[p]; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(text, x + w / 2, y + h / 2 + 0.5);
+  g.fillStyle = PLAYER_COLORS[p]; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillText(text, x + 6, y + h / 2 + 0.5);
+  if (bombs != null) {
+    const bx = x + 6 + textW + 8;
+    bombShape(g, bx, y + h / 2 + 0.5, 4.2, null);
+    g.fillStyle = bombs > 0 ? "#e8ecf1" : "#ff6b6b";
+    g.fillText(count, bx + 6, y + h / 2 + 0.5);
+  }
   g.restore();
 }
 

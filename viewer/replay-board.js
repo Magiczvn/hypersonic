@@ -74,10 +74,10 @@ function drawScene(g, f, prev, p, secs, names, me, hover) {
     drawPlayer(g, fx * CELL + stack * 6, fy * CELL - stack * 6, i, i === me, dir, bob);
     g.globalAlpha = 1;
     // Stacked players get their tags one above the other.
-    tags.push([fx * CELL, fy * CELL - stack * 17, i, alpha]);
+    tags.push([fx * CELL, fy * CELL - stack * 17, i, alpha, f.players[i][3]]);
   });
   if (prev) drawFlames(g, burned, p);
-  for (const [px, py, i, alpha] of tags) drawNameTag(g, px, py, i, names[i], alpha);
+  for (const [px, py, i, alpha, bombs] of tags) drawNameTag(g, px, py, i, names[i], alpha, bombs);
   const hovered = hover && f.bombs.find(b => b[0] === hover[0] && b[1] === hover[1]);
   if (hovered) drawChainHover(g, f, hovered, names, secs);
   g.restore();
