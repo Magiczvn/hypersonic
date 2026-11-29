@@ -52,6 +52,10 @@ impl Default for Profiles {
             bomb_cap: 4,
             range_cap: 5,
             item_scarcity: 1.0,
+            // Experiment (versions/v5/experiments/crowd-seal-veto): self-sealing caused 17 of v5's 23
+            // Legend deaths, often while leading (930737699, 930777217: a bomb for 2-3 boxes covered
+            // the last safe cell, death 2.0 was cheaper). Lost the arena in v3; tried on Legend.
+            seal_veto: true,
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
