@@ -29,7 +29,7 @@ def game_stats(text: str):
         return None
     n = len(agents)
     me = next((int(a[0]) for a in agents if a[2]), None)
-    if me is None:
+    if me is None or n < 2:  # a nickname the agent pattern cannot read
         return None
     scores = {int(k): int(v) for k, v in re.findall(r"(\d+)=(-?\d+)", found.group(1))}
     if me not in scores:

@@ -40,3 +40,10 @@ logs/predict-crowd-noise-*.txt), cal log-p (best mix) / top-1:
   0.5     -1.276 (0.10) 52.0%   -1.224 (0.05) 53.3%
 2 alive unchanged at every level (crowd only: sanity check). Any noise beats 0; 0.2-0.4 are within the
 spread (~0.015) of each other, best 0.4 (3 alive) and 0.3 (4 alive). 0.3 stays.
+Legend 41846989: replaced at 75% of the ranking games, rank 360/812 (23.44 points); v5 was 294 at 71%.
+codingame-cli.py stats, 41846989 (83 battles) vs v5 41841564: games / win / avg rank / we die
+  2p 25 / 48% / 0.52 / 24%   (v5 44 / 55% / 0.45 / 25%; duel profile unchanged: opponent mix)
+  3p 28 / 39% / 0.86 / 36%   (v5 32 / 44% / 0.75 / 22%)
+  4p 30 / 27% / 1.47 / 23%   (v5 38 / 29% / 1.26 / 16%)
+Verdict: rejected (worse in 3p and 4p, more deaths). The code stays off by default; the next submission
+is built on v5 without it.
