@@ -204,6 +204,29 @@ Khi luật đổi giữa các league (đọc lại statement sau mỗi lần th�
 - Tách khung khi mới có một game dễ làm sai ranh giới. Nên làm mục 1 và 5 ngay, còn 2–4 làm khi có contest thật thứ hai để kiểm chứng.
 - Rust phù hợp vì cần tốc độ để search nhiều lượt lặp. Một số contest cấm Rust hoặc hợp ngôn ngữ khác hơn. Khi đó chỉ viết lại bot; tooling Python, viewer và quy trình vẫn dùng lại được, miễn binary `replay`/`arena` đọc được log của game đó.
 
+---
+
+## 7. CodinGame Game Engine (SDK chính thức)
+
+`github.com/CodinGame/codingame-game-engine` là bộ SDK **để viết game** (referee + viewer) cho CodinGame, viết bằng Java/Maven, giấy phép CC BY-NC 4.0. Nó không phải engine để viết bot, nên không thay được `engine/` của khung. Dù vậy có ba chỗ dùng được:
+
+| Dùng vào | Cách | Giá trị | Giới hạn |
+|---|---|---|---|
+| **Luật chuẩn để viết simulator** | Đọc mã referee của game (`Referee.java`, `Game.java`, `GridMaker.java`) rồi port sang Rust | Rất cao: không phải đoán luật từ statement | Chỉ có với game đã công bố mã nguồn |
+| **Kiểm tra simulator và bản bundle** | `MultiplayerGameRunner.addAgent("bot.exe")` rồi `simulate()`, trả về điểm, tooltip, lỗi | Phát hiện lệch luật, lỗi giao thức stdin/stdout, timeout, trước khi submit | Chậm (JVM, mỗi bot một tiến trình): vài trăm ván, không dùng cho GA |
+| **Bản đồ và boss chính thức** | `GridMaker`/`config.ini` cho bản đồ thật. `config/Boss.py` là boss của league | `map_gen` đúng phân bố thật, và có thêm đối thủ khác bot của mình cho arena (giảm lệch do tự đấu) | Boss chỉ là đối thủ yếu theo từng league |
+
+**Có mã nguồn referee:** Fall Challenge 2020 đến Winter Challenge 2026 (Exotec), các Spring Challenge, Legends of Code and Magic, Code4Life, Coders of the Caribbean, Ghost in the Cell, Mean Max, Wondev Woman... **Không có Hypersonic** (game năm 2016, trước khi có SDK). Vì vậy simulator Hypersonic ở đây tự viết và kiểm bằng `sync_check`.
+
+**Hệ quả cho khung:**
+- **Contest đang diễn ra:** mã referee thường chỉ được công bố sau khi contest kết thúc. Vẫn phải tự viết simulator theo statement và `sync_check`. SDK chỉ giúp được phần viewer/cấu hình đã có trong `game-skeleton`, không đáng dùng.
+- **Puzzle bot cố định (sau contest):** clone repo của game, port luật từ `Referee.java`, rồi thêm `tools/official-runner/` (một project Maven nhỏ, gọi `MultiplayerGameRunner` với `bot.exe` và boss). Dùng nó để:
+  1. so kết quả simulator Rust với referee chính thức trên cùng seed;
+  2. chạy thử bản bundle trước khi submit (lỗi giao thức, timeout).
+- **Arena nhanh vẫn là arena Rust trong cùng tiến trình** (hàng nghìn ván mỗi phút). Runner Java chỉ dùng để kiểm tra.
+- **Cần cài:** JDK 8+ và Maven. Máy này hiện chưa có.
+- **Giấy phép:** CC BY-NC 4.0, chỉ dùng phi thương mại. Dùng cá nhân để luyện bot thì được. Không chép mã referee vào repo công khai mà không ghi nguồn.
+
 ## Câu hỏi còn mở
 - Có tách khung thành repo template riêng, hay giữ trong repo này dưới dạng thư mục `framework/`?
 - Viewer chung cho mọi game: có đáng làm một bộ vẽ theo cấu hình (lưới, sprite theo ký tự), hay mỗi game tự viết sprites?
