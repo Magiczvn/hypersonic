@@ -34,9 +34,13 @@ impl Tally {
         // Box counts before this explosion: `explode` has already added `gains`.
         let before: [i32; P] = std::array::from_fn(|p| s.scored[p] - gains[p]);
         for p in 0..P {
-            if gains[p] != 0 {
-                let per_box = box_value(cfg, alive, behind_leader(&before, was_alive, p));
-                self.score[p] += discount * per_box * gains[p] as f32;
+            // `box_void`: the boxes of the round a player dies in, and of its bombs after, score
+            // nothing; survivors outrank the dead whatever the boxes. Without this, blowing up
+            // boxes in a dead end paid for the death (game 930737699, turn 30). Boxes taken
+            // before stay: voiding them made the bot passive (versions/v5/experiments/box-void).
+            let void = cfg.box_void && (!was_alive[p] || died(&p));
+            if gains[p] != 0 && !void {
+                self.score[p] += discount * box_value(cfg, alive, behind_leader(&before, was_alive, p)) * gains[p] as f32;
             }
             if died(&p) {
                 self.score[p] -= discount * cfg.death_value;
@@ -94,7 +98,7 @@ impl Tally {
                 break;
             }
             let gains = s.explode();
-            for p in 0..P {
+            for p in (0..P).filter(|&p| alive[p] || !cfg.box_void) {
                 self.score[p] += self.discount * per_box[p] * gains[p] as f32;
             }
             s.act([0; P]);
@@ -242,9 +246,7 @@ mod tests {
     fn item_curve_and_scarcity() {
         let cfg = SearchConfig { bomb_item: 1.2, range_item: 1.2, item_curve: true, ..Default::default() };
         let mut s = State::empty();
-        for c in 0..30 {
-            s.boxes[c] = true;
-        }
+        s.boxes[..30].fill(true);
         // First bomb item (capacity 1 -> 2) and first range item (3 -> 4): full value.
         s.players[0].bombs_left = 2;
         assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 1.2);
@@ -258,13 +260,9 @@ mod tests {
         assert!((item_worth(&cfg, &s, 0, ITEM_RANGE) - 0.6).abs() < 1e-6);
         // Scarcity: 5 boxes left of the 20 reference, p = 1: a quarter.
         let scarce = SearchConfig { item_curve: false, item_scarcity: 1.0, ..cfg };
-        for c in 5..30 {
-            s.boxes[c] = false;
-        }
+        s.boxes[5..30].fill(false);
         assert!((item_worth(&scarce, &s, 0, ITEM_RANGE) - 0.3).abs() < 1e-6);
-        for c in 0..30 {
-            s.boxes[c] = true;
-        }
+        s.boxes[..30].fill(true);
         assert_eq!(item_worth(&scarce, &s, 0, ITEM_RANGE), 1.2, "20+ boxes left: no cut");
     }
 
@@ -316,6 +314,26 @@ mod tests {
         };
         assert_eq!(score_after_pick_and_death(false), 1.0 - 2.0);
         assert_eq!(score_after_pick_and_death(true), -2.0, "the item no longer counts");
+    }
+
+    #[test]
+    fn boxes_of_a_dead_player_are_void() {
+        let score_after_boxes_and_death = |box_void: bool| {
+            let cfg = SearchConfig { box_void, death_value: 2.0, ..Default::default() };
+            let mut s = State::empty();
+            let mut tally = Tally::new();
+            // Round 0: 3 boxes. Round 1: dies as its bomb blows up 1 more. Round 2: 1 more.
+            s.scored[0] = 3;
+            tally.explosions(&cfg, &s, &[true, true, false, false], &[3, 0, 0, 0], 0);
+            s.scored[0] = 4;
+            s.players[0].alive = false;
+            tally.explosions(&cfg, &s, &[true, true, false, false], &[1, 0, 0, 0], 1);
+            s.scored[0] = 5;
+            tally.explosions(&cfg, &s, &[false, true, false, false], &[1, 0, 0, 0], 2);
+            tally.score[0]
+        };
+        assert_eq!(score_after_boxes_and_death(false), 5.0 - 2.0);
+        assert_eq!(score_after_boxes_and_death(true), 3.0 - 2.0, "only the boxes taken before the death round count");
     }
 
     #[test]
