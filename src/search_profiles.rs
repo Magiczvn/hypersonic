@@ -26,9 +26,9 @@ impl Default for Profiles {
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
         let crowd = SearchConfig {
-            // Experiment (versions/v5/experiments/depth-sweep): 13 -> 15, arena on Legend-like
-            // wall clock vs v5: 3p +0.11, 4p +0.20 avg rank, ahead on all 6 runs.
-            depth: 15,
+            // (depth 15 won the arena 6/6 runs but ranked 332 on Legend, 3p much worse: 13 kept,
+            // versions/v5/experiments/depth-sweep.)
+            depth: 13,
             gamma: 0.994,
             ucb_c: 0.791,
             bomb_item: 1.165,
