@@ -26,3 +26,4 @@ Deaths by players alive at the doom turn, self-sealed / all: 3 alive 10/13 (v5 7
 2 alive 13/13 (10/10). Iterations/move median 2 816 vs v5 3 232 (p10 1 664 vs 1 888).
 Reading: the arena's fewer 3p deaths did not carry over: on Legend 3p got much worse (more
 self-sealed deaths with 3 alive), 4p a little better. Rank 332 is within the v5 spread (308-346).
+Verdict: rejected (user, 2026-11-30). src back to depth 13; versions/v5/bot.rs resubmitted as 41853193.
