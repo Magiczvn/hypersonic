@@ -225,7 +225,11 @@ impl Search {
                 };
                 continue;
             }
-            let a = self.trees[p].select(walk.node[p], s.legal_mask(p), cfg.ucb_c, &mut self.rng);
+            let mask = s.legal_mask(p);
+            // `opp_noise`: an opponent in its tree sometimes plays a random legal move, so our
+            // plan does not bet on a prediction that real opponents follow ~half the time.
+            let noisy = p != self.me && cfg.opp_noise > 0.0 && unit(self.rng.next_u64()) < cfg.opp_noise;
+            let a = if noisy { self.rng.pick(mask) } else { self.trees[p].select(walk.node[p], mask, cfg.ucb_c, &mut self.rng) };
             acts[p] = a;
             walk.path[p][walk.len[p]] = (walk.node[p], a as u8);
             walk.len[p] += 1;
@@ -233,6 +237,11 @@ impl Search {
         }
         acts
     }
+}
+
+/// A random u64 as a uniform float in [0, 1).
+fn unit(r: u64) -> f32 {
+    (r >> 40) as f32 / (1u64 << 24) as f32
 }
 
 #[cfg(test)]

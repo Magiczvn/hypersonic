@@ -1,0 +1,9 @@
+opp-noise: an opponent inside its search tree plays a random legal move with probability
+opp_noise instead of its UCB pick (src/search.rs choose_actions, key opp_noise, 0 = off, the default;
+our own player, Search::set_me, is never noised). Default output identical to v5 (replay 930256429
+turn 30, 5000 iterations, seed 3).
+
+Why (versions/v5/experiments/opponent-model): our opponent trees predict real Legend moves ~50% of
+the time but are overconfident (best uniform mix 0.5), and no config knob ranks moves better. The
+search then bets on predicted moves, e.g. game 930321033 turn 54: down+bomb into a dead end as a
+life-trade bet the opponent escaped. With opp_noise=0.3 that turn plays `right` (20000 iterations).

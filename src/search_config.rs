@@ -58,6 +58,10 @@ pub struct SearchConfig {
     /// Factor on a leaf bombing spot that a rival reaches strictly sooner (1 = off): with
     /// boxes scarce mid-game, a spot someone else gets to first is not ours.
     pub contest: f32,
+    /// Chance that an opponent (not `Search::set_me`'s player) in its tree plays a random legal
+    /// move instead of its UCB pick (0 = off). The opponent model predicts real Legend moves only
+    /// ~50% of the time and is overconfident (versions/v5/experiments/opponent-model).
+    pub opp_noise: f32,
     /// true: a player's root move skips actions that leave it no way out even if the
     /// others stand still (`escape.rs`), when another action keeps one.
     pub seal_veto: bool,
@@ -110,6 +114,7 @@ impl Default for SearchConfig {
             box_lead: 0.0,
             potential_weight: 0.768, // GA, was 0.5
             contest: 1.0,
+            opp_noise: 0.0,
             seal_veto: false,
             seal_trade: false,
             rollout_escape: false,
@@ -157,6 +162,7 @@ impl SearchConfig {
             "win" => c.win_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
             "contest" => c.contest = num(key, value)?,
+            "opp_noise" => c.opp_noise = num(key, value)?,
             "box_slope" => c.box_slope = num(key, value)?,
             "box_lead" => c.box_lead = num(key, value)?,
             "seal_veto" => c.seal_veto = num(key, value)?,
@@ -183,8 +189,8 @@ impl SearchConfig {
         if self.bomb_odds == 0 || self.box_odds == 0 {
             return Err("bomb_odds and box_odds must be >= 1".into());
         }
-        if !(0.0..=1.0).contains(&self.contest) {
-            return Err("contest must be 0..=1".into());
+        if !(0.0..=1.0).contains(&self.contest) || !(0.0..=1.0).contains(&self.opp_noise) {
+            return Err("contest and opp_noise must be 0..=1".into());
         }
         if self.box_share > 4 || self.box_who > 2 {
             return Err("box_share must be 0..=4 and box_who 0..=2".into());
