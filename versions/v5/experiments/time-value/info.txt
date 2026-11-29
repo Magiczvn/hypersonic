@@ -1,0 +1,9 @@
+time-value: what +30% search iterations are worth (would a faster search pay?). Same config both
+sides (current src = 41846989), B 7800 vs A 6000 iterations per move, 120 games, 6 threads, seeds
+7/11/13 (logs/arena-iters-plus30.txt), avg-rank gain of B:
+- 2p +0.11 / +0.10 / -0.04   mean +0.06
+- 3p -0.12 / +0.01 / +0.09   mean -0.01
+- 4p -0.14 / +0.05 / +0.10   mean +0.00
+Only duels gain, a little; crowded boards are flat. The prediction benchmark agrees: more
+iterations do not predict opponents better (versions/v5/experiments/opponent-model).
+Verdict: no speed work for now; the 65 ms budget (timeouts above it) stays.
