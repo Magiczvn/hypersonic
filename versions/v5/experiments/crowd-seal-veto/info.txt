@@ -18,3 +18,4 @@ Deaths by players alive at the doom turn (`replay doom`), self-sealed / all:
   3-4 alive: 5/13 (v5 12/13); 2 alive: 8/8 (v5 10/10)
 Reading: the veto removes most crowd self-seals, but crowd deaths and avg rank do not improve;
 4p a bit worse (within the ~0.1 noise seen in 2p). Fewer opponent deaths in 3p.
+Verdict: rejected (user, 2026-11-29). versions/v5/bot.rs resubmitted as 41849987.
