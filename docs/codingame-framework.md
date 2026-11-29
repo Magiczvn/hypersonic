@@ -112,6 +112,7 @@ pub trait RolloutPolicy<G: Game> {
 - `--threads`: mặc định 4 để máy vẫn dùng được (`ga-tune.py` cũng vậy); tăng lên khi chạy không người trông.
 - `arena-diff.py` tóm tắt: mức tăng hạng TB của B, số thắng, số chết mỗi ghế.
 - **Bắt buộc:** đo mức nền A đấu A trên cùng seed (`arena --b same`), trước khi diễn giải bất kỳ kết quả nào.
+- **Gauntlet** (`bin/gauntlet`, `scripts/gauntlet.py`): ứng viên đấu với các bản đã submit, mỗi bản chạy code của nó dưới dạng tiến trình riêng, simulator làm referee qua giao thức CodinGame. Giảm lệch tự đấu (đối thủ không đi theo đúng mô hình của mình). Chậm hơn arena (đồng hồ thật, khoảng 9 s một ván 2 người); so ứng viên với bản tốt nhất của pool trên cùng seed. Kiểm tra giao thức: `--logs <dir>` lưu stderr của bot, phải thấy `desyncs=0`.
 
 ### 3.5 Tuning (`scripts/ga-tune.py`)
 - GA trên `SearchConfig`, cho từng profile, giới hạn gene bằng `--genes`, có `state.json` để chạy tiếp khi bị ngắt.
@@ -199,6 +200,7 @@ Khi luật đổi giữa các league (đọc lại statement sau mỗi lần th�
 | 4 | Viewer: tách phần chung (`replay-board`, `-chart`, `-search`, `-browser`, `play`) khỏi phần riêng (`-sprites`, `-blast`) | 1–2 giờ | Trung bình |
 | 5 | ~~Arena mặc định `--threads 4`, `--b same` đo mức nền A đấu A~~ | xong | — |
 | 6 | Template repo, kèm README "ngày 0" theo mục 5 | 1 giờ | Sau 1–5 |
+| 7 | ~~Gauntlet: ứng viên đấu các bản cũ qua giao thức~~ | xong | — |
 
 **Rủi ro:**
 - Tách khung khi mới có một game dễ làm sai ranh giới. Nên làm mục 1 và 5 ngay, còn 2–4 làm khi có contest thật thứ hai để kiểm chứng.

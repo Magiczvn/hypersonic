@@ -25,3 +25,9 @@ test = true
 name = "play"
 path = "src/bin/play/main.rs"
 test = false
+
+# Candidate bot executable vs older versions over the CodinGame protocol (src/bin/gauntlet, scripts/gauntlet.py).
+[[bin]]
+name = "gauntlet"
+path = "src/bin/gauntlet/main.rs"
+test = false

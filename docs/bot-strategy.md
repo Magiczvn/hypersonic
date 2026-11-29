@@ -52,6 +52,7 @@ Silver và Gold không thêm luật mới so với Bronze (đã so sánh stateme
 | `search_tree.rs` | `Tree`: cây của một người chơi — chọn theo UCB1, mở rộng, cộng thưởng, thống kê gốc, giữ cây con giữa hai lượt |
 | `reward.rs` | `Tally`: sổ điểm của một lượt lặp — hộp, item, phạt chết / cùng chết / thưởng sống sót, heuristic ở lá, và phần thưởng trả về cho từng người |
 | `rng.rs` | Bộ sinh số ngẫu nhiên xorshift của search, chọn bit thứ k (dùng chung với rollout) |
+| `bin/gauntlet/` | Bot ứng viên (file thực thi) đấu với các bản cũ `versions/vN/bot.rs`, mỗi bản chạy code của chính nó qua giao thức CodinGame; simulator làm referee (`referee_io.rs`), báo hạng TB theo từng đối thủ. Chạy qua `scripts/gauntlet.py` (tự biên dịch và cache bot vào `target-versions/bots/`) |
 | `bin/play/` | Ván chơi theo lượt giữa người (ghế 0) và bot cho `viewer/play.html`: lệnh `new`/`step` qua stdin, trả khung JSON (`frame_json.rs`, dùng chung với `replay <log> json`) |
 | `bin/replay/` | Dựng lại một trận từ log: `main.rs` (thế cờ + search ở một lượt), `predict.rs` (`replay <thư mục|log> predict`: chấm dự đoán nước đi đối thủ trên log Legend, log-p của nước thật theo tỉ lệ lượt thăm ở gốc cây đối thủ, so với đoán đều), `timeline.rs` (diễn biến và thói quen đặt bom), `game_log.rs` (đọc log), `export_json.rs` (xuất JSON cho `viewer/replay-viewer.html`) |
 | `heuristic.rs` | Heuristic ở lá: tiềm năng vị trí (thuật toán tham lam cũ), diện tích phủ của chuỗi bom |
