@@ -1,0 +1,10 @@
+2026-11-29 bot.rs from commit df1c7ae: 41847719 (v5 + crowd item_curve, caps 4/5, item_scarcity 1)
++ crowd.seal_veto=true. Duel profile unchanged.
+
+Why: self-sealing caused 17 of v5's 23 Legend deaths (41847719: 5 of 5 at 22 games), often while
+leading. 930737699 (4p, 12 boxes vs 5/7/5, turn 30) and 930777217 (3p, 10 vs 5/3, turn 28): a bomb
+for 2-3 boxes (x1.25-1.5 each) covered the only safe cell of a dead end; crowd death 2.0 was
+cheaper. Replay: seal_veto picks stay / right in both. crowd.death needed ~3.3 (3.0 still bombs).
+Reward-side fixes failed in the arena (box-void). crowd seal_veto lost the arena in v3; Legend test.
+
+Replaced 41847719 at ~57% (rank ~350/813).
