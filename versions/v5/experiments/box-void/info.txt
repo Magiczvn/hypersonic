@@ -1,0 +1,29 @@
+Experiment: box_void. A player eliminated in a simulation loses every box it blew up in that
+iteration, and its bombs score nothing after (same idea as item_void). Motivation: game 930737699
+(4p, seat 3, 12 boxes vs 5/7/5): turn 30 right+bomb sealed the bot in a dead end for 3 boxes
+(4.5 with box_slope) against death 2.0; died round 36, ranked last. Legend self-sealed deaths:
+v5 17 of 23 deaths, 41847719 5 of 5. Replay of the 22 sealing turns: sealing move picked 18 -> 11.
+With box_void, 930737699 turn 30 picks down (bomb moves -1.375).
+
+Arena box_void=true (both profiles) vs 41847719 (40 games per run, 20 ms, 6 threads):
+  2p seeds 7/11/13: avg rank 1.85/1.75/1.62 vs 1.12/1.15/1.25, wins 12-25% vs 62-85%
+  3p: 2.12/2.12/2.15 vs 1.78/1.80/1.75, deaths 0.10-0.23 vs 0.23-0.42
+  4p: 2.74/2.50/2.67 vs 1.98/2.16/2.00, deaths 0.05-0.09 vs 0.17-0.32
+  boxes/seat 2p 18-21 vs 23-26, 3p 14-15 vs 17, 4p 12 vs 14
+Log: logs/arena-box-void.txt
+
+Reading: far fewer deaths but far fewer boxes: voiding every box of a line with any simulated
+death (rollouts die often) makes box lines look worthless, the bot turns passive.
+Status: rejected as is.
+
+Narrow variant: only the boxes of the death round (and of the dead player's bombs after) are void;
+boxes taken before stay. 930737699 turn 30 still picks down (+0.046). Same arena:
+  2p: avg rank 1.60/1.62/1.67 vs 1.30/1.27/1.25 (mean -0.36), boxes 22 vs 25
+  3p: 2.00/1.93/2.07 vs 1.87/1.90/1.75 (mean -0.16), deaths 0.17 vs 0.29
+  4p: 2.42/2.46/2.54 vs 2.10/2.09/1.99 (mean -0.41), deaths 0.09 vs 0.20, boxes 12.4 vs 13.6
+Log: logs/arena-box-void-narrow.txt
+Reading: still passive. Random rollouts often die in the round their own bomb goes off; voiding
+those boxes makes bombing look worse everywhere, not only in real dead ends.
+Status: narrow variant rejected too.
+
+Verdict: rejected (user, 2026-11-29). Code removed in ab3682b; last commit with it: f075f43 (narrow variant).

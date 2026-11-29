@@ -1,0 +1,17 @@
+Experiment: items past the caps (4 bombs / range 5) worth nothing (bomb_extra=0, range_extra=0,
+both profiles) instead of a quarter, on top of 41847719 (v5 + crowd item_curve/caps/scarcity).
+Config only, no code change.
+
+Arena vs 41847719 (40 games per run, 20 ms, 6 threads), avg rank gain of A (lower rank = better):
+  2p seeds 7/11/13: +0.10 -0.07 -0.23 (mean -0.07), deaths 0.21 vs 0.18 per seat
+  3p seeds 7/11/13: -0.25 -0.05 -0.18 (mean -0.16), deaths 0.32 vs 0.25
+  4p seeds 7/11/13: +0.02 +0.16 +0.10 (mean +0.09), deaths 0.19 vs 0.19
+Log: logs/arena-extra-zero.txt
+
+Caps raised by one (bomb_cap=5, range_cap=6, extra 0), same arena:
+  2p: -0.03 -0.10 -0.13 (mean -0.09)
+  3p: -0.07 +0.05 -0.10 (mean -0.04)
+  4p: -0.26 +0.15 -0.19 (mean -0.10)
+Log: logs/arena-extra-zero-cap56.txt
+
+Status (caps 4/5): pending decision (3p clearly worse, 4p weakly better; 40-game runs are noisy).
