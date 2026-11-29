@@ -29,3 +29,14 @@ duel.opp_noise=0.1 vs 41846989 (2p, 120 games, 20 ms, 6 threads, logs/arena-duel
 +0.05 / -0.11 / +0.09, mean +0.01; deaths 0.17-0.26 vs 0.17-0.29. Neutral in self-play (0.3 was -0.22).duel.opp_noise=0.1 on 5 fresh 2p seeds (ga-tune --validate, 6 threads, logs/validate-duel-opp-noise01.txt):
 -0.010 / -0.050 / -0.140 / +0.090 / -0.120, mean -0.046. Over all 8 runs: mean -0.025, 5 of 8 behind.
 Not worth it: the duel profile keeps opp_noise off.
+crowd.opp_noise sweep on the prediction benchmark (v5 logs, --every 3, 8000 iterations, seed 1,
+logs/predict-crowd-noise-*.txt), cal log-p (best mix) / top-1:
+  noise   3 alive               4 alive
+  0       -1.290 (0.50) 50.3%   -1.244 (0.50) 53.1%
+  0.15    -1.274 (0.30) 51.4%   -1.232 (0.30) 52.8%
+  0.2     -1.275 (0.30) 50.7%   -1.217 (0.30) 53.4%
+  0.3     -1.275 (0.30) 50.8%   -1.205 (0.20) 54.4%   <- submitted (41846989)
+  0.4     -1.265 (0.15) 51.1%   -1.213 (0.10) 53.9%
+  0.5     -1.276 (0.10) 52.0%   -1.224 (0.05) 53.3%
+2 alive unchanged at every level (crowd only: sanity check). Any noise beats 0; 0.2-0.4 are within the
+spread (~0.015) of each other, best 0.4 (3 alive) and 0.3 (4 alive). 0.3 stays.
