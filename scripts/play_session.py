@@ -84,11 +84,19 @@ def new_game(body: dict, exe: pathlib.Path) -> dict:
     return {"id": gid, "seed": seed, **answer}
 
 
-def step(body: dict) -> dict:
+def _game(body: dict) -> Game:
     gid = body.get("id")
-    action = _int(body, "action", 0, 9, 0)
     with _games_lock:
         game = _games.get(gid) if isinstance(gid, str) else None
     if game is None:
         raise ValueError("unknown game: start a new one")
-    return game.ask(f"step {action}")
+    return game
+
+
+def undo(body: dict) -> dict:
+    return _game(body).ask("undo")
+
+
+def step(body: dict) -> dict:
+    action = _int(body, "action", 0, 9, 0)
+    return _game(body).ask(f"step {action}")

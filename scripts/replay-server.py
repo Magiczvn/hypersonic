@@ -12,7 +12,7 @@ Serves viewer/ and a small JSON API (127.0.0.1 only, read-only):
                                  game (scripts/version_replay.py), else by the current source
   GET /api/stats?subs=<id>,<id>  per player-count stats of logs/battles/<id>/ (scripts/battle_stats.py)
   POST /api/play/new  {"players":2..4,"ms":10..1000[,"seed":n]}   a game against the bot
-  POST /api/play/step {"id":..,"action":0..9}                     (viewer/play.html, scripts/play_session.py)
+  POST /api/play/step {"id":..,"action":0..9}, /api/play/undo {"id":..}                     (viewer/play.html, scripts/play_session.py)
 Paths are relative to logs/ and must stay inside it.
 """
 import argparse
@@ -176,6 +176,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 answer = play_session.new_game(data, PLAY)
             elif url.path == "/api/play/step":
                 answer = play_session.step(data)
+            elif url.path == "/api/play/undo":
+                answer = play_session.undo(data)
             else:
                 return self.send_error(404)
         except (ValueError, OSError) as err:  # json.JSONDecodeError is a ValueError

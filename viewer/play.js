@@ -68,6 +68,25 @@ async function play(action) {
   }
 }
 
+/** Takes back the last turn (also after the game ended). */
+async function undo() {
+  if (!match || busy || match.frames.length < 2) return;
+  busy = true;
+  try {
+    const r = await post("/api/play/undo", { id: match.id });
+    match.frames.pop();
+    delete last().moves;
+    match.over = false;
+    match.places = r.places;
+    anim = null;
+    render();
+  } catch (e) {
+    setStatus(`Undo failed: ${e.message}`, true);
+  } finally {
+    busy = false;
+  }
+}
+
 /** Bots play on (you stay) until the game ends. */
 async function finish() {
   $("finish").hidden = true;
@@ -86,6 +105,7 @@ function render() {
       `<div class="stats"><span>bombs ${bombs}</span><span>range ${range}</span></div></div>`;
   }).join("");
   $("finish").hidden = match.over || meAlive();
+  $("undo").disabled = match.frames.length < 2;
   if (match.over) {
     const place = match.places[match.me];
     setStatus(`Game over at turn ${turn}: you finish #${place} of ${match.names.length}. Press N for a new game.`);
@@ -119,6 +139,9 @@ document.addEventListener("keydown", e => {
     if (e.repeat) return;
     if (space.down) space.used = true;
     play(KEY_DIRS[e.key] + (space.down ? 5 : 0));
+  } else if (e.key === "u" || e.key === "U" || e.key === "Backspace") {
+    e.preventDefault();
+    undo();
   } else if (e.key === "Enter") {
     e.preventDefault();
     play(0);
@@ -140,5 +163,6 @@ canvas.addEventListener("mousemove", e => {
 canvas.addEventListener("mouseleave", () => { hover = null; });
 $("new").onclick = newGame;
 $("finish").onclick = finish;
+$("undo").onclick = undo;
 window.addEventListener("resize", () => { ctx = fitBoardCanvas(canvas); });
 requestAnimationFrame(loop);

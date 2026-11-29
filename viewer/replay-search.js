@@ -12,6 +12,8 @@ const searchBox = {
   abort: null,
   /** Key of the last result shown: "log|turn|iters". */
   shown: null,
+  /** Last result: {log, turn, predicted, played} for the arrows on the board. */
+  last: null,
 };
 
 function requestSearch(g, t) {
@@ -34,7 +36,9 @@ async function fetchSearch(g, t, iters, key) {
   try {
     const res = await fetch(`/api/search?log=${encodeURIComponent(g.log)}&turn=${t}&iters=${iters}`, { signal: abort.signal });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-    renderSearch(g, await res.json());
+    const r = await res.json();
+    renderSearch(g, r);
+    searchBox.last = { log: g.log, turn: r.turn, predicted: movesByPlayer(r.predicted), played: movesByPlayer(r.played) };
     searchBox.shown = key;
   } catch (e) {
     if (e.name !== "AbortError") searchBox.body.innerHTML = `<div class="tag error">Search failed: ${escapeHtml(e.message)}</div>`;
@@ -69,3 +73,46 @@ function renderSearch(g, r) {
 
 searchBox.details.addEventListener("toggle", () => { if (game) requestSearch(game, t); });
 searchBox.iters.addEventListener("change", () => { if (game) requestSearch(game, t); });
+
+const ARROW_DIRS = { stay: [0, 0], right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
+
+/** Arrow (or ring for "stay") from the player toward a move like "left+bomb"; a dot = bomb. */
+function drawMoveArrow(g, x, y, move, color, dashed, width) {
+  const [name, bomb] = move.split("+");
+  const [dx, dy] = ARROW_DIRS[name] || [0, 0];
+  const cx = (x + 0.5) * CELL, cy = (y + 0.5) * CELL;
+  g.save();
+  g.strokeStyle = g.fillStyle = color;
+  g.lineWidth = width;
+  g.setLineDash(dashed ? [5, 4] : []);
+  if (dx || dy) {
+    const tx = cx + dx * CELL * 0.8, ty = cy + dy * CELL * 0.8;
+    g.beginPath(); g.moveTo(cx + dx * CELL * 0.25, cy + dy * CELL * 0.25); g.lineTo(tx, ty); g.stroke();
+    g.setLineDash([]);
+    const a = Math.atan2(dy, dx), h = 7;
+    g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - h * Math.cos(a - 0.5), ty - h * Math.sin(a - 0.5));
+    g.lineTo(tx - h * Math.cos(a + 0.5), ty - h * Math.sin(a + 0.5)); g.closePath(); g.fill();
+  } else {
+    g.beginPath(); g.arc(cx, cy, CELL * 0.42, 0, Math.PI * 2); g.stroke();
+  }
+  if (bomb) { g.setLineDash([]); g.beginPath(); g.arc(cx, cy + CELL * 0.3, 3.5, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
+
+/**
+ * With the search box open and its result for this turn: each opponent's predicted move as an
+ * arrow in its color (solid when right, dashed with the real move in white when wrong).
+ */
+function drawPredictions(g, game, t) {
+  const last = searchBox.last;
+  if (!searchBox.details.open || !last || last.log !== game.log || last.turn !== t) return;
+  const f = game.frames[t];
+  for (const [p, move] of Object.entries(last.predicted)) {
+    const pl = f.players[p];
+    if (!pl || !pl[2]) continue;
+    const real = last.played[p];
+    const hit = real === move;
+    drawMoveArrow(g, pl[0], pl[1], move, PLAYER_COLORS[p], !hit, 3);
+    if (!hit && real) drawMoveArrow(g, pl[0], pl[1], real, "rgba(255,255,255,.85)", false, 1.5);
+  }
+}

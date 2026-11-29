@@ -5,6 +5,8 @@
 //!     -> {"names":[..],"me":0,"frame":{..},"over":false}
 //!   step <action 0..=9>   (game::ACTIONS: 0 stay, 1 right, 2 left, 3 down, 4 up, +5 bomb first)
 //!     -> {"moves":[..],"frame":{..},"turn":t,"over":bool,"places":[..]}
+//!   undo                  takes back the last turn
+//!     -> {"frame":{..},"turn":t,"over":false,"places":[..]}
 //!   error -> {"error":"..."}
 //!
 //! Seat 0 is the human. A move into a wall drops the move (the bomb, if any, is kept); a bomb
@@ -56,8 +58,18 @@ const MAX_TURNS: usize = 200;
 const TURNS_AFTER_LAST_BOX: usize = 20;
 const MAX_MS: u64 = 2_000;
 
+/// What a turn changes, saved before it for `undo`.
+#[derive(Clone)]
+struct Snapshot {
+    s: State,
+    turn: usize,
+    death_turn: [usize; P],
+    no_box_since: Option<usize>,
+}
+
 struct Session {
     s: State,
+    history: Vec<Snapshot>,
     players: usize,
     ms: u64,
     bots: Vec<Search>,
@@ -78,7 +90,7 @@ impl Session {
             })
             .collect();
         let s = map_gen::generate(seed, players);
-        Session { s, players, ms, bots, turn: 0, death_turn: [usize::MAX; P], no_box_since: None, over: false }
+        Session { s, history: Vec::new(), players, ms, bots, turn: 0, death_turn: [usize::MAX; P], no_box_since: None, over: false }
     }
 
     fn names(&self) -> Vec<String> {
@@ -97,6 +109,7 @@ impl Session {
         if self.over {
             return Err("the game is over".into());
         }
+        self.history.push(Snapshot { s: self.s.clone(), turn: self.turn, death_turn: self.death_turn, no_box_since: self.no_box_since });
         let mut acts = [0usize; P];
         acts[HUMAN] = self.legal_human_action(wanted);
         for p in (0..self.players).filter(|&p| p != HUMAN && self.s.players[p].alive) {
@@ -134,6 +147,17 @@ impl Session {
         ))
     }
 
+    /// Back to the state before the last `step` (the bots' searches keep their random state).
+    fn undo(&mut self) -> Result<String, String> {
+        let snap = self.history.pop().ok_or("nothing to undo")?;
+        self.s = snap.s;
+        self.turn = snap.turn;
+        self.death_turn = snap.death_turn;
+        self.no_box_since = snap.no_box_since;
+        self.over = false;
+        Ok(format!("{{\"frame\":{},\"turn\":{},\"over\":false,\"places\":{}}}", frame(&self.s, self.players, None), self.turn, self.places()))
+    }
+
     /// Place per seat (1 = best; ties share it), from elimination turn then boxes.
     fn places(&self) -> String {
         let key = |p: usize| (self.death_turn[p], self.s.scored[p]);
@@ -169,7 +193,8 @@ fn handle(line: &str, session: &mut Option<Session>) -> Result<String, String> {
             }
             session.as_mut().ok_or("no game: send `new` first")?.step(a)
         }
-        _ => Err("commands: `new <seed> <players> <ms>`, `step <action>`".into()),
+        Some("undo") => session.as_mut().ok_or("no game: send `new` first")?.undo(),
+        _ => Err("commands: `new <seed> <players> <ms>`, `step <action>`, `undo`".into()),
     }
 }
 

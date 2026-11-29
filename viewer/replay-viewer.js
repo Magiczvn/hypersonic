@@ -1,5 +1,5 @@
 // Board rendering, animation and controls of replay-viewer.html. Loads after
-// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-board.js, replay-panel.js, replay-chart.js and replay-search.js.
+// replay-blast.js (rules), replay-sprites.js, replay-effects.js, replay-board.js, replay-panel.js, replay-chart.js, replay-search.js and replay-nav.js.
 "use strict";
 
 const canvas = document.getElementById("board");
@@ -20,6 +20,7 @@ function drawBoard(now) {
   const p = prev ? Math.min(1, (now - anim.start) / anim.dur) : 1;
   if (p >= 1) anim = null;
   const hovered = drawScene(ctx, f, prev, p, secs, game.names, game.me, hover);
+  if (!prev) drawPredictions(ctx, game, t);
   canvas.style.cursor = hovered ? "pointer" : "default";
 }
 function loop(now) {
@@ -38,6 +39,7 @@ function go(n) {
   updatePanel(game, t);
   drawChart(game, t);
   requestSearch(game, t);
+  updateHash();
   if (t === game.frames.length - 1) stop();
 }
 
@@ -66,6 +68,7 @@ function load(text, name, log = null) {
     updatePanel(g, 0);
     drawChart(g, 0);
     requestSearch(g, 0);
+    updateHash();
   } catch (e) {
     alert(`Cannot read ${name}: ${e.message}`);
   }

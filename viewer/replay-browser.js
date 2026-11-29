@@ -85,6 +85,7 @@ async function initBrowser() {
     const start = (battles.length ? battles[battles.length - 1] : dirs[0]).dir;
     $("dir").value = start;
     await openDir(start);
+    await openFromHash();
   }
 }
 
