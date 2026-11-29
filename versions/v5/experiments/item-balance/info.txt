@@ -39,3 +39,4 @@ Alternative formulas (user picked A + C; src/reward.rs item_worth, both off by d
 Default output unchanged (replay 930504704 turn 45, 5000 iterations, seed 3). In 930504704 the chosen
 moves at turns 45 and 64 stay the same; `right` (two range items) drops from 0.62 to 0.43 (A) and
 0.35 (A + C, p = 1). Not run in the arena yet.2026-11-29 bot.rs from commit d928b24 — v5 + crowd item_curve, bomb_cap 4, range_cap 5, item_scarcity 1 (opp_noise off)
+Submitted as 41847719 (v5 + crowd item_curve, bomb_cap 4, range_cap 5, item_scarcity 1; duel unchanged; opp_noise off), commit d928b24. Replaced 41846989 at 75%.
