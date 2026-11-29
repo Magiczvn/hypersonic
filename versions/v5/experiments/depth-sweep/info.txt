@@ -1,0 +1,18 @@
+Experiment: search depth, v5 profiles (crowd 13, duel 15). Arena on wall clock, calibrated to the
+Legend median of ~3 500 iterations/move at the current depth (v5 logs: median 3 520, p10 1 890):
+--ms 33 (2p), 45 (3p, interpolated), 55 (4p). A = v5 + depth, B = v5 (both via --cfg, since src/
+held the crowd-seal-veto config). 40 games per run, seeds 7/11/13, 6 threads.
+Log: logs/arena-depth.txt (python scripts/arena-diff.py logs/arena-depth.txt).
+
+Avg-rank gain of A over v5 per seed (positive = deeper/shallower variant better):
+  duel 13  (2p): -0.17 -0.03 -0.23  mean -0.14
+  duel 17  (2p): +0.37 +0.19 -0.18  mean +0.13 (mixed)
+  duel 19  (2p): +0.02 -0.15 -0.08  mean -0.07
+  crowd 11 (3p): +0.30 -0.20 +0.02  mean +0.04   (4p): -0.05 -0.01 +0.11  mean +0.02
+  crowd 15 (3p): +0.05 +0.17 +0.12  mean +0.11   (4p): +0.19 +0.33 +0.09  mean +0.20
+  crowd 17 (3p): -0.05 -0.09 -0.30  mean -0.15   (4p): +0.09 +0.10 +0.03  mean +0.07
+Deaths per seat, crowd 15 vs v5: 3p 0.17-0.25 vs 0.32-0.33, 4p 0.11-0.21 vs 0.11-0.20.
+
+Reading: crowd depth 15 is ahead on all 6 runs (3p and 4p), with fewer 3p deaths; 17 is too deep
+in 3p. Duel: 15 stays; 17 is noise-level (one seed against).
+Status: crowd 15 to validate on fresh seeds.
