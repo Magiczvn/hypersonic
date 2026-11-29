@@ -170,7 +170,7 @@ def main() -> None:
     p.add_argument("--gens", type=int, default=8)
     p.add_argument("--games", type=int, default=120)
     p.add_argument("--ms", type=int, default=20)
-    p.add_argument("--threads", type=int, default=8)
+    p.add_argument("--threads", type=int, default=4)
     p.add_argument("--profile", choices=["duel", "crowd"], required=True)
     p.add_argument("--players", type=lambda s: [int(n) for n in s.split(",")], help="default: by profile")
     p.add_argument("--seed", type=int, default=5000)

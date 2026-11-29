@@ -1,8 +1,13 @@
-"""Small CodinGame API client for the Hypersonic bot (token from ~/.config/codingame/token).
+"""Small CodinGame API client (token from ~/.config/codingame/token; --puzzle, default hypersonic).
 
   python scripts/codingame-cli.py test [--games 3] [--opponent default] [--players 2-4] [--file submission/hypersonic-bot.rs]
   python scripts/codingame-cli.py submit [--file ...]
   python scripts/codingame-cli.py progress | opponents | statement
+  python scripts/codingame-cli.py battles <submission> [...]   ranking battles -> logs/battles/<submission>/
+  python scripts/codingame-cli.py stats <submission> [...]     per player-count stats of saved battles
+  python scripts/codingame-cli.py follow [--compare <submission> ...] [--every 120]
+      polls the current submission to 100% (logs/follow-<id>.txt), then fetches its battles and
+      prints its stats next to the compared submissions
 
 `test` saves each log to logs/<test_game_id>.log and prints a one-line summary per game.
 The token is never printed.
@@ -15,10 +20,17 @@ import time
 import urllib.error
 import urllib.request
 
+import battle_stats
+
 API = "https://www.codingame.com/api/v1"
 PUZZLE = "hypersonic"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOKEN = (pathlib.Path.home() / ".config" / "codingame" / "token").read_text().strip()
+
+
+def set_puzzle(name: str) -> None:
+    global PUZZLE
+    PUZZLE = name
 
 
 def call(method: str, path: str, body=None):
@@ -92,19 +104,79 @@ def cmd_test(args) -> None:
               "| test games left:", res.get("limits", {}).get("test_games", {}).get("remaining"))
 
 
+def fetch_battles(sub: str) -> int:
+    """Saves the battle list and every finished game log of `sub`; skips logs already saved."""
+    out_dir = ROOT / "logs" / "battles" / sub
+    out_dir.mkdir(parents=True, exist_ok=True)
+    battles, before = [], None
+    while True:
+        page = call("GET", f"/puzzles/{PUZZLE}/battles?submission={sub}&limit=100" + (f"&before={before}" if before else ""))
+        battles += page.get("battles", [])
+        before = page.get("next_before")
+        if not before:
+            break
+    (out_dir / "battles.json").write_text(json.dumps(battles, indent=1), encoding="utf-8")
+    for game in battles:
+        path = out_dir / f"{game['game_id']}.log"
+        if not game.get("done") or path.exists():
+            continue
+        res = call("GET", f"/games/{game['game_id']}")
+        path.write_text(res["log"] if isinstance(res, dict) and "log" in res else str(res), encoding="utf-8")
+        time.sleep(0.55)  # stays under the 120 requests per minute limit
+    return len(battles)
+
+
+def print_stats(subs: list) -> None:
+    for sub in subs:
+        print(f"== {sub}")
+        print("\n".join(battle_stats.stats(ROOT / "logs" / "battles" / sub)) or " no saved battles")
+
+
+def cmd_follow(args) -> None:
+    """Polls progress every `--every` seconds until the ranking is final, then reports."""
+    sub = None
+    while True:
+        res = call("GET", f"/puzzles/{PUZZLE}/progress")
+        sub = str(res.get("submission_id"))
+        line = f"{time.strftime('%H:%M')} {res.get('percentage')} {res.get('league_rank')} {res.get('league_total')} {res.get('score')} {sub}"
+        print(line, flush=True)
+        with (ROOT / "logs" / f"follow-{sub}.txt").open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+        if float(res.get("percentage") or 0) >= 100:
+            break
+        time.sleep(args.every)
+    for s in [sub, *args.compare]:
+        print(s, fetch_battles(s), "battles", flush=True)
+    print_stats([sub, *args.compare])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["test", "submit", "progress", "opponents", "statement"])
+    parser.add_argument("command", choices=["test", "submit", "progress", "opponents", "statement", "battles", "stats", "follow"])
+    parser.add_argument("submissions", nargs="*", help="for battles / stats")
+    parser.add_argument("--compare", nargs="*", default=[], help="follow: submissions to compare with")
+    parser.add_argument("--every", type=int, default=120, help="follow: seconds between polls")
+    parser.add_argument("--puzzle", default=PUZZLE)
     parser.add_argument("--games", type=int, default=1)
     parser.add_argument("--opponent", default="default")
     parser.add_argument("--players", type=int, default=2, choices=[2, 3, 4], help="players per test game")
     parser.add_argument("--seed")
     parser.add_argument("--file", default="submission/hypersonic-bot.rs")
     args = parser.parse_args()
+    set_puzzle(args.puzzle)
+    if args.command in ("battles", "stats") and not args.submissions:
+        parser.error(f"{args.command} needs at least one submission id")
     if args.command == "test":
         cmd_test(args)
     elif args.command == "submit":
         print(call("POST", f"/puzzles/{PUZZLE}/submissions", code_body(args)))
+    elif args.command == "battles":
+        for sub in args.submissions:
+            print(sub, fetch_battles(sub), "battles", flush=True)
+    elif args.command == "stats":
+        print_stats(args.submissions)
+    elif args.command == "follow":
+        cmd_follow(args)
     elif args.command == "statement":
         res = call("GET", f"/puzzles/{PUZZLE}")
         (ROOT / "logs" / "statement.md").write_text(f"league: {res.get('league')}\n\n{res.get('statement')}", encoding="utf-8")

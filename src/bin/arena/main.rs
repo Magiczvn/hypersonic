@@ -12,6 +12,10 @@
 //!
 //! Each map is played twice with the seats swapped, so neither variant gets the
 //! better corners. With 4 players the seats alternate A, B, A, B.
+//!
+//! `--b same` plays A against itself: the noise floor (and any seat bias) that a
+//! variant's gain must clear on those seeds. `--threads` defaults to 4 so the machine
+//! stays usable; raise it for unattended runs.
 
 // The bot modules are shared with the real bot; the arena uses only part of them.
 #![allow(dead_code)]
@@ -65,7 +69,7 @@ struct Args {
 }
 
 fn parse_args() -> Result<Args, String> {
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let mut b_same = false;
     let mut args = Args {
         games: 40,
         players: 2,
@@ -74,7 +78,7 @@ fn parse_args() -> Result<Args, String> {
         ms: 0,
         first_ms: 0,
         seed: 1,
-        threads,
+        threads: 4,
         a: Profiles::default(),
         b: Profiles::default(),
     };
@@ -92,12 +96,19 @@ fn parse_args() -> Result<Args, String> {
             "--seed" => args.seed = value.parse().map_err(|_| bad())?,
             "--threads" => args.threads = value.parse().map_err(|_| bad())?,
             "--a" => args.a = Profiles::parse(value)?,
+            "--b" if value == "same" => b_same = true,
             "--b" => args.b = Profiles::parse(value)?,
             _ => return Err(format!("unknown option {key}")),
         }
     }
     if !(2..=4).contains(&args.players) {
         return Err("--players must be 2, 3 or 4".into());
+    }
+    if args.threads == 0 {
+        return Err("--threads must be at least 1".into());
+    }
+    if b_same {
+        args.b = args.a;
     }
     Ok(args)
 }

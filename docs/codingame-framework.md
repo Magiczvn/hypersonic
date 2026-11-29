@@ -109,9 +109,9 @@ pub trait RolloutPolicy<G: Game> {
 - Bot A đấu bot B bằng simulator, chạy song song nhiều luồng. Mỗi bản đồ đánh 2 lần, đổi chỗ ngồi giữa hai lần. Ván 4 người xếp xen kẽ A, B, A, B.
 - `map_gen` (game-specific): bản đồ ngẫu nhiên giống bản đồ thật, có seed.
 - Ngân sách đo bằng `--ms` (đồng hồ thật, phạt bản chạy chậm) hoặc `--iters`.
-- `--threads`: để lại CPU cho người dùng. Mặc định nên là 4, không phải toàn bộ số nhân.
+- `--threads`: mặc định 4 để máy vẫn dùng được (`ga-tune.py` cũng vậy); tăng lên khi chạy không người trông.
 - `arena-diff.py` tóm tắt: mức tăng hạng TB của B, số thắng, số chết mỗi ghế.
-- **Bắt buộc:** đo mức nền A đấu A trên cùng seed, trước khi diễn giải bất kỳ kết quả nào.
+- **Bắt buộc:** đo mức nền A đấu A trên cùng seed (`arena --b same`), trước khi diễn giải bất kỳ kết quả nào.
 
 ### 3.5 Tuning (`scripts/ga-tune.py`)
 - GA trên `SearchConfig`, cho từng profile, giới hạn gene bằng `--genes`, có `state.json` để chạy tiếp khi bị ngắt.
@@ -119,8 +119,8 @@ pub trait RolloutPolicy<G: Game> {
 - `--validate "spec" --seeds 5` chạy trên seed mới (900000+), tách hẳn khỏi seed đã dùng để tuning.
 
 ### 3.6 CodinGame API (`scripts/codingame-cli.py`)
-- Lệnh: `test`, `submit`, `progress`, `opponents`, `statement`. Token đọc từ `~/.config/codingame/token`, không bao giờ in ra.
-- Thiếu: lệnh **`follow <submission>`** (theo dõi tiến độ tới 100% và tải battle log vào `logs/battles/<submission>/`). Ở Hypersonic phần này nằm trong một script tạm (`follow-submission.py`, không có trong repo). Khi dựng khung, đưa nó thành lệnh chính thức.
+- Lệnh: `test`, `submit`, `progress`, `opponents`, `statement`, `battles <sub>` (tải log trận xếp hạng vào `logs/battles/<sub>/`, bỏ qua log đã có), `stats <sub>...` (bảng theo số người chơi, `scripts/battle_stats.py`), `follow [--compare <sub>...]` (theo dõi tới 100% vào `logs/follow-<sub>.txt`, rồi tải trận và in bảng so sánh). `--puzzle` chọn game. Token đọc từ `~/.config/codingame/token`, không bao giờ in ra.
+- `battle_stats.dead()` là chỗ duy nhất phụ thuộc game (cách Hypersonic mã hoá điểm của người còn sống).
 - Tôn trọng giới hạn của API: 429 thì chờ `Retry-After`, 409 nghĩa là test game đang chạy, và dùng `wait=30` thay cho poll liên tục.
 
 ### 3.7 Đọc log (`bin/replay`)
@@ -193,11 +193,11 @@ Khi luật đổi giữa các league (đọc lại statement sau mỗi lần th�
 
 | # | Việc | Công sức | Ưu tiên |
 |---|---|---|---|
-| 1 | Chuyển `follow-submission.py` và script thống kê theo số người chơi thành lệnh `follow`, `stats` của `codingame-cli.py`, và nhận tên game làm tham số | 1–2 giờ | Cao: dùng ngay cả cho Hypersonic |
+| 1 | ~~Lệnh `battles`, `stats`, `follow` trong `codingame-cli.py`, tên game qua `--puzzle`~~ | xong | — |
 | 2 | Tách thư mục `engine/` và `game/` | 2–3 giờ | Cao |
 | 3 | Định nghĩa trait `Game`/`Evaluator`/`RolloutPolicy`. Chỉ chốt khi port game thứ hai | 3–4 giờ | Trung bình |
 | 4 | Viewer: tách phần chung (`replay-board`, `-chart`, `-search`, `-browser`, `play`) khỏi phần riêng (`-sprites`, `-blast`) | 1–2 giờ | Trung bình |
-| 5 | Arena: đặt mặc định `--threads 4`, và thêm lệnh đo mức nền A đấu A | 30 phút | Cao |
+| 5 | ~~Arena mặc định `--threads 4`, `--b same` đo mức nền A đấu A~~ | xong | — |
 | 6 | Template repo, kèm README "ngày 0" theo mục 5 | 1 giờ | Sau 1–5 |
 
 **Rủi ro:**
