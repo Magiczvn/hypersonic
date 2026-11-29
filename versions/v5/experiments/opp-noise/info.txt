@@ -26,4 +26,6 @@ that bias. Candidate for Legend: crowd.opp_noise=0.3 (duel off).2026-11-29 bot.r
 Submitted as 41846989 (v5 + crowd.opp_noise=0.3; duel unchanged), commit 8502551.
 
 duel.opp_noise=0.1 vs 41846989 (2p, 120 games, 20 ms, 6 threads, logs/arena-duel-opp-noise01.txt):
-+0.05 / -0.11 / +0.09, mean +0.01; deaths 0.17-0.26 vs 0.17-0.29. Neutral in self-play (0.3 was -0.22).
++0.05 / -0.11 / +0.09, mean +0.01; deaths 0.17-0.26 vs 0.17-0.29. Neutral in self-play (0.3 was -0.22).duel.opp_noise=0.1 on 5 fresh 2p seeds (ga-tune --validate, 6 threads, logs/validate-duel-opp-noise01.txt):
+-0.010 / -0.050 / -0.140 / +0.090 / -0.120, mean -0.046. Over all 8 runs: mean -0.025, 5 of 8 behind.
+Not worth it: the duel profile keeps opp_noise off.
