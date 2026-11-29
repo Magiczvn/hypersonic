@@ -1,0 +1,16 @@
+item-balance: item values follow the gap between range and bomb upgrades (src/reward.rs item_worth,
+key item_balance = k, 0 = off, the default):
+  lean = (range before - 3) - (capacity before - 1)
+  bomb item  x clamp(1 + k * lean, 0.25, 2)
+  range item x clamp(1 - k * lean, 0.25, 2)
+then the existing caps (bomb_cap / range_cap: x extra once reached). Idea from the user.
+Default output identical to the current bot (replay 930357443 turn 60, 5000 iterations, seed 3).
+
+Why: game 930504704 (4p, v5): capacity 1 all game, 4 range items and no bomb item; ranked last on
+9 boxes (10 / 12 / 13). Crowd values bomb and range items both at 1.165 whatever we already have.
+Legend v3-v5, 3p/4p games alive at turn 40, our capacity vs the best opponent's:
+  4p even or ahead 54 games avg rank 0.74 | behind 1: 38, 1.03 | behind >= 2: 26, 1.54
+  3p even or ahead 68 games avg rank 0.74 | behind 1: 21, 1.24 | behind >= 2:  9, 1.11
+Caveat: in that game the turn-45 choice (two range items instead of the bomb items 3-5 cells away)
+did not change with item_balance=0.25 or caps: the search avoided the left corridor as dangerous.
+Not run yet (user: implement only).

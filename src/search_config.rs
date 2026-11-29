@@ -24,6 +24,10 @@ pub struct SearchConfig {
     pub range_item: f32,
     pub range_cap: u8,
     pub range_extra: f32,
+    /// Above 0: item values follow the gap between range and bomb upgrades (`reward::item_worth`):
+    /// each range upgrade more than bomb upgrades makes a bomb item worth `item_balance` more
+    /// (x1 + k * gap) and a range item that much less, within x0.25..x2. 0 = off.
+    pub item_balance: f32,
     /// Extra penalty, in boxes, for dying in the same round as a player with more boxes.
     pub mutual_value: f32,
     /// Penalty for being eliminated, in boxes.
@@ -104,6 +108,7 @@ impl Default for SearchConfig {
             range_item: 1.344,
             range_cap: 0,
             range_extra: 0.25,
+            item_balance: 0.0,
             mutual_value: 0.0,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
             item_void: false,
@@ -154,6 +159,7 @@ impl SearchConfig {
             "range_item" => c.range_item = num(key, value)?,
             "range_cap" => c.range_cap = num(key, value)?,
             "range_extra" => c.range_extra = num(key, value)?,
+            "item_balance" => c.item_balance = num(key, value)?,
             "mutual" => c.mutual_value = num(key, value)?,
             "death" => c.death_value = num(key, value)?,
             "item_void" => c.item_void = num(key, value)?,
@@ -191,6 +197,9 @@ impl SearchConfig {
         }
         if !(0.0..=1.0).contains(&self.contest) || !(0.0..=1.0).contains(&self.opp_noise) {
             return Err("contest and opp_noise must be 0..=1".into());
+        }
+        if !(0.0..=2.0).contains(&self.item_balance) {
+            return Err("item_balance must be 0..=2".into());
         }
         if self.box_share > 4 || self.box_who > 2 {
             return Err("box_share must be 0..=4 and box_who 0..=2".into());

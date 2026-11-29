@@ -150,16 +150,31 @@ fn behind_leader(scored: &[i32; P], alive: &[bool; P], p: usize) -> i32 {
     (0..P).filter(|&q| q != p && alive[q]).map(|q| scored[q] - scored[p]).max().unwrap_or(0)
 }
 
+/// Every player starts with this range and bomb capacity (`item_balance` counts upgrades from them).
+const START_RANGE: i32 = 3;
+const START_BOMBS: i32 = 1;
+/// Bounds of the `item_balance` factor.
+const BALANCE_MIN: f32 = 0.25;
+const BALANCE_MAX: f32 = 2.0;
+
 /// Value of the item of kind `kind` that `p` just picked (its effect already applied).
 fn item_worth(cfg: &SearchConfig, s: &State, p: usize, kind: u8) -> f32 {
     let pl = &s.players[p];
-    let (value, cap, extra, before) = if kind == ITEM_BOMB {
-        let on_map = s.bombs().iter().filter(|b| b.owner as usize == p).count();
-        (cfg.bomb_item, cfg.bomb_cap, cfg.bomb_extra, pl.bombs_left as usize + on_map - 1)
+    let on_map = s.bombs().iter().filter(|b| b.owner as usize == p).count() as i32;
+    let (capacity, range) = (pl.bombs_left as i32 + on_map, pl.range as i32);
+    // Capacity and range before this pickup.
+    let (cap_before, range_before) = if kind == ITEM_BOMB { (capacity - 1, range) } else { (capacity, range - 1) };
+    // `item_balance`: range upgrades minus bomb upgrades so far; a lead in range makes bomb
+    // items worth more and range items less (and the other way round).
+    let lean = ((range_before - START_RANGE) - (cap_before - START_BOMBS)) as f32;
+    let (value, cap, extra, before, sign) = if kind == ITEM_BOMB {
+        (cfg.bomb_item, cfg.bomb_cap, cfg.bomb_extra, cap_before, 1.0)
     } else {
-        (cfg.range_item, cfg.range_cap, cfg.range_extra, pl.range as usize - 1)
+        (cfg.range_item, cfg.range_cap, cfg.range_extra, range_before, -1.0)
     };
-    if cap > 0 && before >= cap as usize {
+    let balance = (1.0 + sign * cfg.item_balance * lean).clamp(BALANCE_MIN, BALANCE_MAX);
+    let value = if cfg.item_balance > 0.0 { value * balance } else { value };
+    if cap > 0 && before >= cap as i32 {
         value * extra
     } else {
         value
@@ -183,6 +198,31 @@ mod tests {
         assert_eq!(item_worth(&cfg, &s, 0, ITEM_RANGE), cfg.range_item * 0.5);
         let off = SearchConfig::default();
         assert_eq!(item_worth(&off, &s, 0, ITEM_BOMB), off.bomb_item, "no cap by default");
+    }
+
+    #[test]
+    fn item_balance_favours_the_lagging_upgrade() {
+        let cfg = SearchConfig { bomb_item: 1.0, range_item: 1.0, item_balance: 0.25, ..Default::default() };
+        let mut s = State::empty();
+        // Range 4 (one range item taken), just picked a bomb item: capacity 1 -> 2, lean +1.
+        s.players[0].range = 4;
+        s.players[0].bombs_left = 2;
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 1.25);
+        // Range 6 -> 7 with capacity 1: lean +3, range worth a quarter at most.
+        s.players[0].range = 7;
+        s.players[0].bombs_left = 1;
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_RANGE), 0.25);
+        // Capacity 4, range 3 -> 4: lean -3, range item worth 1.75.
+        s.players[0].range = 4;
+        s.players[0].bombs_left = 4;
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_RANGE), 1.75);
+        // Past the cap the cap still rules: capacity 4 -> 5 with bomb_cap 4.
+        let capped = SearchConfig { bomb_cap: 4, bomb_extra: 0.25, ..cfg };
+        s.players[0].range = 6;
+        s.players[0].bombs_left = 5;
+        assert_eq!(item_worth(&capped, &s, 0, ITEM_BOMB), 0.25, "lean (6 - 3) - (4 - 1) = 0, then the cap");
+        let off = SearchConfig { item_balance: 0.0, ..cfg };
+        assert_eq!(item_worth(&off, &s, 0, ITEM_BOMB), 1.0, "off by default");
     }
 
     /// Players 0 and 1 die in the same round of a 3-player game, player 2 survives.
