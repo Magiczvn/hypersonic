@@ -40,9 +40,6 @@ pub struct SearchConfig {
     /// true: a player eliminated in a simulation loses the value of the items it picked
     /// in it (`reward::Tally`), so items no longer pay for a death.
     pub item_void: bool,
-    /// true: the boxes a player blows up in the round it is eliminated in a simulation, and after,
-    /// score nothing. Survivors outrank the dead whatever the boxes.
-    pub box_void: bool,
     /// false: a player's reward ignores the death penalty of opponents eliminated in
     /// the same round, so dying to take someone along is never worth it (crowded
     /// boards: a third player wins, game 929472188). true: lives can be traded.
@@ -122,7 +119,6 @@ impl Default for SearchConfig {
             mutual_value: 0.0,
             death_value: 5.0, // Legend deaths with the GA's 3.291 (logs/battles): 4p 4% -> 18%
             item_void: false,
-            box_void: false,
             trade: false,
             win_value: 0.0,
             play_on: true,
@@ -176,7 +172,6 @@ impl SearchConfig {
             "mutual" => c.mutual_value = num(key, value)?,
             "death" => c.death_value = num(key, value)?,
             "item_void" => c.item_void = num(key, value)?,
-            "box_void" => c.box_void = num(key, value)?,
             "trade" => c.trade = num(key, value)?,
             "play_on" => c.play_on = num(key, value)?,
             "win" => c.win_value = num(key, value)?,
