@@ -20,7 +20,7 @@ function drawDanger(g, x, y, t) {
 
 /**
  * Faint blast range of every bomb not going off next round, in its owner's color, stronger as the
- * timer runs down (8: barely visible, 2: clear). Where ranges overlap the soonest bomb wins.
+ * timer runs down (8: faint, 2: clear). Where ranges overlap the soonest bomb wins.
  * Cells in `skip` (the pulsing next-round blast) are left to `drawDanger`.
  */
 function drawBlastRange(g, frame, skip) {
@@ -35,7 +35,7 @@ function drawBlastRange(g, frame, skip) {
   g.save();
   for (const [key, [timer, owner]] of best) {
     const x = key % GRID_W, y = Math.floor(key / GRID_W);
-    g.globalAlpha = 0.06 + 0.14 * Math.max(0, 8 - timer) / 6;
+    g.globalAlpha = 0.1 + 0.16 * Math.max(0, 8 - timer) / 6;
     g.fillStyle = PLAYER_COLORS[owner];
     g.fillRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
   }
