@@ -5,18 +5,17 @@
 //! log-probability of that move under the root visit shares (floored), and whether it is the
 //! predicted move (`SearchResult::actions`). A uniform guess over the legal moves is the reference.
 
-use crate::game::{State, ACTIONS, P};
 use crate::action_of;
+use crate::game::{State, ACTIONS, P};
 use crate::game_log::GameLog;
+use crate::predict_report::{report, Score};
 use crate::search::{Budget, Search};
 use crate::search_profiles::Profiles;
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 /// Probability given to a move the tree never visited.
 pub const FLOOR: f64 = 1e-3;
-const BUCKETS: [(usize, &str); 4] = [(20, "turns 0-19"), (60, "turns 20-59"), (100, "turns 60-99"), (usize::MAX, "turns 100+")];
 
 pub struct Options {
     pub every: usize,
@@ -35,22 +34,19 @@ struct Sample {
     me: usize,
 }
 
-/// One opponent prediction.
-#[derive(Clone, Copy)]
-struct Score {
-    alive: usize,
-    turn: usize,
-    real: usize,
-    logp: f64,
-    hit: bool,
-    uniform: f64,
+/// Visit share of `real` (0 for an empty tree).
+fn share(visits: &[(u32, f32); ACTIONS], real: usize) -> f64 {
+    let total: u64 = visits.iter().map(|&(v, _)| v as u64).sum();
+    if total == 0 {
+        0.0
+    } else {
+        visits[real].0 as f64 / total as f64
+    }
 }
 
 /// (log-probability of `real` under the root visit shares, floored at `FLOOR`; `real == predicted`).
 pub fn score(visits: &[(u32, f32); ACTIONS], real: usize, predicted: usize) -> (f64, bool) {
-    let total: u64 = visits.iter().map(|&(v, _)| v as u64).sum();
-    let p = if total == 0 { 0.0 } else { visits[real].0 as f64 / total as f64 };
-    (p.max(FLOOR).ln(), real == predicted)
+    (share(visits, real).max(FLOOR).ln(), real == predicted)
 }
 
 /// Samples of one game, walking its rounds once (as `rebuild` does).
@@ -75,83 +71,13 @@ fn evaluate(sample: &Sample, opt: &Options) -> Vec<Score> {
     (0..P)
         .filter(|&p| p != sample.me && sample.state.players[p].alive)
         .map(|p| {
-            let (logp, hit) = score(&search.root_stats(p), sample.real[p], result.actions[p]);
+            let visits = search.root_stats(p);
+            let (logp, hit) = score(&visits, sample.real[p], result.actions[p]);
             let legal = sample.state.legal_mask(p).count_ones().max(1) as f64;
-            Score { alive, turn: sample.turn, real: sample.real[p], logp, hit, uniform: -legal.ln() }
+            let share = share(&visits, sample.real[p]);
+            Score { alive, turn: sample.turn, real: sample.real[p], logp, hit, uniform: -legal.ln(), share, legal }
         })
         .collect()
-}
-
-#[derive(Default)]
-struct Row {
-    n: usize,
-    logp: f64,
-    hits: usize,
-    uniform: f64,
-}
-
-impl Row {
-    fn add(&mut self, s: &Score) {
-        self.n += 1;
-        self.logp += s.logp;
-        self.hits += s.hit as usize;
-        self.uniform += s.uniform;
-    }
-
-    fn print(&self, label: &str) {
-        if self.n == 0 {
-            return;
-        }
-        let n = self.n as f64;
-        println!(
-            "  {label:<16} {:>6}  log-p {:>7.3}  top-1 {:>5.1}%  uniform log-p {:>7.3}  gain {:>+6.3}",
-            self.n,
-            self.logp / n,
-            100.0 * self.hits as f64 / n,
-            self.uniform / n,
-            (self.logp - self.uniform) / n
-        );
-    }
-}
-
-fn kind(a: usize) -> &'static str {
-    match a {
-        0 => "real: stay",
-        1..=4 => "real: move",
-        _ => "real: bomb",
-    }
-}
-
-fn report(scores: &[Score]) {
-    let mut by_alive: BTreeMap<usize, Vec<&Score>> = BTreeMap::new();
-    for s in scores {
-        by_alive.entry(s.alive).or_default().push(s);
-    }
-    let mut all = Row::default();
-    scores.iter().for_each(|s| all.add(s));
-    all.print("all");
-    for (alive, list) in by_alive {
-        println!("{alive} players alive at the root");
-        let mut rows: BTreeMap<&str, Row> = BTreeMap::new();
-        let mut total = Row::default();
-        for s in list {
-            total.add(s);
-            let bucket = BUCKETS.iter().find(|(end, _)| s.turn < *end).map_or("?", |b| b.1);
-            rows.entry(bucket).or_default().add(s);
-            rows.entry(kind(s.real)).or_default().add(s);
-        }
-        total.print("all");
-        for (_, label) in BUCKETS {
-            if let Some(r) = rows.get(label) {
-                r.print(label);
-            }
-        }
-        for label in ["real: move", "real: bomb", "real: stay"] {
-            if let Some(r) = rows.get(label) {
-                r.print(label);
-            }
-        }
-    }
 }
 
 /// Scores the games `logs` (game id, parsed log) and prints the report.
@@ -181,7 +107,8 @@ pub fn predict(logs: &[(u64, GameLog)], opt: &Options) {
         opt.every,
         opt.seed
     );
-    println!("log-p: mean ln P(real move) under the opponent's root visit shares (floor {FLOOR}); gain = log-p - uniform");
+    println!("log-p: mean ln P(real move) under the opponent's root visit shares (floor {FLOOR}); gain = log-p - uniform;");
+    println!("cal log-p: the same after mixing in the best uniform share per row (mix), independent of sharpness");
     report(&scores);
 }
 
@@ -200,5 +127,7 @@ mod tests {
         assert_eq!(score(&visits, 1, 1).1, true);
         assert_eq!(score(&visits, 7, 1).0, FLOOR.ln(), "never visited: floored");
         assert_eq!(score(&[(0, 0.0); ACTIONS], 0, 0).0, FLOOR.ln(), "empty tree: floored");
+        assert!((crate::predict_report::mixed_logp(0.0, 4.0, 0.2) - 0.05f64.ln()).abs() < 1e-12, "unvisited move: mix / legal");
+        assert!((crate::predict_report::mixed_logp(1.0, 4.0, 0.2) - 0.85f64.ln()).abs() < 1e-12);
     }
 }

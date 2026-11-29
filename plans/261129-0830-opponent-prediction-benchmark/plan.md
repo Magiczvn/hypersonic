@@ -20,8 +20,8 @@ move vs bomb.
 |---|---|---|---|
 | 1 | [`replay <dir> predict` mode](phase-01-predict-mode.md) | done | 1-1.5 h |
 | 2 | [Baseline v5 + noise](phase-02-baseline-v5.md) | done | 20 min |
-| 3 | [Score opponent-model variants](phase-03-score-variants.md) | pending | 30-60 min |
-| 4 | [Arena + Legend for the best variant](phase-04-arena-legend.md) | pending (user decides) | hours (Legend) |
+| 3 | [Score opponent-model variants](phase-03-score-variants.md) | done: no knob helps | 30-60 min |
+| 4 | [Arena + Legend for the best variant](phase-04-arena-legend.md) | no candidate from phase 3 | hours (Legend) |
 
 ## Key dependencies
 - `src/bin/replay/`: `game_log::parse`, `rebuild` logic, `action_of`, `Search::root_stats(p)`.

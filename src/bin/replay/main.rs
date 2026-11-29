@@ -42,6 +42,7 @@ mod search_tree;
 mod doom;
 mod export_json;
 mod predict;
+mod predict_report;
 mod timeline;
 
 use game::{idx, neighbor, xy, State, H, P, W};

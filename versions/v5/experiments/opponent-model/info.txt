@@ -25,3 +25,23 @@ Findings:
 Caveat for phase 3: log-p rewards flatter distributions by itself (see the iteration runs), so a
 variant must also hold or raise top-1; a sharpness-neutral score (e.g. best mixture with uniform)
 would separate "better model" from "flatter model".
+Phase 3 (logs/predict-p3-*.txt, v5 logs, --every 3, 8000 iterations, seed 1 unless noted).
+New column: cal log-p = mean ln((1-mix) * share + mix / legal) with the best mix of
+0.02..0.7 per row: scores the ranking of moves, not the sharpness. Columns: log-p, top-1, cal log-p.
+                    all                     2 alive                 3 alive                 4 alive
+  base seed 1       -1.749 50.8% -1.304     -1.969 48.8% -1.393     -1.665 49.8% -1.297     -1.650 53.1% -1.242
+  base seed 2       -1.770 50.3% -1.310     -1.999 47.5% -1.400     -1.637 51.4% -1.290     -1.706 51.5% -1.257
+  boxes-opp         -1.759 49.5% -1.323     -2.040 45.8% -1.434     -1.642 50.4% -1.302     -1.642 51.7% -1.256
+  boxes-opp odds4   -1.716 50.7% -1.304     -1.924 48.5% -1.396     -1.631 50.7% -1.291     -1.627 52.4% -1.243
+  ucb 0.4           -2.227 48.8% -1.349     -2.323 47.0% -1.425     -2.151 49.0% -1.337     -2.216 49.9% -1.302
+  ucb 1.0           -1.573 50.4% -1.300     -1.702 47.8% -1.391     -1.517 50.5% -1.289     -1.523 52.3% -1.242
+  bomb_odds 5       -1.766 50.0% -1.309     -2.038 46.9% -1.411     -1.632 50.5% -1.287     -1.670 52.1% -1.249
+  bomb_odds 20      -1.754 50.6% -1.305     -1.960 48.7% -1.392     -1.676 50.2% -1.303     -1.660 52.3% -1.242
+  no escape         -1.812 49.9% -1.316     -1.973 49.3% -1.369     -1.739 49.0% -1.317     -1.748 51.0% -1.274
+Baseline spread: cal 0.006 overall, ~0.015 per alive count; top-1 ~1.5 points.
+- ucb 1.0 raises raw log-p by 0.18 (flatter trees) but its cal log-p equals the baseline: the
+  calibrated score works, and no knob ranks moves better. ucb 0.4 is worse on every score.
+- No variant beats the baseline beyond the spread on cal log-p or top-1: config knobs do not
+  improve the opponent model. Rejected as opponent-model fixes (no Legend test).
+- Best mix is 0.5 everywhere (0.7 for real "stay"): half the probability mass should go to a
+  uniform guess. The trees model opponents as playing our own objective; real bots do not.
