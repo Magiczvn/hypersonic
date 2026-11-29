@@ -32,3 +32,10 @@ Deaths unchanged. 0.25 nothing; 0.5 one strong 4p seed (+0.23) and the rest with
 gain x3: -0.08 / +0.15 / +0.16 / +0.09 / -0.18, mean +0.03). With the 3 arena seeds (raw +0.01 /
 +0.23 / -0.05): 8 runs, 5 ahead, raw mean +0.04, about one standard error (per-run spread ~0.12).
 Weak positive in 4p, slightly negative in 3p: not proven in self-play.
+Alternative formulas (user picked A + C; src/reward.rs item_worth, both off by default):
+- A item_curve=true: x1/capacity for a bomb item, x3/range for a range item (before the pickup), then
+  the caps. Test spec: crowd.item_curve=true,crowd.bomb_cap=4,crowd.range_cap=5.
+- C item_scarcity=p: x(boxes left / 20)^p below 20 boxes left (maps start with 30-65 boxes).
+Default output unchanged (replay 930504704 turn 45, 5000 iterations, seed 3). In 930504704 the chosen
+moves at turns 45 and 64 stay the same; `right` (two range items) drops from 0.62 to 0.43 (A) and
+0.35 (A + C, p = 1). Not run in the arena yet.

@@ -156,6 +156,8 @@ const START_BOMBS: i32 = 1;
 /// Bounds of the `item_balance` factor.
 const BALANCE_MIN: f32 = 0.25;
 const BALANCE_MAX: f32 = 2.0;
+/// Boxes left below which `item_scarcity` starts to cut item values (maps start with 30-65).
+const SCARCITY_BOXES: f32 = 20.0;
 
 /// Value of the item of kind `kind` that `p` just picked (its effect already applied).
 fn item_worth(cfg: &SearchConfig, s: &State, p: usize, kind: u8) -> f32 {
@@ -173,7 +175,18 @@ fn item_worth(cfg: &SearchConfig, s: &State, p: usize, kind: u8) -> f32 {
         (cfg.range_item, cfg.range_cap, cfg.range_extra, range_before, -1.0)
     };
     let balance = (1.0 + sign * cfg.item_balance * lean).clamp(BALANCE_MIN, BALANCE_MAX);
-    let value = if cfg.item_balance > 0.0 { value * balance } else { value };
+    let mut value = if cfg.item_balance > 0.0 { value * balance } else { value };
+    if cfg.item_curve {
+        // Diminishing returns on what we already have: x1/capacity for a bomb item, x3/range for
+        // a range item (both x1 for the first pickup from the start values).
+        let have = if kind == ITEM_BOMB { cap_before as f32 / START_BOMBS as f32 } else { range_before as f32 / START_RANGE as f32 };
+        value /= have.max(1.0);
+    }
+    if cfg.item_scarcity > 0.0 {
+        // Items only help to blow up the boxes still there: x(boxes left / 20)^p below 20 boxes.
+        let left = s.boxes.iter().filter(|&&b| b).count() as f32;
+        value *= (left / SCARCITY_BOXES).min(1.0).powf(cfg.item_scarcity);
+    }
     if cap > 0 && before >= cap as i32 {
         value * extra
     } else {
@@ -223,6 +236,36 @@ mod tests {
         assert_eq!(item_worth(&capped, &s, 0, ITEM_BOMB), 0.25, "lean (6 - 3) - (4 - 1) = 0, then the cap");
         let off = SearchConfig { item_balance: 0.0, ..cfg };
         assert_eq!(item_worth(&off, &s, 0, ITEM_BOMB), 1.0, "off by default");
+    }
+
+    #[test]
+    fn item_curve_and_scarcity() {
+        let cfg = SearchConfig { bomb_item: 1.2, range_item: 1.2, item_curve: true, ..Default::default() };
+        let mut s = State::empty();
+        for c in 0..30 {
+            s.boxes[c] = true;
+        }
+        // First bomb item (capacity 1 -> 2) and first range item (3 -> 4): full value.
+        s.players[0].bombs_left = 2;
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_BOMB), 1.2);
+        s.players[0].range = 4;
+        s.players[0].bombs_left = 1;
+        assert_eq!(item_worth(&cfg, &s, 0, ITEM_RANGE), 1.2);
+        // Capacity 3 -> 4: a third; range 6 -> 7: half.
+        s.players[0].bombs_left = 4;
+        assert!((item_worth(&cfg, &s, 0, ITEM_BOMB) - 0.4).abs() < 1e-6);
+        s.players[0].range = 7;
+        assert!((item_worth(&cfg, &s, 0, ITEM_RANGE) - 0.6).abs() < 1e-6);
+        // Scarcity: 5 boxes left of the 20 reference, p = 1: a quarter.
+        let scarce = SearchConfig { item_curve: false, item_scarcity: 1.0, ..cfg };
+        for c in 5..30 {
+            s.boxes[c] = false;
+        }
+        assert!((item_worth(&scarce, &s, 0, ITEM_RANGE) - 0.3).abs() < 1e-6);
+        for c in 0..30 {
+            s.boxes[c] = true;
+        }
+        assert_eq!(item_worth(&scarce, &s, 0, ITEM_RANGE), 1.2, "20+ boxes left: no cut");
     }
 
     /// Players 0 and 1 die in the same round of a 3-player game, player 2 survives.
