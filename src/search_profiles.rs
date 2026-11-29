@@ -26,7 +26,9 @@ impl Default for Profiles {
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
         let crowd = SearchConfig {
-            depth: 13,
+            // Experiment (versions/v5/experiments/depth-sweep): 13 -> 15, arena on Legend-like
+            // wall clock vs v5: 3p +0.11, 4p +0.20 avg rank, ahead on all 6 runs.
+            depth: 15,
             gamma: 0.994,
             ucb_c: 0.791,
             bomb_item: 1.165,
@@ -43,19 +45,8 @@ impl Default for Profiles {
             // the simulation are void. Arena vs 41838816: 3p +0.01..+0.17, 4p +0.08..+0.21,
             // fewer deaths; 2p mixed, so the duel profile keeps it off.
             item_void: true,
-            // (opp_noise 0.3 ranked 360 vs v5's 294 on Legend, worse in 3p/4p: off.)
-            // Experiment (versions/v5/experiments/item-balance): diminishing item values
-            // (x1/capacity for bombs, x3/range for range), worth a quarter past 4 bombs / range 5,
-            // and cut once fewer than 20 boxes are left. Legend 4p: our capacity behind the best
-            // opponent's at turn 40 (54% of games) goes with avg rank 1.03-1.54 vs 0.74 when even.
-            item_curve: true,
-            bomb_cap: 4,
-            range_cap: 5,
-            item_scarcity: 1.0,
-            // Experiment (versions/v5/experiments/crowd-seal-veto): self-sealing caused 17 of v5's 23
-            // Legend deaths, often while leading (930737699, 930777217: a bomb for 2-3 boxes covered
-            // the last safe cell, death 2.0 was cheaper). Lost the arena in v3; tried on Legend.
-            seal_veto: true,
+            // Off on Legend: opp_noise 0.3 (rank 360 vs v5's 294), item_curve with caps 4/5 and
+            // item_scarcity (41847719, 347 at 60%), seal_veto (41848501, 336 vs 308).
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
