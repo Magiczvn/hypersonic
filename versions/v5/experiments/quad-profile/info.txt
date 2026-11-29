@@ -19,3 +19,4 @@ Validation on 5 fresh 4p seeds (ga-tune.py --validate, logs/validate-quad-gen5.t
 - gen-5 candidate: -0.010 / -0.013 / +0.040 / -0.007 / -0.040, mean -0.006
 - identical bots (no-op spec): +0.037 / +0.003 / +0.003 / +0.017 / -0.037, mean +0.005
 No gain: the GA found nothing better than crowd for 4p.
+Verdict: rejected (user, 2026-11-29). Code removed from src/ and scripts/ga-tune.py in 0866c0e; last commit with it: e947023 (code from 7d869e8).
