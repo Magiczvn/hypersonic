@@ -42,7 +42,9 @@ function drawScene(g, f, prev, p, secs, names, me, hover) {
     g.drawImage((x + y) % 2 ? TILES.floorB : TILES.floorA, x * CELL, y * CELL, CELL, CELL);
   }
   for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) if (solid(cellAt(f, x, y))) drawCastShadow(g, x, y);
-  for (const [x, y] of explodingCells(f)) drawDanger(g, x, y, secs);
+  const danger = explodingCells(f);
+  drawBlastRange(g, f, new Set(danger.map(([x, y]) => y * GRID_W + x)));
+  for (const [x, y] of danger) drawDanger(g, x, y, secs);
   for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
     const c = cellAt(f, x, y), px = x * CELL, py = y * CELL;
     if (c === "X") g.drawImage(TILES.wall, px, py, CELL, CELL);

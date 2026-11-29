@@ -18,6 +18,30 @@ function drawDanger(g, x, y, t) {
   g.strokeRect(x * CELL + 3.5, y * CELL + 3.5, CELL - 7, CELL - 7);
 }
 
+/**
+ * Faint blast range of every bomb not going off next round, in its owner's color, stronger as the
+ * timer runs down (8: barely visible, 2: clear). Where ranges overlap the soonest bomb wins.
+ * Cells in `skip` (the pulsing next-round blast) are left to `drawDanger`.
+ */
+function drawBlastRange(g, frame, skip) {
+  const best = new Map(); // cell -> [timer, owner]
+  for (const bomb of frame.bombs) {
+    if (bomb[3] <= 1) continue;
+    for (const [x, y] of blastCells(frame, bomb)) {
+      const key = y * GRID_W + x, seen = best.get(key);
+      if (!skip.has(key) && (!seen || bomb[3] < seen[0])) best.set(key, [bomb[3], bomb[2]]);
+    }
+  }
+  g.save();
+  for (const [key, [timer, owner]] of best) {
+    const x = key % GRID_W, y = Math.floor(key / GRID_W);
+    g.globalAlpha = 0.06 + 0.14 * Math.max(0, 8 - timer) / 6;
+    g.fillStyle = PLAYER_COLORS[owner];
+    g.fillRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
+  }
+  g.restore();
+}
+
 /** Flames over `cells` ([x, y] pairs): a glowing core per cell and beams between neighbours. */
 function drawFlames(g, cells, p) {
   if (p >= 1 || !cells.length) return;
