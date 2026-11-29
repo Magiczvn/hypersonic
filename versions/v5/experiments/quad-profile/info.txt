@@ -8,5 +8,14 @@ Why: v5 4p Legend avg rank 1.19 (v4 0.88, v3 0.95); 30/36 games alive at the end
 (gap -1.28 at turn 40). The crowd profile was GA-tuned on 3p and 4p together; 4 trees share the
 budget and boxes are split four ways, so 4p may want another depth / gamma / potential.
 
-GA: --profile quad --pop 10 --gens 6 --threads 12, genes depth,gamma,ucb,item,death,win,potential,
+GA: --profile quad --pop 10 --gens 6 --threads 8, genes depth,gamma,ucb,item,death,win,potential,
 bomb_odds,box_slope (logs/ga-quad).
+GA result (logs/ga-quad/ga.log, 6 generations): the best individual of generations 0-4 was the
+unchanged crowd copy itself (B = A): +0.060 / +0.073 / +0.061 / +0.057 / +0.047, mean +0.043 over
+6 batches. That is the arena's noise/seat-bias floor for identical bots, and no mutant beat it.
+Generation 5 best +0.067 on 1 batch only: depth 13, gamma 1.0, ucb 0.967, death 1.821, potential 0.919
+(other genes as crowd).
+Validation on 5 fresh 4p seeds (ga-tune.py --validate, logs/validate-quad-gen5.txt, -baseline.txt):
+- gen-5 candidate: -0.010 / -0.013 / +0.040 / -0.007 / -0.040, mean -0.006
+- identical bots (no-op spec): +0.037 / +0.003 / +0.003 / +0.017 / -0.037, mean +0.005
+No gain: the GA found nothing better than crowd for 4p.
