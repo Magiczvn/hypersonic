@@ -23,3 +23,8 @@ profiles get the key), chosen move vs item_balance 0 / 0.25 / 0.5:
 Move changes are within the search's own seed noise; the direction is the expected one in the
 1-bomb game (fewer steps toward range items). Fixed-log replays cannot show the cumulative effect
 (the game would diverge): the arena or Legend has to judge it.
+Arena crowd.item_balance vs 41846989 (current src), 120 games, 20 ms, 6 threads, seeds 7/11/13
+(logs/arena-item-balance.txt), avg-rank gain of B:
+- 0.25: 3p +0.02 / -0.03 / -0.09 (mean -0.03)   4p -0.05 / -0.12 / +0.07 (mean -0.03)
+- 0.5:  3p -0.02 / -0.03 / -0.05 (mean -0.03)   4p +0.01 / +0.23 / -0.05 (mean +0.06)
+Deaths unchanged. 0.25 nothing; 0.5 one strong 4p seed (+0.23) and the rest within the noise floor.
