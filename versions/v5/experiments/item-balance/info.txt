@@ -14,3 +14,12 @@ Legend v3-v5, 3p/4p games alive at turn 40, our capacity vs the best opponent's:
 Caveat: in that game the turn-45 choice (two range items instead of the bomb items 3-5 cells away)
 did not change with item_balance=0.25 or caps: the search avoided the left corridor as dangerous.
 Not run yet (user: implement only).
+Per-turn replays (current src, 8000 iterations, seeds 1 and 2, every turn we are alive; all
+profiles get the key), chosen move vs item_balance 0 / 0.25 / 0.5:
+- 930357443 (4p, me=2): base seed 1 vs seed 2 differ on 20/71 turns; 0.25 vs base 14, 0.5 vs base 20.
+  Moves toward a bomb item / a range item (2 seeds): base 61 / 27, 0.25 64 / 25, 0.5 63 / 24.
+- 930504704 (4p, me=0, the 1-bomb game): seed noise 21/88; 0.25 vs base 17, 0.5 vs base 18.
+  Toward bomb / range item: base 32 / 47, 0.25 37 / 39, 0.5 35 / 38.
+Move changes are within the search's own seed noise; the direction is the expected one in the
+1-bomb game (fewer steps toward range items). Fixed-log replays cannot show the cumulative effect
+(the game would diverge): the arena or Legend has to judge it.
