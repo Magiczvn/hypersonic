@@ -7,3 +7,19 @@ Why (versions/v5/experiments/opponent-model): our opponent trees predict real Le
 the time but are overconfident (best uniform mix 0.5), and no config knob ranks moves better. The
 search then bets on predicted moves, e.g. game 930321033 turn 54: down+bomb into a dead end as a
 life-trade bet the opponent escaped. With opp_noise=0.3 that turn plays `right` (20000 iterations).
+Prediction benchmark, opp_noise=0.3 (logs/predict-p3-opp-noise03.txt; baseline seed 1 / spread from
+versions/v5/experiments/opponent-model): log-p, top-1, cal log-p (best mix)
+  all      -1.285 51.5% -1.267 (0.20)   base -1.749 50.8% -1.304 (0.50)   cal +0.037 (spread 0.006)
+  2 alive  -1.374 49.0% -1.351          base -1.969 48.8% -1.393          cal +0.042
+  3 alive  -1.298 50.4% -1.277          base -1.665 49.8% -1.297          cal +0.020
+  4 alive  -1.207 54.3% -1.195 (0.15)   base -1.650 53.1% -1.242          cal +0.047
+Better beyond the spread at every alive count, also after calibration: opponent trees grown against
+noisy play rank real moves better, not only flatter (best mix drops 0.5 -> 0.15-0.2).
+
+Arena opp_noise=0.3 vs v5, 120 games, 20 ms, 4 threads, seeds 7/11/13 (logs/arena-opp-noise.txt),
+avg-rank gain of B:
+- 2p -0.17 / -0.25 / -0.24, deaths 0.21-0.26 vs 0.17-0.20 (clearly worse)
+- 3p -0.18 / +0.14 / +0.05
+- 4p -0.05 / +0.02 / +0.04 (within the noise floor), deaths 0.10-0.16 vs 0.12-0.17
+Self-play opponents follow our own model exactly, so the arena cannot reward noise; 2p loses beyond
+that bias. Candidate for Legend: crowd.opp_noise=0.3 (duel off).
