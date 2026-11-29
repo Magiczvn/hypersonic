@@ -18,3 +18,11 @@ in 3p. Duel: 15 stays; 17 is noise-level (one seed against).
 Status: crowd 15 to validate on fresh seeds.
 2026-11-29 bot.rs from commit ccf9a2e — v5 + crowd.depth=15
 Submitted as 41850798. v5 resubmit 41849987 when replaced: 22:10 40% rank 346/813 (24.55).
+Legend 100%: rank 332/813 (25.33); v5 resubmit 41849987 was 346 at 40%, v5 first run 308. 110 battles:
+  2p 31 games avg rank 0.45 (v5 0.45), we die 42% (25%): duel config identical
+  3p 37 games 1.03 (0.75), we die 35% (22%), win 27% (44%)
+  4p 42 games 1.17 (1.26), we die 19% (16%)
+Deaths by players alive at the doom turn, self-sealed / all: 3 alive 10/13 (v5 7/7), 4 alive 4/8 (5/6),
+2 alive 13/13 (10/10). Iterations/move median 2 816 vs v5 3 232 (p10 1 664 vs 1 888).
+Reading: the arena's fewer 3p deaths did not carry over: on Legend 3p got much worse (more
+self-sealed deaths with 3 alive), 4p a little better. Rank 332 is within the v5 spread (308-346).
