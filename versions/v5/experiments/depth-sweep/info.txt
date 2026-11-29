@@ -17,3 +17,4 @@ Reading: crowd depth 15 is ahead on all 6 runs (3p and 4p), with fewer 3p deaths
 in 3p. Duel: 15 stays; 17 is noise-level (one seed against).
 Status: crowd 15 to validate on fresh seeds.
 2026-11-29 bot.rs from commit ccf9a2e — v5 + crowd.depth=15
+Submitted as 41850798. v5 resubmit 41849987 when replaced: 22:10 40% rank 346/813 (24.55).
