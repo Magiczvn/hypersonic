@@ -1,0 +1,27 @@
+opponent-model: offline benchmark of how well our search predicts real Legend opponents
+(plans/261129-0830-opponent-prediction-benchmark; tool: replay <dir|log> predict, commit a2ac388).
+Score per opponent move: log-p = ln P(real move) under the opponent tree's root visit shares
+(floor 1e-3), top-1 = real move == predicted move; reference = uniform guess over legal moves.
+
+Phase 2 baseline, src = v5 bot modules, --every 3, 8000 iterations, 4 threads
+(logs/predict-v5-s1.txt ... v5-i16k.txt). Columns: opponent moves, log-p, top-1, gain vs uniform.
+                   v5 logs seed 1          v5 logs seed 2          v4 logs seed 1          v4 logs seed 2
+  all   5926/6917  -1.749 50.8% -0.193     -1.770 50.3% -0.215     -1.767 50.1% -0.195     -1.779 49.5% -0.207
+  2 alive          -1.969 48.8% -0.325     -1.999 47.5% -0.355     -1.938 48.7% -0.292     -1.955 48.7% -0.309
+  3 alive          -1.665 49.8% -0.126     -1.637 51.4% -0.098     -1.722 49.4% -0.147     -1.728 48.3% -0.154
+  4 alive          -1.650 53.1% -0.148     -1.706 51.5% -0.204     -1.714 51.6% -0.186     -1.729 51.2% -0.201
+Seed spread: all log-p 0.02, per alive count up to 0.06; top-1 up to 1.6 points.
+v4 logs give the same picture: no overfitting to one submission's games.
+
+Iterations (v5 logs, seed 1):   4000: -1.598 50.2%   8000: -1.749 50.8%   16000: -1.933 51.1%
+More search sharpens the visit shares (log-p falls) without better top-1: prediction quality is
+limited by the opponent model, not by budget.
+
+Findings:
+- top-1 ~50% (uniform ~20%), yet log-p is below the uniform guess: the opponent trees are
+  overconfident; when wrong, the real move had ~0 visits.
+- Real "stay" moves: top-1 36-41%, gain -0.7..-0.9 (worst case). Bombs in 4p: top-1 ~60%, gain > 0.
+- Late game (turns 60-99) worse everywhere.
+Caveat for phase 3: log-p rewards flatter distributions by itself (see the iteration runs), so a
+variant must also hold or raise top-1; a sharpness-neutral score (e.g. best mixture with uniform)
+would separate "better model" from "flatter model".

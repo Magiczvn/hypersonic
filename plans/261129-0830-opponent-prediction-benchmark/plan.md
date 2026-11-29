@@ -19,7 +19,7 @@ move vs bomb.
 | # | Phase | Status | Effort |
 |---|---|---|---|
 | 1 | [`replay <dir> predict` mode](phase-01-predict-mode.md) | done | 1-1.5 h |
-| 2 | [Baseline v5 + noise](phase-02-baseline-v5.md) | pending | 20 min |
+| 2 | [Baseline v5 + noise](phase-02-baseline-v5.md) | done | 20 min |
 | 3 | [Score opponent-model variants](phase-03-score-variants.md) | pending | 30-60 min |
 | 4 | [Arena + Legend for the best variant](phase-04-arena-legend.md) | pending (user decides) | hours (Legend) |
 
