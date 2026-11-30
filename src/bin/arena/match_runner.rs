@@ -27,8 +27,8 @@ fn budget(iters: u32, ms: u64) -> Budget {
 
 /// `iters[p]`: search iterations per move for seat `p`; `ms > 0` replaces them with
 /// a wall-clock budget per move (so a variant that searches faster gets more iterations).
-/// `first_ms > 0`: wall-clock budget of the first move.
-pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64, first_ms: u64) -> GameResult {
+/// `first_ms[p] > 0`: wall-clock budget of seat `p`'s first move.
+pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P], ms: u64, first_ms: &[u64; P]) -> GameResult {
     let mut s: State = map_gen::generate(seed, players);
     let mut searches: Vec<Search> = (0..players)
         .map(|p| {
@@ -49,7 +49,7 @@ pub fn play(seed: u64, players: usize, configs: &[Profiles; P], iters: &[u32; P]
             if !s.players[p].alive {
                 continue;
             }
-            let b = if turn == 0 && first_ms > 0 { budget(0, first_ms) } else { budget(iters[p], ms) };
+            let b = if turn == 0 && first_ms[p] > 0 { budget(0, first_ms[p]) } else { budget(iters[p], ms) };
             acts[p] = search.run(&s, b).actions[p];
         }
         let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);

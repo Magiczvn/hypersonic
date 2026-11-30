@@ -8,7 +8,7 @@
 //!
 //! `--ms N` replaces the iteration budgets with N ms of wall clock per move (use
 //! fewer `--threads` than cores so timing stays fair). `--first-ms N` gives the first
-//! move N ms (the real bot: 900 vs 75).
+//! move N ms (the real bot: 900 vs 65); `--first-ms-b` gives variant B its own.
 //!
 //! Each map is played twice with the seats swapped, so neither variant gets the
 //! better corners. With 4 players the seats alternate A, B, A, B.
@@ -62,6 +62,7 @@ struct Args {
     iters_b: Option<u32>,
     ms: u64,
     first_ms: u64,
+    first_ms_b: Option<u64>,
     seed: u64,
     threads: usize,
     a: Profiles,
@@ -77,6 +78,7 @@ fn parse_args() -> Result<Args, String> {
         iters_b: None,
         ms: 0,
         first_ms: 0,
+        first_ms_b: None,
         seed: 1,
         threads: 4,
         a: Profiles::default(),
@@ -93,6 +95,7 @@ fn parse_args() -> Result<Args, String> {
             "--iters-b" => args.iters_b = Some(value.parse().map_err(|_| bad())?),
             "--ms" => args.ms = value.parse().map_err(|_| bad())?,
             "--first-ms" => args.first_ms = value.parse().map_err(|_| bad())?,
+            "--first-ms-b" => args.first_ms_b = Some(value.parse().map_err(|_| bad())?),
             "--seed" => args.seed = value.parse().map_err(|_| bad())?,
             "--threads" => args.threads = value.parse().map_err(|_| bad())?,
             "--a" => args.a = Profiles::parse(value)?,
@@ -140,7 +143,8 @@ fn main() {
                 let configs = std::array::from_fn(|p| if is_b(p, swap) { args.b } else { args.a });
                 let map_seed = args.seed.wrapping_mul(1_000_003).wrapping_add((g / 2) as u64);
                 let iters = std::array::from_fn(|p| if is_b(p, swap) { args.iters_b.unwrap_or(args.iters) } else { args.iters });
-                let result = play(map_seed, args.players, &configs, &iters, args.ms, args.first_ms);
+                let first = std::array::from_fn(|p| if is_b(p, swap) { args.first_ms_b.unwrap_or(args.first_ms) } else { args.first_ms });
+                let result = play(map_seed, args.players, &configs, &iters, args.ms, &first);
                 results.lock().unwrap().push((swap, result));
             });
         }
