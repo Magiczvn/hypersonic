@@ -1,4 +1,4 @@
-﻿# Search speed: more iterations per ms
+# Search speed: more iterations per ms
 
 Date: 2026-11-30. Context: Legend, v5 (41841564), resubmitted as 41853193.
 
