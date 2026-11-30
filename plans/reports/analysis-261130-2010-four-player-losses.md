@@ -36,7 +36,9 @@ Others take 3.0 boxes/game from our zone in losses (2.2 in wins). v6+v7 subset: 
 | 20-60 | away | 4.2 / **60%** / 0.54 | 2.7 / 37% / 0.85 |
 | 60+ | all | 6.4 / 87% / 0.16 | 2.9 / 75% / 0.30 |
 
-We do go away, but most away bombs hit boxes already targeted by someone else. Waste also ties up capacity and time in blasts (41% of rounds vs 30%).
+We do go away, but many away bombs add nothing. (Not mostly "boxes already targeted": see the B result in
+plans/261130-2028-four-player-expansion/plan.md — most worthless bombs have no box in their blast at all.)
+Waste also ties up capacity and time in blasts (41% of rounds vs 30%).
 (`bomb_cost` 0.15 was even on the gauntlet, so waste alone is not the lever.)
 
 ## Hypotheses (to test)
@@ -44,8 +46,7 @@ We do go away, but most away bombs hit boxes already targeted by someone else. W
 1. Leaf potential is myopic: `potentials()` keeps only the single best spot, `boxes_hit / (d + 2)`. A rich area 8 cells away
    scores like one box next door, so the bot grinds thin home spots instead of moving early to box-rich ground.
    Test: a box-mass term (e.g. top-k spots, or boxes within radius R of reachable cells) in quad/trio, arena + gauntlet `--only 4`.
-2. Away bombs chase boxes already targeted: check whether the search prices shared credit (same-turn destruction credits
-   every owner) or misses pending blasts at leaves; compare worth predicted at placement vs real.
+2. ~~Away bombs chase boxes already targeted~~: checked (plan option B), mostly false; waste does not separate wins from losses.
 3. quad.death: v7 4p deaths 13% (v6 3%); the 3p fix (`trio.death=6`, 41858690) does not cover 4 alive.
 
 ## Unresolved

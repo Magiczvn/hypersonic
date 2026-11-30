@@ -30,6 +30,26 @@ Never edit src while a GA/arena run is in progress (it rebuilds from src): snaps
 ## Success
 4p avg rank better on the gauntlet (B - A < 0 beyond one sd) and on Legend; 4p deaths not above v7's 13%.
 
+## Result B (2026-11-30)
+Script: scratchpad `worthless-bombs.py` (15 688 bombs, 268 4p games since v5; blast from `replay json` cells, where
+`r`/`b` are boxes holding an item and `1`/`2` floor items). Per game, rounds 20-60:
+
+| | bombs | worth > 0 | no box in blast | boxes already targeted (own / opp) |
+|---|---|---|---|---|
+| us | 11.0 | 5.6 (51%) | 3.7 (34%) | 1.1 / 0.6 |
+| each opponent | 7.3 | 5.1 (70%) | 1.5 (20%) | 0.4 / 0.3 |
+
+- "Chasing boxes others already target" is minor (0.6/game). The waste is bombs in empty space (3.7 vs 1.5) and
+  re-bombing our own targets (1.1 vs 0.4).
+- Waste does not separate outcomes: lost alive vs won, empty 4.1 vs 3.8, already targeted 1.7 vs 2.0. What differs is
+  the worth of the good bombs: 6.9 vs 8.9 boxes. Losses come from too few productive spots, not from waste: points to A.
+- The search prices an empty-space bomb slightly above the same move without it (80 v6/v7 positions, 5000 iterations:
+  median +0.025, bomb better 67-76%). The premium stays with death=0,win=0, potential=0, item=0 or bomb_odds=1000, so it is
+  not phantom kills, leaf potential, items or rollout bombing. Source unknown (blocking corridors with bombs in the
+  simulation is the remaining guess). Fixing it is low value given the outcome data (`bomb_cost` 0.15 was even too).
+
+Verdict: B closed. Next is A.
+
 ## Unresolved
 - Correlation vs cause: maps where our zone is cut off may explain part of the losses (zone box counts at t0 not measured).
 - Whether A also helps trio (3p shows the same away-box gap: 4.0 vs 7.1 per game).
