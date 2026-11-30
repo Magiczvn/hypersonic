@@ -1,0 +1,61 @@
+== players 4 seed 7 ms 55 A: current | B: quad.mass=0.1
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 75s, avg 90 turns
+A: outright wins 14 (35.0%/game) | avg rank 2.14 | boxes/seat 13.4 | deaths/seat 0.14
+B: outright wins 15 (37.5%/game) | avg rank 2.35 | boxes/seat 13.1 | deaths/seat 0.14
+== players 4 seed 11 ms 55 A: current | B: quad.mass=0.1
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 72s, avg 87 turns
+A: outright wins 12 (30.0%/game) | avg rank 2.20 | boxes/seat 13.4 | deaths/seat 0.06
+B: outright wins 15 (37.5%/game) | avg rank 2.26 | boxes/seat 13.4 | deaths/seat 0.11
+== players 4 seed 13 ms 55 A: current | B: quad.mass=0.1
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 74s, avg 90 turns
+A: outright wins 8 (20.0%/game) | avg rank 2.28 | boxes/seat 13.1 | deaths/seat 0.17
+B: outright wins 15 (37.5%/game) | avg rank 2.25 | boxes/seat 13.5 | deaths/seat 0.14
+== players 4 seed 7 ms 55 A: current | B: quad.mass=0.2
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 74s, avg 90 turns
+A: outright wins 8 (20.0%/game) | avg rank 2.44 | boxes/seat 13.4 | deaths/seat 0.15
+B: outright wins 16 (40.0%/game) | avg rank 2.03 | boxes/seat 13.7 | deaths/seat 0.17
+== players 4 seed 11 ms 55 A: current | B: quad.mass=0.2
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 73s, avg 86 turns
+A: outright wins 18 (45.0%/game) | avg rank 2.39 | boxes/seat 13.2 | deaths/seat 0.16
+B: outright wins 15 (37.5%/game) | avg rank 2.25 | boxes/seat 13.3 | deaths/seat 0.12
+== players 4 seed 13 ms 55 A: current | B: quad.mass=0.2
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 79s, avg 91 turns
+A: outright wins 15 (37.5%/game) | avg rank 2.12 | boxes/seat 13.4 | deaths/seat 0.16
+B: outright wins 16 (40.0%/game) | avg rank 2.42 | boxes/seat 13.1 | deaths/seat 0.15
+== players 4 seed 7 ms 55 A: current | B: quad.mass=0.4
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 73s, avg 88 turns
+A: outright wins 15 (37.5%/game) | avg rank 2.08 | boxes/seat 13.4 | deaths/seat 0.11
+B: outright wins 11 (27.5%/game) | avg rank 2.38 | boxes/seat 12.9 | deaths/seat 0.12
+== players 4 seed 11 ms 55 A: current | B: quad.mass=0.4
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 71s, avg 85 turns
+A: outright wins 13 (32.5%/game) | avg rank 2.21 | boxes/seat 13.0 | deaths/seat 0.14
+B: outright wins 15 (37.5%/game) | avg rank 2.22 | boxes/seat 13.0 | deaths/seat 0.10
+== players 4 seed 13 ms 55 A: current | B: quad.mass=0.4
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 72s, avg 88 turns
+A: outright wins 14 (35.0%/game) | avg rank 2.34 | boxes/seat 13.2 | deaths/seat 0.24
+B: outright wins 15 (37.5%/game) | avg rank 2.25 | boxes/seat 13.1 | deaths/seat 0.17
+== players 4 seed 7 ms 55 A: current | B: quad.mass=0.2,quad.mass_radius=6
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 73s, avg 89 turns
+A: outright wins 19 (47.5%/game) | avg rank 2.29 | boxes/seat 13.5 | deaths/seat 0.15
+B: outright wins 11 (27.5%/game) | avg rank 2.25 | boxes/seat 13.4 | deaths/seat 0.16
+== players 4 seed 11 ms 55 A: current | B: quad.mass=0.2,quad.mass_radius=6
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 72s, avg 87 turns
+A: outright wins 11 (27.5%/game) | avg rank 2.17 | boxes/seat 13.1 | deaths/seat 0.11
+B: outright wins 14 (35.0%/game) | avg rank 2.40 | boxes/seat 13.0 | deaths/seat 0.15
+== players 4 seed 13 ms 55 A: current | B: quad.mass=0.2,quad.mass_radius=6
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 75s, avg 90 turns
+A: outright wins 10 (25.0%/game) | avg rank 2.20 | boxes/seat 13.3 | deaths/seat 0.17
+B: outright wins 14 (35.0%/game) | avg rank 2.20 | boxes/seat 13.3 | deaths/seat 0.17
+== players 4 seed 7 ms 55 A: current | B: quad.mass=0.2,quad.mass_radius=16
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 67s, avg 85 turns
+A: outright wins 15 (37.5%/game) | avg rank 2.33 | boxes/seat 12.9 | deaths/seat 0.22
+B: outright wins 16 (40.0%/game) | avg rank 2.15 | boxes/seat 13.1 | deaths/seat 0.21
+== players 4 seed 11 ms 55 A: current | B: quad.mass=0.2,quad.mass_radius=16
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 76s, avg 88 turns
+A: outright wins 14 (35.0%/game) | avg rank 2.35 | boxes/seat 13.4 | deaths/seat 0.16
+B: outright wins 18 (45.0%/game) | avg rank 2.21 | boxes/seat 13.2 | deaths/seat 0.15
+== players 4 seed 13 ms 55 A: current | B: quad.mass=0.2,quad.mass_radius=16
+40 games, 4 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 77s, avg 88 turns
+A: outright wins 18 (45.0%/game) | avg rank 2.25 | boxes/seat 13.3 | deaths/seat 0.17
+B: outright wins 11 (27.5%/game) | avg rank 2.36 | boxes/seat 13.0 | deaths/seat 0.17
+DONE
