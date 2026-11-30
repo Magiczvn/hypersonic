@@ -67,6 +67,10 @@ pub struct Search {
     me: usize,
     /// `search_tree::ln_table`, shared by the trees.
     ln: Vec<f32>,
+    /// `run` calls so far (the game turn for the real bot).
+    runs: u32,
+    /// This run's trees are, or will be, reused: nodes credit rewards from their round on.
+    credit_from_round: bool,
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -82,7 +86,7 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table() }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table(), runs: 0, credit_from_round: false }
     }
 
     /// Tells the search which player is ours (only `box_who` uses it).
@@ -95,15 +99,23 @@ impl Search {
     pub fn run(&mut self, root: &State, budget: Budget) -> SearchResult {
         let cfg = self.profiles.for_root(root);
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        // `opening_turns`: the trees of turn 0 (900 ms) and of the next turns are kept
+        // through the first turns, whatever the others played (they are still far apart).
+        let turn = self.runs;
+        self.runs += 1;
+        let opening = turn <= cfg.opening_turns;
+        let reuse = cfg.tree_reuse || (opening && turn > 0);
         // Computed first so that their cost comes out of the budget.
-        let reused = cfg.tree_reuse && self.reroot(root, &in_game, &cfg);
+        let reused = reuse && self.reroot(root, &in_game, &cfg, opening && !cfg.tree_reuse);
         if !reused {
             for tree in &mut self.trees {
                 tree.reset();
             }
         }
         self.cfg = cfg;
-        self.prev = cfg.tree_reuse.then(|| (root.clone(), in_game));
+        let keep = cfg.tree_reuse || turn < cfg.opening_turns;
+        self.credit_from_round = reuse || keep;
+        self.prev = keep.then(|| (root.clone(), in_game));
         if cfg.rollout_boxes {
             let danger = danger_map(root);
             for p in (0..P).filter(|&p| in_game[p]) {
@@ -133,7 +145,8 @@ impl Search {
     /// Moves every tree to the subtree of the action its player really played since the
     /// last `run`, when `root` is the round that followed it (same profile, same players
     /// in the game, and the simulator replays the inferred moves into `root`).
-    fn reroot(&mut self, root: &State, in_game: &[bool; P], cfg: &SearchConfig) -> bool {
+    /// `any_moves`: keep every tree whatever the others played (`opening_turns`).
+    fn reroot(&mut self, root: &State, in_game: &[bool; P], cfg: &SearchConfig, any_moves: bool) -> bool {
         let Some((before, was_in)) = &self.prev else { return false };
         if was_in != in_game || self.cfg != *cfg {
             return false;
@@ -146,7 +159,7 @@ impl Search {
         }
         // A tree's statistics hold for the others' predicted moves (their most played
         // ones): keep it only when everyone else played those.
-        let predicted = |q: usize| !in_game[q] || acts[q] == self.last[q];
+        let predicted = |q: usize| any_moves || !in_game[q] || acts[q] == self.last[q];
         for p in 0..P {
             if in_game[p] && (0..P).filter(|&q| q != p).all(predicted) {
                 self.trees[p].reroot(acts[p], root.legal_mask(p), cfg.reuse_keep);
@@ -180,13 +193,13 @@ impl Search {
         // See `SearchConfig::play_on`.
         let play_on = cfg.play_on && root.alive_count() <= 2;
         let mut game_over = false;
-        // With `tree_reuse`: rewards so far at the start of each round and its discount.
+        // With `credit_from_round`: rewards so far at the start of each round and its discount.
         // A node of round k is credited what was earned from round k on, undiscounted to
         // round k, so its value still holds once it becomes the root of the next search.
         let mut before = [([0f32; P], 1f32); MAX_DEPTH];
         let mut discount = 1f32;
         for round in 0..cfg.depth {
-            if let Some(slot) = before.get_mut(round).filter(|_| cfg.tree_reuse && round > 0) {
+            if let Some(slot) = before.get_mut(round).filter(|_| self.credit_from_round && round > 0) {
                 *slot = (tally.rewards(&cfg, in_game), discount);
             }
             discount *= cfg.gamma;
@@ -213,7 +226,7 @@ impl Search {
         let rewards = tally.rewards(&cfg, in_game);
         for p in (0..P).filter(|&p| in_game[p]) {
             let path = &walk.path[p][..walk.len[p]];
-            if cfg.tree_reuse {
+            if self.credit_from_round {
                 for (k, &(n, a)) in path.iter().enumerate() {
                     let (earned, d) = before[k];
                     self.trees[p].add(n, a, (rewards[p] - earned[p]) / d);
