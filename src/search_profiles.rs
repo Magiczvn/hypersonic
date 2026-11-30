@@ -26,9 +26,10 @@ impl Default for Profiles {
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
         let crowd = SearchConfig {
-            // (depth 15 won the arena 6/6 runs but ranked 332 on Legend, 3p much worse: 13 kept,
-            // versions/v5/experiments/depth-sweep.)
-            depth: 13,
+            // Experiment (versions/v5/experiments/fast-depth15): 15 with the faster search (4p
+            // iterations x2 on CodinGame). Depth 15 alone won the arena 6/6 runs, ranked 332 on
+            // Legend (v5 itself: 308 / 346, versions/v5/experiments/depth-sweep).
+            depth: 15,
             gamma: 0.994,
             ucb_c: 0.791,
             bomb_item: 1.165,
