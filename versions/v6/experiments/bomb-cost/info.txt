@@ -7,3 +7,4 @@ Gauntlet v6-vs-bomb-cost (30 pairs, A = versions/v6/bot.rs, B = this; mean finis
  4p: A 1.10 B 0.90  B-A -0.20 +- 0.39  (B better 3, A better 3)
  all: A 0.80 B 0.80  B-A +0.00 +- 0.19  (B better 7, A better 8)
 Verdict: no measurable gain; not submitted.
+Dropped: code removed from src (revert of f8ec237).
