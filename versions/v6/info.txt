@@ -1,0 +1,17 @@
+v6 - submission 41854684 (2026-11-30), git tag v6 = commit d8b677b.
+Base of every experiment in versions/v6/experiments/. Came from versions/v5/experiments/fast-depth15.
+Set by the user on 2026-11-30 as the new base, though its Legend result is even with v5, not better.
+
+Contents (vs v5):
+- fast search, same decisions: leaf box rays and per-player BFS on bitboards (src/heuristic.rs
+  BoxRays/potentials, src/bitboard.rs), early stop of the BFS, ln table in UCB select
+  (src/search_tree.rs). Iterations local 2p +21% / 3p +24% / 4p +45%; CodinGame 2p +27%, 4p +102%.
+- crowd profile (3+ players alive) depth 15 (v5: 13). Duel profile unchanged.
+
+Legend: rank 338/815 (25.17 points; v5 runs 308 and 346). 110 battles.
+Per player count: games / win / avg rank (0 best) / we die
+  2p 43 / 60% / 0.40 / 35%   (v5 41853193: 40 / 68% / 0.33 / 42%)
+  3p 38 / 37% / 0.95 / 29%   (v5 41853193: 32 / 41% / 0.91 / 50%)
+  4p 29 / 31% / 1.14 /  3%   (v5 41853193: 38 / 39% / 1.21 / 18%)
+CodinGame gauntlet vs v5 (60 pairs, logs/cg-gauntlet/v5-vs-fastd15.jsonl): B - A +0.03 +- 0.15.
+Fewer deaths in crowds, same placing: still loses the box race.
