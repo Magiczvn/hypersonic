@@ -6,7 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
-use crate::escape::sealed_mask;
+use crate::escape::{sealed_mask, trapped_mask};
 use crate::game::{State, ACTIONS, N, P};
 use crate::reward::Tally;
 use crate::rng::Rng;
@@ -110,7 +110,14 @@ impl Search {
                 self.box_dist[p] = box_distance(root, root.players[p].range, &danger);
             }
         }
-        let sealed: [u16; P] = std::array::from_fn(|p| if cfg.seal_veto && in_game[p] { sealed_mask(root, p, cfg.seal_trade) } else { 0 });
+        let sealed: [u16; P] = std::array::from_fn(|p| {
+            let mut veto = if cfg.seal_veto && in_game[p] { sealed_mask(root, p, cfg.seal_trade) } else { 0 };
+            // Ours only: it costs a few ms, and opponents' trees are predictions anyway.
+            if cfg.trap_veto && in_game[p] && p == self.me {
+                veto |= trapped_mask(root, p);
+            }
+            veto
+        });
         let mut iterations = 0u32;
         loop {
             let done = match budget {

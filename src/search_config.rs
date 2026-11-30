@@ -77,6 +77,9 @@ pub struct SearchConfig {
     /// With `seal_veto`: keep a sealing move when the duel opponent is doomed too and we
     /// end with more boxes (`escape::sealed_mask`).
     pub seal_trade: bool,
+    /// true: our root move also skips actions after which a nearby opponent's bomb now or next
+    /// round leaves us no way out (`escape::trapped_mask`), when another action is safe.
+    pub trap_veto: bool,
     /// Above 0: the root move is the best mean among the actions with at least this share
     /// of the top visit count (`Tree::choose_root_action`). 0 = most visited.
     pub pick_share: f32,
@@ -129,6 +132,7 @@ impl Default for SearchConfig {
             opp_noise: 0.0,
             seal_veto: false,
             seal_trade: false,
+            trap_veto: false,
             rollout_escape: false,
             rollout_boxes: false,
             box_odds: 2,
@@ -182,6 +186,7 @@ impl SearchConfig {
             "box_lead" => c.box_lead = num(key, value)?,
             "seal_veto" => c.seal_veto = num(key, value)?,
             "seal_trade" => c.seal_trade = num(key, value)?,
+            "trap_veto" => c.trap_veto = num(key, value)?,
             "rollout_escape" => c.rollout_escape = num(key, value)?,
             "rollout_boxes" => c.rollout_boxes = num(key, value)?,
             "box_odds" => c.box_odds = num(key, value)?,

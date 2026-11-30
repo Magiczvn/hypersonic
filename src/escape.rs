@@ -5,7 +5,7 @@
 //! the opponent dies in the same round; the 6 bets where the opponent could still
 //! escape were all lost (plans/reports/brainstorm-261127-2016-duel-self-sealing.md).
 
-use crate::game::{neighbor, State, ACTIONS, P};
+use crate::game::{neighbor, xy, Bomb, State, ACTIONS, BOMB_TIMER, P};
 
 /// Rounds simulated for escaping: every bomb on the map goes off within 8.
 const HORIZON: usize = 9;
@@ -33,6 +33,72 @@ pub fn sealed_mask(root: &State, p: usize, allow_won_trades: bool) -> u16 {
     mask
 }
 
+/// Opponents farther than this (Manhattan) from `p` are not checked by `trapped_mask`.
+const TRAP_REACH: i32 = 6;
+
+/// Mask of the legal root actions of `p` that leave it no way out when one nearby opponent
+/// drops a bomb now, next round, or both (where it stands now and where it steps to), the
+/// others standing still. Includes `sealed_mask`'s case (nobody drops anything), without
+/// trades. The 2nd of the Hypersonic contest forbade such first moves (2-move brute force).
+pub fn trapped_mask(root: &State, p: usize) -> u16 {
+    let after = {
+        let mut s = root.clone();
+        s.explode();
+        s
+    };
+    let legal = after.legal_mask(p);
+    let (px, py) = xy(root.players[p].pos);
+    let near: Vec<usize> = (0..P)
+        .filter(|&q| q != p && root.players[q].alive)
+        .filter(|&q| {
+            let (qx, qy) = xy(root.players[q].pos);
+            (qx - px).abs() + (qy - py).abs() <= TRAP_REACH
+        })
+        .collect();
+    let mut mask = 0u16;
+    for a in (0..ACTIONS).filter(|&a| legal & (1 << a) != 0) {
+        let mut acts = [0usize; P];
+        acts[p] = a;
+        let mut world = root.clone();
+        world.step(acts);
+        let mut trapped = doomed(&world, p);
+        for &q in &near {
+            let q_legal = after.legal_mask(q);
+            for qa in (0..ACTIONS).filter(|&qa| q_legal & (1 << qa) != 0) {
+                if trapped {
+                    break;
+                }
+                let mut w = root.clone();
+                acts[q] = qa;
+                w.step(acts);
+                acts[q] = 0;
+                // Round 1 bomb only (`qa` >= 5); then a bomb in round 2 where `q` now stands.
+                trapped = (qa >= 5 && doomed(&w, p)) || (drop_next_round(&mut w, q) && doomed(&w, p));
+            }
+        }
+        if trapped {
+            mask |= 1 << a;
+        }
+    }
+    mask
+}
+
+/// `p` is dead or cannot escape the bombs on the map.
+fn doomed(world: &State, p: usize) -> bool {
+    !world.players[p].alive || !can_escape(world.clone(), p)
+}
+
+/// Puts the bomb `q` would drop in the coming round on its cell (timer one more: it is
+/// placed after that round's explosions). False when `q` cannot drop one.
+fn drop_next_round(world: &mut State, q: usize) -> bool {
+    let pl = world.players[q];
+    if !pl.alive || pl.bombs_left == 0 || world.bomb_at(pl.pos) {
+        return false;
+    }
+    world.add_bomb(Bomb { pos: pl.pos, owner: q as u8, timer: BOMB_TIMER + 1, range: pl.range });
+    world.players[q].bombs_left -= 1;
+    true
+}
 /// In a duel where `p` is doomed: whether the opponent is doomed too (ignoring the
 /// moves `p` could still make) and `p` has more boxes once every bomb has gone off.
 fn won_trade(mut world: State, p: usize) -> bool {
@@ -94,7 +160,7 @@ fn can_escape(mut world: State, p: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{idx, Bomb};
+    use crate::game::idx;
 
     #[test]
     fn walking_between_own_bombs_into_a_pocket_is_sealed() {
@@ -135,5 +201,25 @@ mod tests {
         assert_eq!(sealed_mask(&s, 0, true) & (1 << up_bomb), 0, "doomed opponent, we end ahead");
         s.scored[1] = 5;
         assert!(sealed_mask(&s, 0, true) & (1 << up_bomb) != 0, "behind on boxes: vetoed");
+    }
+
+    #[test]
+    fn a_bomb_drop_an_opponent_can_answer_with_a_trap_is_vetoed() {
+        // Row 0 is a corridor (boxes below it). Dropping a bomb on (0,0) and stepping right
+        // is safe alone (run right past x = 2), but an opponent on (4,0) stepping to (3,0)
+        // and bombing there closes the corridor inside our blast.
+        let mut s = State::empty();
+        for x in 0..6 {
+            s.boxes[idx(x, 1) as usize] = true;
+        }
+        s.players[0].pos = idx(0, 0);
+        s.players[1].pos = idx(4, 0);
+        let (right_bomb, stay) = (1 + 5, 0);
+        assert_eq!(sealed_mask(&s, 0, false) & (1 << right_bomb), 0, "nobody bombs: we get out");
+        let mask = trapped_mask(&s, 0);
+        assert!(mask & (1 << right_bomb) != 0, "the opponent can close the corridor: {mask:#b}");
+        assert_eq!(mask & (1 << stay), 0, "no bomb of ours: its blast alone misses (0,0)");
+        s.players[1].pos = idx(12, 0);
+        assert_eq!(trapped_mask(&s, 0) & (1 << right_bomb), 0, "opponent too far to matter");
     }
 }
