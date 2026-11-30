@@ -2,4 +2,4 @@
 Idea: plans/261130-2028-four-player-expansion option A. Leaf box mass: every box a player can reach within 10 steps,
 worth 1/(d+2) (x contest if a rival gets next to it first), weight 0.2, so box-rich ground farther away pulls earlier.
 Off: identical to main (48/48 replay positions, arena 2p/3p/4p). No arena screening (CPU busy with the trio GA):
-straight to the CodinGame gauntlet --only 4 vs versions/v7/bot.rs.
+straight to the CodinGame gauntlet --only 4 vs versions/v7/bot.rs.Gauntlet v7-vs-quad-mass (30 pairs 4p, --pairs 90 --only 4; A = versions/v7/bot.rs, B = this): A pos 1.23, B pos 1.13, B-A -0.10 +- 0.25 (B better 10, A better 11). Within noise.
