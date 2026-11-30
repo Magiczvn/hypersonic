@@ -6,7 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
-use crate::escape::{sealed_mask, trapped_mask};
+use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, N, P};
 use crate::reward::Tally;
 use crate::rng::Rng;
@@ -111,7 +111,6 @@ impl Search {
             }
         }
         let sealed: [u16; P] = std::array::from_fn(|p| if cfg.seal_veto && in_game[p] { sealed_mask(root, p, cfg.seal_trade) } else { 0 });
-
         let mut iterations = 0u32;
         loop {
             let done = match budget {
@@ -126,15 +125,8 @@ impl Search {
             timed!(10, self.iterate(root, &in_game));
             iterations += 1;
         }
-        let mut actions: [usize; P] = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
-        // `trap_veto`, ours only (a few ms, after the search so that the others' predicted
-        // moves are known for `trap_predicted`).
-        let me = self.me;
-        if cfg.trap_veto && in_game[me] {
-            let predicted = cfg.trap_predicted.then_some(actions);
-            let trapped = trapped_mask(root, me, cfg.trap_reach, predicted);
-            actions[me] = self.trees[me].choose_root_action(sealed[me] | trapped, self.cfg.pick_share);
-        }        self.last = actions;
+        let actions = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
+        self.last = actions;
         SearchResult { actions, iterations }
     }
 

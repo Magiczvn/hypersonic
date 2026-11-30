@@ -24,3 +24,5 @@ Reading: every variant still loses boxes and rank in 2p. predicted is the least 
 deaths halved) but 4p is still worse. duel only is neutral in 3p/4p (it rarely fires there) and
 worse in 2p. Status: all narrow variants rejected in self-play; predicted 3p is the only cell worth
 a gauntlet if anything.
+
+Dropped 2026-11-30: code removed from src (revert of b1c5500 and 5059785).
