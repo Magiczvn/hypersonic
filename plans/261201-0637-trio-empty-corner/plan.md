@@ -48,6 +48,18 @@ Never edit main's src while a GA/arena run is in progress (it rebuilds from src)
 3p avg rank better on the gauntlet (beyond one sd) and on Legend; empty-corner boxes per game up for both seats;
 3p deaths not above v8's 24%.
 
+## Result A (2026-12-01)
+Report: plans/reports/analysis-261201-0637-empty-corner-access.md.
+- The race is decided by when the way into the corner opens (lost races: 10 turns later) and the wait after it
+  (27 vs 16 turns).
+- The map drives it: adjacent seats differ in boxes to cross in 68% of games. One more box than the rival: race won
+  27%, two more: 21%; one fewer: 59%. Equal: 41%.
+- Cause (from code): leaf `potentials` walks floor only, so the corner behind a door is invisible and a door box is
+  worth 1 like any box.
+
+Verdict: B, reshaped: a leaf term for free-quadrant boxes reached through boxes (0-1 BFS, crossing cost), so door boxes
+carry the corner's value. Evaluate on games where our door is longer.
+
 ## Unresolved
 - Correlation vs cause: losing the race may follow a weak opening at home, not target choice.
 - v8's numbers rest on 34 games; the race gain may already be most of what B could add.
