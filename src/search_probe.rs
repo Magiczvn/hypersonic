@@ -6,11 +6,14 @@
 
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
-pub const NAMES: [&str; 11] =
-    ["clone", "explode", "tally_explosions", "danger_map", "rollout_action", "tree_select", "act", "tally_items", "leaf", "backup", "iterate_total"];
+/// 0..=9 are the parts of an iteration, 10 the whole of it, 11.. parts of `leaf` (8).
+pub const NAMES: [&str; 14] = [
+    "clone", "explode", "tally_explosions", "danger_map", "rollout_action", "tree_select", "act", "tally_items", "leaf", "backup",
+    "iterate_total", "leaf.pending_bombs", "leaf.rays", "leaf.potential",
+];
 
-static CYCLES: [AtomicU64; 11] = [const { AtomicU64::new(0) }; 11];
-static CALLS: [AtomicU64; 11] = [const { AtomicU64::new(0) }; 11];
+static CYCLES: [AtomicU64; 14] = [const { AtomicU64::new(0) }; 14];
+static CALLS: [AtomicU64; 14] = [const { AtomicU64::new(0) }; 14];
 
 #[inline(always)]
 pub fn now() -> u64 {
@@ -34,8 +37,10 @@ pub fn report() -> String {
         if i < 10 {
             parts += c;
         }
+        if i == 11 {
+            out += &format!("  {:<17} {:>5.1}%\n", "unattributed", 100.0 * (total - parts as f64) / total);
+        }
         out += &format!("  {name:<17} {:>5.1}% {n:>10} {:>8.0}\n", 100.0 * c as f64 / total, c as f64 / n.max(1) as f64);
     }
-    out += &format!("  {:<17} {:>5.1}%\n", "unattributed", 100.0 * (total - parts as f64) / total);
     out
 }

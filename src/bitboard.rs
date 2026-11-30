@@ -3,13 +3,66 @@
 //! Three 64-bit words: membership tests, unions and blast masks become a few
 //! integer operations instead of scans over the bomb list.
 
-use std::ops::{BitOr, BitOrAssign};
+use crate::game::{N, W};
+use std::ops::{BitAnd, BitOr, BitOrAssign};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Bits([u64; 3]);
 
+/// Cells of a column, as a compile-time bitboard.
+const fn column(x: usize) -> Bits {
+    let mut b = [0u64; 3];
+    let mut c = x;
+    while c < N {
+        b[c / 64] |= 1 << (c % 64);
+        c += W as usize;
+    }
+    Bits(b)
+}
+
+/// Every cell of the grid.
+pub const ALL: Bits = {
+    let mut b = [u64::MAX; 3];
+    b[2] = (1 << (N - 128)) - 1;
+    Bits(b)
+};
+const NOT_FIRST_COL: Bits = column(0).not_in(ALL);
+const NOT_LAST_COL: Bits = column(W as usize - 1).not_in(ALL);
+
 impl Bits {
     pub const EMPTY: Bits = Bits([0; 3]);
+
+    /// Cells of `all` not in `self`.
+    const fn not_in(self, all: Bits) -> Bits {
+        Bits([all.0[0] & !self.0[0], all.0[1] & !self.0[1], all.0[2] & !self.0[2]])
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0 == [0; 3]
+    }
+
+    /// Cells of `self` not in `o`.
+    pub fn minus(self, o: Bits) -> Bits {
+        Bits([self.0[0] & !o.0[0], self.0[1] & !o.0[1], self.0[2] & !o.0[2]])
+    }
+
+    /// Bit `c` moves to `c + k` (`k` < 64), bits past the grid dropped.
+    fn up_by(self, k: u32) -> Bits {
+        let w = self.0;
+        Bits([w[0] << k, w[1] << k | w[0] >> (64 - k), w[2] << k | w[1] >> (64 - k)]) & ALL
+    }
+
+    /// Bit `c` moves to `c - k` (`k` < 64).
+    fn down_by(self, k: u32) -> Bits {
+        let w = self.0;
+        Bits([w[0] >> k | w[1] << (64 - k), w[1] >> k | w[2] << (64 - k), w[2] >> k])
+    }
+
+    /// The cells next to a cell of `self` (4 directions, within the grid).
+    pub fn neighbors(self) -> Bits {
+        let w = W as u32;
+        (self & NOT_LAST_COL).up_by(1) | (self & NOT_FIRST_COL).down_by(1) | self.up_by(w) | self.down_by(w)
+    }
 
     #[inline]
     pub fn has(&self, c: u8) -> bool {
@@ -43,6 +96,13 @@ impl BitOr for Bits {
     }
 }
 
+impl BitAnd for Bits {
+    type Output = Bits;
+    fn bitand(self, o: Bits) -> Bits {
+        Bits([self.0[0] & o.0[0], self.0[1] & o.0[1], self.0[2] & o.0[2]])
+    }
+}
+
 impl BitOrAssign for Bits {
     fn bitor_assign(&mut self, o: Bits) {
         *self = *self | o;
@@ -64,5 +124,17 @@ mod tests {
         let mut u = Bits::EMPTY;
         u.set(5);
         assert_eq!((b | u).iter().collect::<Vec<_>>(), vec![0, 5, 63, 64, 127, 128, 142]);
+    }
+
+    #[test]
+    fn neighbors_match_the_neighbor_table() {
+        use crate::game::{neighbor, N};
+        for c in 0..N as u8 {
+            let mut one = Bits::EMPTY;
+            one.set(c);
+            let mut want: Vec<u8> = (1..5).filter_map(|d| neighbor(c, d)).collect();
+            want.sort();
+            assert_eq!(one.neighbors().iter().collect::<Vec<_>>(), want, "cell {c}");
+        }
     }
 }

@@ -130,6 +130,10 @@ impl State {
         self.bomb_cells.has(pos)
     }
 
+    pub fn bomb_cells(&self) -> Bits {
+        self.bomb_cells
+    }
+
     pub fn walkable(&self, pos: u8) -> bool {
         !self.walls[pos as usize] && !self.boxes[pos as usize] && !self.bomb_at(pos)
     }

@@ -71,3 +71,31 @@ If the leaf halves, iterations rise ~+30%; danger map / explosions come after.
 
 ## Unresolved
 - 3p positions are missing from `scripts/search-speed.py` (2p and 4p only).
+
+## Step 2 result: leaf rewrite (commit below)
+`Tally::leaf` now builds `heuristic::BoxRays` once (per direction and cell: steps to the first
+blast stopper when it is a box; one sweep per line) and `heuristic::potentials` runs one bitboard
+BFS layer at a time for all players together (`Bits::neighbors`), evaluating each layer with the
+rays and stopping a player once no farther layer can beat its best (a cell hits at most 4 boxes,
+layer d is worth at most 4 / (d + 2)). With `contest` rivals keep expanding in lockstep, so
+"a rival reaches it strictly sooner" is a mask test. Values are bit-identical.
+
+Checks: tests against the old scans (400 random maps: rays vs `for_blast` for every cell and
+range 1..11, potentials vs full queue BFS + `for_blast` + rival min, contest 1 and 0.75);
+48/48 real positions with identical root stats at 3 000 iterations; deterministic arena 2p/3p/4p
+identical output. Speed, 4 v5 battles x turns 15/45/80 x 3 runs, 65 ms, interleaved old/new:
+
+| | iterations old | new | gain |
+|---|---|---|---|
+| 2p | 654 368 | 695 040 | +6.2% |
+| 3p | 641 056 | 702 848 | +9.6% |
+| 4p | 263 136 | 356 992 | +35.7% |
+
+A first version (rays + per-player bitboard BFS, no early stop) was -7% / -5% / +14%: the rays
+table costs ~1 100-1 700 cycles per leaf, more than the old per-cell scans when few cells are
+reachable. Still in the leaf (profile build): rays 1 100-1 700 cycles, potential 500-4 800
+(duel late game: no early stop, rivals expand fully), pending bombs 500-800.
+Bundle: 84 326 of 100 000 characters.
+
+Next: rays as bitboards (per-step masks, branch-free) or only for evaluated cells; then
+`tree_select` / `act` / `explode` (profile shares inflated by probes).
