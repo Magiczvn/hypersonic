@@ -1,19 +1,21 @@
 """Genetic tuning of SearchConfig parameters with the local arena.
 
-Tunes one profile of the bot (`--profile duel`: 2 players alive, `crowd`: 3+) at a time.
-Each candidate plays the default (seat-swapped, `--b duel.depth=...`) in batches of the
-profile's player counts (duel: 2p; crowd: 3p and 4p, which turn into duels late). Fitness = mean of (A avg rank - B avg rank) / (players - 1) over every
-batch it played: > 0 means better than the default. All candidates of a generation
+Tunes one profile of the bot at a time (`--profile duel`: 2 players alive, `trio`: 3, `quad`: 4,
+`crowd`: trio and quad together). Runs start from the profile's current values (DUEL_DEFAULTS /
+CROWD_DEFAULTS). Each candidate (B, `--b trio.depth=...`) plays every `--vs` opponent (A: the
+default v7, or a past version as a config, see OPPONENTS) seat-swapped in batches of the
+profile's player counts (games turn into duels late). Fitness = mean of (A avg rank - B avg rank)
+/ (players - 1) over every batch it played: > 0 means better than the opponents. All candidates of a generation
 use the same seed; survivors play again on each new generation's seed, so lucky
 one-off scores fade out. State is saved after every evaluation (resume by rerunning).
 
 Usage:
-  python scripts/ga-tune.py --profile duel|crowd [--pop 12] [--gens 8] [--games 120] [--ms 20]
+  python scripts/ga-tune.py --profile duel|crowd|trio|quad [--pop 12] [--gens 8] [--games 120] [--ms 20]
+  python scripts/ga-tune.py --profile trio --vs v7,v6,v4,v2 --games 40   # past versions as opponents
   python scripts/ga-tune.py --profile duel --validate "depth=17,item=1.2" [--seeds 5]   # fresh seeds
   python scripts/ga-tune.py --profile crowd --genes death,box_slope   # tune only these genes
 
-With `--genes`, the other genes are left out of the spec (they keep the profile's values) and the
-tuned ones start from the profile's current values (CROWD_DEFAULTS / DUEL_DEFAULTS).
+With `--genes`, the other genes are left out of the spec (they keep the profile's values).
 """
 import argparse
 import json
@@ -35,12 +37,21 @@ SPACE = {
     "bomb_odds": (3, 20, True, 12),
     "box_slope": (0.0, 1.0, False, 0.0),
     "box_lead": (-1.0, 1.0, False, 0.0),
+    "contest": (0.4, 1.0, False, 1.0),
 }
-DUEL_DEFAULTS = {"item": 1.5, "death": 3.291}
-# Current crowd profile (src/search_profiles.rs), for `--genes` runs.
-CROWD_DEFAULTS = {"depth": 13, "gamma": 0.994, "ucb": 0.791, "item": 1.165, "death": 2.0, "win": 0.753,
-                  "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25, "box_lead": 0.0}
+DUEL_DEFAULTS = {"item": 1.5, "death": 3.291, "contest": 0.75}
+# Current crowd / trio / quad profile (src/search_profiles.rs, v7): the start of crowd, trio and quad runs.
+CROWD_DEFAULTS = {"depth": 15, "gamma": 0.994, "ucb": 0.791, "item": 1.165, "death": 2.0, "win": 0.753,
+                  "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25, "box_lead": 0.0, "contest": 0.75}
 PLAYERS = {"duel": [2], "crowd": [3, 4], "trio": [3], "quad": [4]}
+# Past versions as configs on today's engine (`--vs`): their decision rules, not their slower search.
+# Each line adds to the one before (versions/vN/info.txt "Contents").
+OPPONENTS = {"v7": ""}
+OPPONENTS["v6"] = "crowd.contest=1"
+OPPONENTS["v5"] = OPPONENTS["v6"] + ",crowd.depth=13"
+OPPONENTS["v4"] = OPPONENTS["v5"] + ",duel.contest=1"
+OPPONENTS["v3"] = OPPONENTS["v4"] + ",crowd.box_slope=0,crowd.item_void=false"
+OPPONENTS["v2"] = OPPONENTS["v3"] + ",rollout_escape=false"
 PROFILE = "crowd"  # set from --profile in main()
 LINE = re.compile(r"^([AB]): outright wins (\d+) .*? avg rank ([\d.]+)", re.M)
 
@@ -55,11 +66,13 @@ def clamp(name: str, value: float):
     return int(round(value)) if is_int else round(value, 3)
 
 
-def arena(genes: dict, players: int, seed: int, args) -> float:
-    """One batch against the default; returns the normalised rank gain of `genes`."""
+def arena(genes: dict, players: int, seed: int, args, opponent: str = "v7") -> float:
+    """One batch of `genes` (B) against `opponent` (A); returns the normalised rank gain of `genes`."""
     cmd = ["cargo", "run", "-q", "--release", "--bin", "arena", "--", "--games", str(args.games),
            "--players", str(players), "--ms", str(args.ms), "--threads", str(args.threads),
            "--seed", str(seed), "--b", spec(genes)]
+    if OPPONENTS[opponent]:
+        cmd += ["--a", OPPONENTS[opponent]]
     out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout
     rank = {m[0]: float(m[2]) for m in LINE.findall(out)}
     if set(rank) != {"A", "B"}:
@@ -68,13 +81,15 @@ def arena(genes: dict, players: int, seed: int, args) -> float:
 
 
 def evaluate(ind: dict, seed: int, args, log) -> None:
-    """Plays `ind` on `seed` (once per seed) in every player count and updates its fitness."""
+    """Plays `ind` on `seed` (once per seed) in every player count against every `--vs`
+    opponent and updates its fitness (mean gain over all batches)."""
     if seed in ind["seeds"]:
         return
     for players in args.players:
-        gain = arena(ind["genes"], players, seed + players, args)
-        ind["gains"].append(gain)
-        log(f"  {players}p seed {seed}: {gain:+.3f}  {spec(ind['genes'])}")
+        for k, opponent in enumerate(args.vs):
+            gain = arena(ind["genes"], players, seed + players + 10 * k, args, opponent)
+            ind["gains"].append(gain)
+            log(f"  {players}p seed {seed} vs {opponent}: {gain:+.3f}  {spec(ind['genes'])}")
     ind["seeds"].append(seed)
     ind["fitness"] = sum(ind["gains"]) / len(ind["gains"])
 
@@ -129,10 +144,7 @@ def run_ga(args) -> None:
         log(f"resuming at generation {state['gen']}")
     else:
         default = {k: v[3] for k, v in SPACE.items()}
-        if PROFILE == "duel":
-            default.update(DUEL_DEFAULTS)
-        elif args.genes:
-            default.update({k: v for k, v in CROWD_DEFAULTS.items() if k in SPACE})
+        default.update({k: v for k, v in (DUEL_DEFAULTS if PROFILE == "duel" else CROWD_DEFAULTS).items() if k in SPACE})
         pop = [new_individual(default)] + [new_individual(mutate(default, 1.0, rng)) for _ in range(args.pop - 1)]
         state = {"gen": 0, "pop": pop, "rng": None}
     while state["gen"] < args.gens:
@@ -158,8 +170,9 @@ def validate(args) -> None:
     gains = []
     for k in range(args.seeds):
         for players in args.players:
-            gains.append(arena(genes, players, 900_000 + 37 * k + players, args))
-            print(f"{players}p seed #{k}: {gains[-1]:+.3f}", flush=True)
+            for j, opponent in enumerate(args.vs):
+                gains.append(arena(genes, players, 900_000 + 37 * k + players + 10 * j, args, opponent))
+                print(f"{players}p seed #{k} vs {opponent}: {gains[-1]:+.3f}", flush=True)
     print(f"mean gain {sum(gains) / len(gains):+.3f} over {len(gains)} batches")
 
 
@@ -179,7 +192,11 @@ def main() -> None:
     p.add_argument("--validate", help="config spec to check on fresh seeds instead of running the GA")
     p.add_argument("--seeds", type=int, default=5)
     p.add_argument("--genes", help="comma list: tune only these genes of SPACE")
+    p.add_argument("--vs", default="v7", help=f"comma list of opponents among {','.join(OPPONENTS)}")
     args = p.parse_args()
+    args.vs = args.vs.split(",")
+    if unknown := [v for v in args.vs if v not in OPPONENTS]:
+        p.error(f"unknown opponents: {unknown}")
     global PROFILE
     PROFILE = args.profile
     if args.genes:
