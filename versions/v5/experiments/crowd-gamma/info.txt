@@ -1,0 +1,10 @@
+Experiment: lower crowd gamma (0.994 -> 0.97 / 0.98) so that earlier boxes count more (the
+Hypersonic 2nd reduced a box's value by the turns before it explodes; plans/reports/
+research-261130-1204-top3-hypersonic-blog.md). Config only. Base: fast search + crowd depth 15.
+Arena on wall clock (--ms 45 / 55), 40 games per run, seeds 7/11/13, 6 threads, gain of B
+(current) over A (positive = A worse), logs/arena-crowd-gamma.txt:
+  0.97: 3p +0.02 +0.16 +0.18 (mean +0.12)   4p +0.35 -0.08 +0.47 (+0.25)
+  0.98: 3p +0.25 +0.00 -0.19 (+0.02)        4p +0.05 +0.24 +0.20 (+0.16)
+Reading: worse, the lower the worse, mostly in 4p (fits the GA's 0.994). Our search already
+discounts nothing much on purpose: boxes are scored when they explode, and with 13-15 rounds a
+steeper discount makes far boxes look worthless. Status: rejected (arena); not tried on gauntlet.
