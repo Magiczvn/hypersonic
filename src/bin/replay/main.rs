@@ -181,6 +181,8 @@ fn main() {
     let mut stats: Vec<(usize, (u32, f32))> = search.root_stats(log.me).into_iter().enumerate().filter(|(_, (v, _))| *v > 0).collect();
     stats.sort_by_key(|&(_, (v, _))| std::cmp::Reverse(v));
     println!("search for me ({} iterations), visits and mean reward per action:", result.iterations);
+    #[cfg(feature = "profile")]
+    print!("{}", search::probe::report());
     for (a, (v, mean)) in stats {
         println!("  {:<11} {v:>7} {mean:>8.3}", action_name(a));
     }

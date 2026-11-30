@@ -5,6 +5,11 @@ edition = "2021"
 
 [dependencies]
 
+[features]
+# Cycle counters per section of the search (src/search_probe.rs), printed by `replay`.
+# cargo build --release --features profile --target-dir target-profile
+profile = []
+
 # Local arena (src/bin/arena): includes the bot modules with #[path]; their unit
 # tests already run with the main binary.
 [[bin]]

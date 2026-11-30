@@ -1,0 +1,73 @@
+﻿# Search speed: more iterations per ms
+
+Date: 2026-11-30. Context: Legend, v5 (41841564), resubmitted as 41853193.
+
+## Problem
+Deeper search alone does not pay. Crowd depth 13 -> 15 (`versions/v5/experiments/depth-sweep`) won the
+arena 6/6 runs on a Legend-like wall clock but ranked 332 on Legend: 3p avg rank 1.03 vs 0.75, more
+self-sealed deaths, iterations/move median 2 816 vs 3 232. The lever is iterations per ms: spend them
+on less noisy estimates at the same depth, or on depth only where it pays.
+
+Budget: 65 ms/turn (`src/main.rs` TURN_MS), 900 ms first turn. Legend v5 logs: median ~3 500
+iterations/move, p10 ~1 900 (CodinGame machines busy at times).
+
+## What was already tried
+| Change | Result |
+|---|---|
+| v1 speedup: no heap in State, compile-time neighbor table, no danger map when nobody is out of tree | +38% iterations, identical decisions; better avg rank at every player count -> v2 |
+| 75 ms per turn | 2 timeouts in 21 battles -> back to 65 ms |
+| tree_reuse across turns (v3) | clearly worse: stats built on predicted opponent moves |
+| per-leaf blocker table for bombing potential | +1%, dropped |
+| crowd depth 15 | arena +, Legend - (above) |
+
+## Options (ordered)
+| # | Change | Expected gain | Risk |
+|---|---|---|---|
+| 1 | Profile: per-section cycle counters in `Search::iterate` (feature `profile`, off in the bot) | know where time goes | none |
+| 2 | Root blast timeline: blasts of the root's bombs per round computed once per turn; rollout adds only new bombs; danger map updated incrementally | likely largest (danger map was most of the +38%) | medium: must keep decisions identical |
+| 3 | Bitboard explosions (`bitboard.rs`): spread blasts by shifts, not per cell | +10..20% (guess) | low, testable against old code |
+| 4 | Cheaper UCB: ln N once per node, sqrt/ln tables for small counts | a few % | very low |
+| 5 | Context depth: shallower when iterations are low, deeper late (few boxes, few branches) | depth where affordable | high: arena did not predict Legend for depth |
+
+Not proposed: > 65 ms (timeouts), tree reuse (lost), pondering between turns (next state unknown,
+same flaw as reuse).
+
+## Validation
+- 2-4 change speed only: identical root stats at equal iterations (replay on real positions, the
+  deterministic arena), then `scripts/search-speed.py` for iterations. No long arena needed.
+- 5 changes play: arena on wall clock, then Legend. Legend noise is large: v5 alone ranked 308 and
+  ~346 on two submissions; judge by per-player-count avg rank and deaths, not rank only.
+- Bundle ~77-79k of 100k characters: tables and timeline code must stay small.
+
+## Step 1 result: profile
+Tool: `scripts/search-profile.py` after `cargo build --release --features profile --target-dir target-profile --bin replay`, then
+`replay <log> <turn> --ms 65` prints cycles per section of `Search::iterate` (`src/search_probe.rs`,
+`timed!` in `src/search.rs`; compiled out of the bot). Positions: 3 v5 Legend battles per player
+count, turns 15/45/80, 65 ms each.
+
+Probe overhead is large (profile build reaches 54% / 52% / 71% of the plain build's iterations in
+2p / 3p / 4p), so short per-round sections are inflated. `leaf` is one long call per iteration and
+reads true; against the plain build's cycles per iteration:
+
+| | plain cycles/iter | leaf cycles/iter | leaf share of real time |
+|---|---|---|---|
+| 2p | ~10 500 | 5 350 | ~51% |
+| 3p | ~9 300 | 4 380 | ~47% |
+| 4p | ~24 200 | 12 620 | ~52% |
+
+Probe shares (inflated): tree_select 14-17%, act 7-8%, explode 5-7%, rollout_action 5-8%,
+danger_map 4-6%, tally 3-5%, backup <1%, clone 0.1%, unattributed 19-32% (probe cost and loop code).
+
+Reading: the leaf evaluation (`Tally::leaf`: pending bombs go off, BFS per living player, then
+`bombing_potential` scans the blast of every reachable cell with `for_blast`) is half the search.
+It replaces options 2-3 as the first target: ~143 cells x 4 directions x range per player.
+
+Next candidates for the leaf (same values, so decisions identical at equal iterations):
+- per leaf, one sweep per direction giving each cell the distance to the first blocker and whether
+  it is a box; a cell's box count for range r is then 4 lookups (exact `for_blast` stop rules needed);
+- share that table among players with the same range;
+- skip `bombing_potential` cells farther than the best value can beat (value <= boxes_max / (d+2)).
+If the leaf halves, iterations rise ~+30%; danger map / explosions come after.
+
+## Unresolved
+- 3p positions are missing from `scripts/search-speed.py` (2p and 4p only).

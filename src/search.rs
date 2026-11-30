@@ -18,6 +18,23 @@ use crate::search_tree::{Tree, OUT};
 use crate::turn_diff::{infer_action, same_round};
 use std::time::Instant;
 
+#[cfg(feature = "profile")]
+#[path = "search_probe.rs"]
+pub mod probe;
+
+/// `timed!(k, expr)`: with `--features profile`, adds the cycles of `expr` to section `k`
+/// of `probe::NAMES`; otherwise just `expr`.
+macro_rules! timed {
+    ($k:expr, $e:expr) => {{
+        #[cfg(feature = "profile")]
+        let t = probe::now();
+        let r = $e;
+        #[cfg(feature = "profile")]
+        probe::add($k, t);
+        r
+    }};
+}
+
 pub struct SearchResult {
     /// Best action per player id (most visited at the root).
     pub actions: [usize; P],
@@ -103,7 +120,7 @@ impl Search {
             if done {
                 break;
             }
-            self.iterate(root, &in_game);
+            timed!(10, self.iterate(root, &in_game));
             iterations += 1;
         }
         let actions = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
@@ -148,13 +165,15 @@ impl Search {
     /// tree and no reward.
     fn iterate(&mut self, root: &State, in_game: &[bool; P]) {
         let cfg = self.cfg;
-        let mut s = root.clone();
-        let mut walk = Walk {
-            node: std::array::from_fn(|p| if in_game[p] { 0 } else { OUT }),
-            expanded: [false; P],
-            path: [[(0u32, 0u8); MAX_DEPTH]; P],
-            len: [0; P],
-        };
+        let (mut s, mut walk) = timed!(0, {
+            let walk = Walk {
+                node: std::array::from_fn(|p| if in_game[p] { 0 } else { OUT }),
+                expanded: [false; P],
+                path: [[(0u32, 0u8); MAX_DEPTH]; P],
+                len: [0; P],
+            };
+            (root.clone(), walk)
+        });
         let mut tally = Tally::new();
         // See `SearchConfig::play_on`.
         let play_on = cfg.play_on && root.alive_count() <= 2;
@@ -170,21 +189,25 @@ impl Search {
             }
             discount *= cfg.gamma;
             let was_alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
-            let gains = s.explode();
-            tally.explosions(&cfg, &s, &was_alive, &gains, round);
+            let gains = timed!(1, s.explode());
+            timed!(2, tally.explosions(&cfg, &s, &was_alive, &gains, round));
             let alive = s.alive_count();
             if alive == 0 || (alive == 1 && !play_on) {
                 game_over = true; // last one standing wins; ties decided by boxes
                 break;
             }
             let acts = self.choose_actions(&s, &mut walk);
-            let picked = s.act(acts);
-            tally.items(&cfg, &s, &picked);
-            tally.end_round(&cfg);
+            let picked = timed!(6, s.act(acts));
+            timed!(7, {
+                tally.items(&cfg, &s, &picked);
+                tally.end_round(&cfg);
+            });
         }
         if !game_over {
-            tally.leaf(&cfg, s);
+            timed!(8, tally.leaf(&cfg, s));
         }
+        #[cfg(feature = "profile")]
+        let t_backup = probe::now();
         let rewards = tally.rewards(&cfg, in_game);
         for p in (0..P).filter(|&p| in_game[p]) {
             let path = &walk.path[p][..walk.len[p]];
@@ -197,6 +220,8 @@ impl Search {
                 self.trees[p].backup(path, rewards[p]);
             }
         }
+        #[cfg(feature = "profile")]
+        probe::add(9, t_backup);
     }
 
     /// Everyone's action for this round of an iteration: by UCB for players still in
@@ -207,7 +232,7 @@ impl Search {
         let mut acts = [0usize; P];
         // Only the rollout policy of a living player needs the danger map (players out of
         // the game have no tree either, so `OUT` alone would compute it every round).
-        let danger = (0..P).any(|p| walk.node[p] == OUT && s.players[p].alive).then(|| danger_map(s));
+        let danger = (0..P).any(|p| walk.node[p] == OUT && s.players[p].alive).then(|| timed!(3, danger_map(s)));
         for p in 0..P {
             if walk.node[p] == OUT {
                 acts[p] = match &danger {
@@ -219,12 +244,14 @@ impl Search {
                         };
                         let seek = (cfg.rollout_boxes && seeks).then(|| (&self.box_dist[p], cfg.box_odds, cfg.box_share));
                         let policy = Policy { escape: cfg.rollout_escape, bomb_odds: cfg.bomb_odds, seek };
-                        rollout_action(s, p, d, &policy, self.rng.next_u64())
+                        timed!(4, rollout_action(s, p, d, &policy, self.rng.next_u64()))
                     }
                     _ => 0,
                 };
                 continue;
             }
+            #[cfg(feature = "profile")]
+            let t_select = probe::now();
             let mask = s.legal_mask(p);
             // `opp_noise`: an opponent in its tree sometimes plays a random legal move, so our
             // plan does not bet on a prediction that real opponents follow ~half the time.
@@ -234,6 +261,8 @@ impl Search {
             walk.path[p][walk.len[p]] = (walk.node[p], a as u8);
             walk.len[p] += 1;
             walk.node[p] = self.trees[p].descend(walk.node[p], a, &mut walk.expanded[p]);
+            #[cfg(feature = "profile")]
+            probe::add(5, t_select);
         }
         acts
     }
