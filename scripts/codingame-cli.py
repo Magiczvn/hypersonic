@@ -54,7 +54,11 @@ def call(method: str, path: str, body=None):
                 wait_game(problem["test_game_id"])
                 continue
             raise SystemExit(f"HTTP {err.code}: {problem.get('title')} - {problem.get('hint')}")
-    raise SystemExit("gave up after repeated rate limits")
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            # Network hiccup: retry. A repeated test-game POST may play the game again (same
+            # seed and opponents), which only costs one test game.
+            time.sleep(10)
+    raise SystemExit("gave up after repeated rate limits or network errors")
 
 
 def wait_game(game_id: int) -> dict:
