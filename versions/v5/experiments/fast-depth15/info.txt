@@ -3,3 +3,8 @@ Why: the leaf rewrite (BoxRays bitboards, layered BFS with early stop) raised it
 changing decisions: local 2p +21% / 3p +24% / 4p +45%; CodinGame test games 2p +27%, 4p +102%
 (plans/reports/brainstorm-261130-0755-search-speed-optimization.md). Depth 15 cost ~13% iterations.
 Submitted as 41854684. Previous: v5 resubmit 41853193 at 100% rank 346/815.
+Legend 100%: rank 338/815 (25.17). v5 runs: 308, 346; depth 15 alone: 332. 110 battles:
+  2p 43 games avg rank 0.40, 3p 38 games 0.95, 4p 29 games 1.14 (we die 3%)
+  (41853193 v5: 0.33 / 0.91 / 1.21; 41841564 v5: 0.45 / 0.75 / 1.26)
+Reading: within the v5 spread at every player count. CodinGame gauntlet (37 of 60 pairs vs v5,
+fixed Legend opponents ranks 250-431): B - A 0.00 +- 0.15. Faster search + depth 15 is even.
