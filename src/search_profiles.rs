@@ -46,6 +46,10 @@ impl Default for Profiles {
             // the simulation are void. Arena vs 41838816: 3p +0.01..+0.17, 4p +0.08..+0.21,
             // fewer deaths; 2p mixed, so the duel profile keeps it off.
             item_void: true,
+            // Experiment (versions/v6/experiments/crowd-contest): the duel profile's contest in
+            // crowds too. Gauntlet vs v6: 3p -0.13, 4p -0.33; Legend 297/816 (v6: 338), 4p wins
+            // 31% -> 52%.
+            contest: 0.75,
             // Off on Legend: opp_noise 0.3 (rank 360 vs v5's 294), item_curve with caps 4/5 and
             // item_scarcity (41847719, 347 at 60%), seal_veto (41848501, 336 vs 308).
             ..base
@@ -66,7 +70,7 @@ impl Default for Profiles {
             range_cap: 5,
             // Experiment (versions/v4/experiments/contest): leaf bombing spots the opponent
             // reaches first are worth 0.75. Arena 2p vs v4: 7 ahead, 1 even over 8 seeds
-            // (+0.062 on 5 fresh ones); crowd within noise, so off there.
+            // (+0.062 on 5 fresh ones); crowd within noise then, on since v7.
             contest: 0.75,
             ..base
         };

@@ -1,0 +1,16 @@
+v7 - submission 41856514 (2026-11-30), git tag v7. bot.rs is the minified file submitted.
+Base of every experiment in versions/v7/experiments/. Came from versions/v6/experiments/crowd-contest.
+
+Contents (vs v6):
+- crowd profile (3+ players alive) contest 0.75, as the duel profile: a leaf bombing spot the
+  nearest other living player reaches strictly sooner is worth 75%.
+- src since the submission also drops the trap_veto and bomb_cost code (both off in the submitted
+  bot, so play is unchanged).
+
+Legend: rank 297/816 (26.50 points; v6 338/815, v5 runs 308 and 346). 110 battles.
+Per player count: games / win / avg rank (0 best) / we die
+  2p 34 / 65% / 0.35 / 24%   (v6: 43 / 60% / 0.40 / 35%)
+  3p 30 / 27% / 1.07 / 23%   (v6: 38 / 37% / 0.95 / 29%)
+  4p 46 / 52% / 0.85 / 13%   (v6: 29 / 31% / 1.14 /  3%)
+CodinGame gauntlet vs v6 (30 pairs 3p/4p): 3p -0.13 +- 0.31, 4p -0.33 +- 0.37, all -0.23 +- 0.24.
+Watch: 3p win rate dipped and 4p deaths rose; small samples.
