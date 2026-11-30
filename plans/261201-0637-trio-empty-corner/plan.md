@@ -60,6 +60,14 @@ Report: plans/reports/analysis-261201-0637-empty-corner-access.md.
 Verdict: B, reshaped: a leaf term for free-quadrant boxes reached through boxes (0-1 BFS, crossing cost), so door boxes
 carry the corner's value. Evaluate on games where our door is longer.
 
+## B progress (2026-12-01)
+Branch feat/free-corner (worktree ../BomberMan-corner, 1b085a4): `src/free_quadrant.rs`, keys `free` (weight, 0 =
+off) and `door` (extra steps per box crossed, default 3). Free cells = spawn quadrants of players not alive (spawns by
+id: 0 (0,0), 1 (12,10), 2 (12,0), 3 (0,10), checked on 111 Legend logs). Leaf adds
+`per_box x free x boxes_in_free / (steps + 2)`, x contest when a rival gets in sooner; steps by bucketed bitboard BFS.
+Off = v8 (48/48 replay positions, arena 2p/3p/4p identical); `trio.free=0.5` changes 8/48 positions; no measurable
+slowdown. Arena sweep 3p (logs/arena-trio-free.txt): free 0.25/0.5/1 (door 3), door 1/6 (free 0.5), seeds 7/11/13.
+
 ## Unresolved
 - Correlation vs cause: losing the race may follow a weak opening at home, not target choice.
 - v8's numbers rest on 34 games; the race gain may already be most of what B could add.
