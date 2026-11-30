@@ -12,6 +12,7 @@ use crate::reward::Tally;
 use crate::rng::Rng;
 use crate::rollout::{danger_map, rollout_action, Policy};
 use crate::rollout_targets::{box_distance, FAR};
+use crate::heuristic::players_meet;
 use crate::search_config::{SearchConfig, MAX_DEPTH};
 use crate::search_profiles::Profiles;
 use crate::search_tree::{ln_table, Tree, OUT};
@@ -71,6 +72,8 @@ pub struct Search {
     runs: u32,
     /// This run's trees are, or will be, reused: nodes credit rewards from their round on.
     credit_from_round: bool,
+    /// `opening_until_meet`: two players could walk to each other at some root already.
+    met: bool,
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -86,7 +89,7 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table(), runs: 0, credit_from_round: false }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table(), runs: 0, credit_from_round: false, met: false }
     }
 
     /// Tells the search which player is ours (only `box_who` uses it).
@@ -101,9 +104,14 @@ impl Search {
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
         // `opening_turns`: the trees of turn 0 (900 ms) and of the next turns are kept
         // through the first turns, whatever the others played (they are still far apart).
+        // `opening_until_meet`: the same until two players can walk to each other.
         let turn = self.runs;
         self.runs += 1;
-        let opening = turn <= cfg.opening_turns;
+        if cfg.opening_until_meet && !self.met {
+            self.met = players_meet(root);
+        }
+        let apart = cfg.opening_until_meet && !self.met;
+        let opening = turn <= cfg.opening_turns || apart;
         let reuse = cfg.tree_reuse || (opening && turn > 0);
         // Computed first so that their cost comes out of the budget.
         let reused = reuse && self.reroot(root, &in_game, &cfg, opening && !cfg.tree_reuse);
@@ -113,7 +121,7 @@ impl Search {
             }
         }
         self.cfg = cfg;
-        let keep = cfg.tree_reuse || turn < cfg.opening_turns;
+        let keep = cfg.tree_reuse || turn < cfg.opening_turns || apart;
         self.credit_from_round = reuse || keep;
         self.prev = keep.then(|| (root.clone(), in_game));
         if cfg.rollout_boxes {

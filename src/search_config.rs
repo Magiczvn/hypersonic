@@ -100,6 +100,8 @@ pub struct SearchConfig {
     /// Above 0: the trees of turn 0 (900 ms) and the next ones are reused through turn
     /// `opening_turns`, whatever the others played (players start in far corners).
     pub opening_turns: u32,
+    /// true: the same while no two living players can walk to each other (`heuristic::players_meet`).
+    pub opening_until_meet: bool,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
     pub bomb_odds: u64,
 }
@@ -140,6 +142,7 @@ impl Default for SearchConfig {
             tree_reuse: false,
             reuse_keep: 1.0,
             opening_turns: 0,
+            opening_until_meet: false,
             pick_share: 0.0,
             bomb_odds: 12, // GA, was 8
         }
@@ -194,6 +197,7 @@ impl SearchConfig {
             "tree_reuse" => c.tree_reuse = num(key, value)?,
             "reuse_keep" => c.reuse_keep = num(key, value)?,
             "opening_turns" => c.opening_turns = num(key, value)?,
+            "opening_until_meet" => c.opening_until_meet = num(key, value)?,
             "pick_share" => c.pick_share = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
             _ => return Err(format!("unknown key `{key}`")),

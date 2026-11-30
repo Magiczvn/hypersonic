@@ -37,6 +37,13 @@ impl Bits {
         Bits([all.0[0] & !self.0[0], all.0[1] & !self.0[1], all.0[2] & !self.0[2]])
     }
 
+    /// Only cell `c`.
+    pub fn one(c: u8) -> Bits {
+        let mut b = Bits::EMPTY;
+        b.set(c);
+        b
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0 == [0; 3]
     }
