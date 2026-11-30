@@ -59,6 +59,16 @@ Leaf box mass (`box_mass`: each box reachable within `mass_radius`, worth 1/(d+2
 Verdict: dropped (user, 2026-11-30). The search at depth 15 likely sees those boxes already; the expansion gap is
 elsewhere (opponent model, racing for contested boxes). Plan status: A and B closed, C (`quad.death`) open.
 
+## Result C analysis (2026-12-01)
+Script: scratchpad `solo4.py` (anatomy.jsonl, 557 4p games since 41830036; fatal turn from `replay <log> doom`).
+- v7 (41856514) 4p: 46 games, win 46% (best since v1), avg pos 0.96, dead 13% = 6 games: 3 with 2 alive, 1 with 3,
+  2 alone with 4 alive; 5 are same-round trades. v6's 3% (1/29) is the outlier; other submissions are 7-32%.
+- Solo self-seals with 4 alive: 21 in 557 games (3.8%; 3p: 80 in 534). Share of fatal moves the search replays
+  (5000 iterations, 3 seeds): v7 (quad death 2.0) 17%, death 3 14%, death 4 10%, death 6 8% (3p: 39% -> 7%).
+- Upper bound of `quad.death`: fewer than 0.5% of 4p games change; a gauntlet (30 pairs, sd ~0.25) cannot see that.
+
+Verdict: cheap death is not a 4p problem; C not worth a gauntlet (pending user decision).
+
 ## Unresolved
 - Correlation vs cause: maps where our zone is cut off may explain part of the losses (zone box counts at t0 not measured).
 - Whether A also helps trio (3p shows the same away-box gap: 4.0 vs 7.1 per game).
