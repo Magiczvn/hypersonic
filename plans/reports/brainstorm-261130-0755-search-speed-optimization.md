@@ -131,3 +131,4 @@ Cumulative vs the pre-leaf build: about +25% / +29% / +51%.
 Left, each a few % at most with identical decisions: a lighter `leaf` pending-bomb loop (no
 `act` bookkeeping), `escape_moves` buffers, `act` loops. Bigger only with different rounding
 (not bit-identical, needs statistical checks): exploration term `sqrt(ln t) * inv_sqrt[v]`.
+Tried, rejected (user): `fast_ucb` (scores from 1/v, sqrt(ln t), 1/sqrt v tables, 128 KB): best root move same as exact on 66/69 positions (seed change alone: 46/69), but only +2.1% / +2.9% / +1.5% iterations; divisions and sqrt pipeline, select is bound by node loads and branches. Not worth losing bit-identical checks. Code not committed.
