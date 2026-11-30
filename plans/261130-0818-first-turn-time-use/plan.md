@@ -32,3 +32,5 @@ Arena ahead on most runs, no extra deaths; Legend avg rank not worse at any play
 
 ## Result (2026-11-30)
 Option A lost in the arena (versions/v5/experiments/opening-reuse): opening_turns=10 2p -0.13, until-meet 2p -0.40 with 3x the deaths. Same flaw as v3 tree-reuse: stale visits from a shorter horizon outweigh the new search.
+
+Value of the 900 ms itself (arena --first-ms 900 vs --first-ms-b 65, same code, 80 games, 12 threads, logs/arena-first-turn.txt), gain of the 65 ms side: 2p -0.08 -0.04 -0.01 (mean -0.04), 3p -0.06 +0.06 +0.07 (+0.02), 4p +0.01 -0.14 +0.17 (+0.01). Within noise: the extra first-turn time is worth nothing measurable, and the opening barely predicts Legend results (scripts/opening-stats.py). Direction closed.
