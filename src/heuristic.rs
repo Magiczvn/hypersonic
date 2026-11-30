@@ -2,63 +2,54 @@
 //! for bombing boxes soon? (The old greedy bot's scoring, as a function.)
 
 use crate::bitboard::{Bits, ALL};
-use crate::game::{idx, State, H, N, P, W};
+use crate::game::{State, P, W};
 
 /// Distance of unreachable cells.
+#[cfg(test)]
 pub const FAR: u8 = u8::MAX;
 
-/// Cells a player can walk into (no wall, box or bomb).
-pub fn walkable_cells(s: &State) -> Bits {
-    let mut blocked = s.bomb_cells();
-    for c in (0..N).filter(|&c| s.walls[c] || s.boxes[c]) {
-        blocked.set(c as u8);
-    }
-    ALL.minus(blocked)
-}
+/// Most cells a blast can travel from its bomb on this grid.
+const MAX_STEPS: usize = W as usize - 1;
 
-/// Per direction (`DIRS[1..5]`: right, left, down, up) and cell: steps to the first cell that
-/// stops a blast going that way (`State::for_blast` rules) when that cell is a box, else `FAR`.
-/// A bomb of range r at `c` hits a box that way iff `rays[d][c] < r`. Built once per leaf.
-pub struct BoxRays([[u8; N]; 4]);
+/// Leaf bitboards: walkable cells, and per blast length k and direction (`DIRS[1..5]`) the
+/// cells whose blast that way hits a box within k cells (`State::for_blast` rules: a box,
+/// item or bomb stops it, a wall stops it before). Built once per leaf for every player.
+pub struct BoxRays {
+    pub walkable: Bits,
+    boxes: Bits,
+    hit: [[Bits; 4]; MAX_STEPS + 1],
+}
 
 impl BoxRays {
     pub fn new(s: &State) -> BoxRays {
-        // 1 = box (counted, stops), 2 = wall, item or bomb (stops), 0 = open.
-        let kind: [u8; N] = std::array::from_fn(|c| {
+        let (mut boxes, mut walls, mut items) = (Bits::EMPTY, Bits::EMPTY, Bits::EMPTY);
+        for c in 0..s.walls.len() {
             if s.boxes[c] {
-                1
-            } else {
-                2 * (s.walls[c] || s.items[c] != 0 || s.bomb_at(c as u8)) as u8
+                boxes.set(c as u8);
+            } else if s.walls[c] {
+                walls.set(c as u8);
+            } else if s.items[c] != 0 {
+                items.set(c as u8);
             }
-        });
-        let mut rays = [[FAR; N]; 4];
-        for y in 0..H {
-            sweep(&mut rays[0], &kind, (0..W).rev().map(|x| idx(x, y)));
-            sweep(&mut rays[1], &kind, (0..W).map(|x| idx(x, y)));
         }
-        for x in 0..W {
-            sweep(&mut rays[2], &kind, (0..H).rev().map(|y| idx(x, y)));
-            sweep(&mut rays[3], &kind, (0..H).map(|y| idx(x, y)));
+        let bombs = s.bomb_cells();
+        let walkable = ALL.minus(boxes | walls | bombs);
+        let open = walkable.minus(items);
+        // A blast length of range - 1 is enough for the widest range of a living player.
+        let longest = s.players.iter().filter(|p| p.alive).map(|p| p.range as usize).max().unwrap_or(1);
+        let mut hit = [[Bits::EMPTY; 4]; MAX_STEPS + 1];
+        for k in 1..longest.clamp(1, MAX_STEPS + 1) {
+            for d in 0..4 {
+                hit[k][d] = (boxes | (open & hit[k - 1][d])).pull(d + 1);
+            }
         }
-        BoxRays(rays)
+        BoxRays { walkable, boxes, hit }
     }
 
     /// Boxes hit by a bomb of `range` at `c`.
-    pub fn boxes_hit(&self, s: &State, c: usize, range: u8) -> i32 {
-        s.boxes[c] as i32 + self.0.iter().filter(|ray| ray[c] < range).count() as i32
-    }
-}
-
-/// One line of `BoxRays`, walked against the ray: `run` is the ray of the next cell on the line.
-fn sweep(ray: &mut [u8; N], kind: &[u8; N], cells: impl Iterator<Item = u8>) {
-    let mut run = FAR;
-    for c in cells {
-        ray[c as usize] = run;
-        run = match kind[c as usize] {
-            1 => 1,
-            2 => FAR,
-            _ => run.saturating_add(1),
-        };
+    pub fn boxes_hit(&self, c: u8, range: u8) -> i32 {
+        let k = (range as usize).saturating_sub(1).min(MAX_STEPS);
+        self.boxes.has(c) as i32 + self.hit[k].iter().filter(|m| m.has(c)).count() as i32
     }
 }
 
@@ -70,7 +61,7 @@ fn sweep(ray: &mut [u8; N], kind: &[u8; N], cells: impl Iterator<Item = u8>) {
 /// known), and a player stops once no farther cell can beat its best: a cell hits at most 4
 /// boxes, so layer d is worth at most 4 / (d + 2).
 pub fn potentials(s: &State, rays: &BoxRays, contest: f32) -> [f32; P] {
-    let walkable = walkable_cells(s);
+    let walkable = rays.walkable;
     let contested = contest < 1.0;
     let alive: [bool; P] = std::array::from_fn(|p| s.players[p].alive);
     let mut best = [0f32; P];
@@ -94,7 +85,7 @@ pub fn potentials(s: &State, rays: &BoxRays, contest: f32) -> [f32; P] {
             }
             let range = s.players[p].range;
             for c in frontier[p].iter() {
-                let boxes = rays.boxes_hit(s, c as usize, range);
+                let boxes = rays.boxes_hit(c, range);
                 if boxes == 0 {
                     continue;
                 }
@@ -127,7 +118,7 @@ pub fn potentials(s: &State, rays: &BoxRays, contest: f32) -> [f32; P] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{idx, neighbor, Bomb};
+    use crate::game::{idx, neighbor, Bomb, N};
 
     #[test]
     fn a_box_a_rival_reaches_first_is_worth_less() {
@@ -217,10 +208,11 @@ mod tests {
             }
             let rays = BoxRays::new(&s);
             for c in 0..N {
-                for range in 1..12u8 {
+                let widest = s.players.iter().filter(|p| p.alive).map(|p| p.range).max().unwrap();
+                for range in 1..=widest {
                     let mut want = 0;
                     s.for_blast(c as u8, range, |h| want += s.boxes[h as usize] as i32);
-                    assert_eq!(rays.boxes_hit(&s, c, range), want, "cell {c} range {range}");
+                    assert_eq!(rays.boxes_hit(c as u8, range), want, "cell {c} range {range}");
                 }
             }
             for contest in [1.0, 0.75] {

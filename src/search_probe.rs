@@ -1,19 +1,21 @@
 //! Cycle counters per section of `Search::iterate`, built only with `--features profile`
 //! (the bot and its bundle never include this file). Single-threaded use only (replay).
-//! Each probe costs ~25-40 cycles: trust the shares of long sections (`leaf`), not of the
-//! short per-round ones, and compare iterations with the plain build.
+//! `report` subtracts the probes' own cost (calibrated on empty sections), so short
+//! per-round sections read about right; compare iterations with the plain build too.
 #![allow(dead_code)] // `report` is printed by the replay binary only
 
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
-/// 0..=9 are the parts of an iteration, 10 the whole of it, 11.. parts of `leaf` (8).
-pub const NAMES: [&str; 14] = [
+/// 0..=9 are the parts of an iteration, 10 the whole of it, 11..=13 parts of `leaf` (8),
+/// 14 the calibration slot.
+pub const NAMES: [&str; 15] = [
     "clone", "explode", "tally_explosions", "danger_map", "rollout_action", "tree_select", "act", "tally_items", "leaf", "backup",
-    "iterate_total", "leaf.pending_bombs", "leaf.rays", "leaf.potential",
+    "iterate_total", "leaf.pending_bombs", "leaf.rays", "leaf.potential", "calibration",
 ];
+const CAL: usize = 14;
 
-static CYCLES: [AtomicU64; 14] = [const { AtomicU64::new(0) }; 14];
-static CALLS: [AtomicU64; 14] = [const { AtomicU64::new(0) }; 14];
+static CYCLES: [AtomicU64; 15] = [const { AtomicU64::new(0) }; 15];
+static CALLS: [AtomicU64; 15] = [const { AtomicU64::new(0) }; 15];
 
 #[inline(always)]
 pub fn now() -> u64 {
@@ -27,20 +29,40 @@ pub fn add(section: usize, start: u64) {
     CALLS[section].fetch_add(1, Relaxed);
 }
 
-/// One line per section: share of `iterate_total` cycles, calls and cycles per call.
-pub fn report() -> String {
-    let total = CYCLES[10].load(Relaxed).max(1) as f64;
-    let mut out = String::from("profile (share of iterate cycles, calls, cycles/call):\n");
-    let mut parts = 0u64;
-    for (i, name) in NAMES.iter().enumerate() {
-        let (c, n) = (CYCLES[i].load(Relaxed), CALLS[i].load(Relaxed));
-        if i < 10 {
-            parts += c;
-        }
-        if i == 11 {
-            out += &format!("  {:<17} {:>5.1}%\n", "unattributed", 100.0 * (total - parts as f64) / total);
-        }
-        out += &format!("  {name:<17} {:>5.1}% {n:>10} {:>8.0}\n", 100.0 * c as f64 / total, c as f64 / n.max(1) as f64);
+/// (cycles counted inside an empty section, full cost of one probe pair to its caller).
+fn calibrate() -> (f64, f64) {
+    const RUNS: u64 = 200_000;
+    let before = CYCLES[CAL].load(Relaxed);
+    let t0 = now();
+    for _ in 0..RUNS {
+        add(CAL, std::hint::black_box(now()));
     }
+    let full = now().wrapping_sub(t0) as f64 / RUNS as f64;
+    let inside = (CYCLES[CAL].load(Relaxed) - before) as f64 / RUNS as f64;
+    (inside, full)
+}
+
+/// One line per section: share of the iteration, calls and cycles per call, after
+/// subtracting the probes' cost (own probe inside each section, nested probes' full cost).
+pub fn report() -> String {
+    let (inside, full) = calibrate();
+    let calls = |i: usize| CALLS[i].load(Relaxed) as f64;
+    let nested = |i: usize| match i {
+        10 => (0..10).chain(11..14).map(calls).sum(),
+        8 => (11..14).map(calls).sum(),
+        _ => 0.0,
+    };
+    let net = |i: usize| (CYCLES[i].load(Relaxed) as f64 - calls(i) * inside - nested(i) * full).max(0.0);
+    let total = net(10).max(1.0);
+    let iters = calls(10).max(1.0);
+    let mut out = format!("profile (probe {inside:.0} inside / {full:.0} full cycles; share, calls/iter, cycles/call):\n");
+    let parts: f64 = (0..10).map(net).sum();
+    for (i, name) in NAMES.iter().enumerate().take(CAL) {
+        if i == 11 {
+            out += &format!("  {:<18} {:>5.1}%\n", "unattributed", 100.0 * (total - parts) / total);
+        }
+        out += &format!("  {name:<18} {:>5.1}% {:>6.1} {:>8.0}\n", 100.0 * net(i) / total, calls(i) / iters, net(i) / calls(i).max(1.0));
+    }
+    out += &format!("  net cycles/iteration {:.0}\n", total / iters);
     out
 }

@@ -99,3 +99,18 @@ Bundle: 84 326 of 100 000 characters.
 
 Next: rays as bitboards (per-step masks, branch-free) or only for evaluated cells; then
 `tree_select` / `act` / `explode` (profile shares inflated by probes).
+## Step 3: calibrated profiler, bitboard rays
+`search_probe::report` now subtracts the probes' own cost (calibrated: 19 cycles inside a section,
+71 for a probe pair to its caller), so short sections read about right.
+`BoxRays` as bitboards: per blast length k and direction, cells whose blast hits a box within k
+cells, `hit[k] = pull(boxes | (open & hit[k-1]))`, built up to the widest living range. Rays per
+leaf 1 200-1 400 -> ~470-510 cycles. Identical decisions (same checks as step 2).
+Tried, no gain (reverted or neutral): UCB scores computed once per action in `Tree::select`
+(kept, same result), nodes aligned to 64 bytes (reverted).
+
+Iterations vs the pre-leaf build (`same-and-speed` style run, 65 ms): 2p +21.3%, 3p +24.2%,
+4p +45.3%.
+
+Net profile now (share of an iteration): 2p tree_select 24%, leaf 23% (potential 10, pending
+bombs 8, rays 5), act 12%, explode 10%, rollout_action 9%, danger_map 8%. 4p: leaf 24%
+(potential 14%), tree_select 23%, rollout_action 13%, act 11%, danger_map 11%, explode 10%.

@@ -58,6 +58,16 @@ impl Bits {
         Bits([w[0] >> k | w[1] << (64 - k), w[1] >> k | w[2] << (64 - k), w[2] >> k])
     }
 
+    /// Cells whose neighbor in direction `DIRS[d]` (1 right, 2 left, 3 down, 4 up) is in `self`.
+    pub fn pull(self, d: usize) -> Bits {
+        match d {
+            1 => self.down_by(1) & NOT_LAST_COL,
+            2 => self.up_by(1) & NOT_FIRST_COL,
+            3 => self.down_by(W as u32),
+            _ => self.up_by(W as u32),
+        }
+    }
+
     /// The cells next to a cell of `self` (4 directions, within the grid).
     pub fn neighbors(self) -> Bits {
         let w = W as u32;

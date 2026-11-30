@@ -96,14 +96,16 @@ impl Tree {
             return rng.pick(unvisited_mask);
         }
         let log_total = (n.total.max(1) as f32).ln();
-        let ucb = |a: usize| {
+        // Each score once; ties go to the last action, as `Iterator::max_by` with `total_cmp`.
+        let (mut best, mut best_score) = (0, f32::NEG_INFINITY);
+        for a in (0..ACTIONS).filter(|&a| mask & (1 << a) != 0) {
             let v = n.visits[a] as f32;
-            n.value[a] / v + ucb_c * (log_total / v).sqrt()
-        };
-        (0..ACTIONS)
-            .filter(|&a| mask & (1 << a) != 0)
-            .max_by(|&a, &b| ucb(a).total_cmp(&ucb(b)))
-            .unwrap_or(0)
+            let score = n.value[a] / v + ucb_c * (log_total / v).sqrt();
+            if score.total_cmp(&best_score).is_ge() {
+                (best, best_score) = (a, score);
+            }
+        }
+        best
     }
 
     /// Child of `node` for action `a`. A missing child is created at most once per
