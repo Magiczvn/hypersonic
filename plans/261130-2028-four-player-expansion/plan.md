@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 ---
 # 4 players: win the mid-game box race
 
@@ -67,7 +67,7 @@ Script: scratchpad `solo4.py` (anatomy.jsonl, 557 4p games since 41830036; fatal
   (5000 iterations, 3 seeds): v7 (quad death 2.0) 17%, death 3 14%, death 4 10%, death 6 8% (3p: 39% -> 7%).
 - Upper bound of `quad.death`: fewer than 0.5% of 4p games change; a gauntlet (30 pairs, sd ~0.25) cannot see that.
 
-Verdict: cheap death is not a 4p problem; C not worth a gauntlet (pending user decision).
+Verdict: cheap death is not a 4p problem; C closed without a gauntlet (user, 2026-12-01). All options closed.
 
 ## Unresolved
 - Correlation vs cause: maps where our zone is cut off may explain part of the losses (zone box counts at t0 not measured).
