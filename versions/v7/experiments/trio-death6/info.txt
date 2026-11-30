@@ -1,3 +1,4 @@
 2026-11-30 bot.rs from commit fb09179 (with uncommitted src changes) — trio.death=6 (3 alive only; quad and duel unchanged)
 Idea: plans/reports/analysis-261130-2001-three-player-losses.md - 15% of 3p games we seal ourselves alone with 3 alive and finish last; crowd death 2.0 prices that at ~2 boxes. Replay of 64 such positions: fatal move 39% (v7) -> 7% (death 6).
 Submitted to Legend as 41858690 (2026-11-30).
+Legend 100% (2026-12-01): rank 323/816 score 25.73 (v7 297). 3p (34 games): win 26% avg rank 1.03, we die 12% (lost while dead 9%) vs v7 27% / 1.07 / 23% (23%). Deaths halved, 3p rank about even; overall rank within noise. Not adopted as base yet.
