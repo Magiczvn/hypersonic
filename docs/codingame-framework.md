@@ -78,8 +78,8 @@ pub trait RolloutPolicy<G: Game> {
 
 **Đánh đổi:** dùng generic và monomorphize thì không tốn tốc độ, nhưng code khó đọc hơn. Dùng `dyn` thì tốn khoảng 5–10% số lượt lặp, mà lượt lặp chính là thứ quyết định sức mạnh bot. → Chọn generic. Không viết thêm lớp trừu tượng nào chưa có game thứ hai cần đến (YAGNI). Trait trên chỉ chốt khi port sang contest thứ hai.
 
-**Giới hạn của CodinGame:** chỉ nộp được 1 file nguồn, tối đa 100 000 ký tự (Hypersonic đang dùng 72 700), và rustc trên CodinGame cũ hơn bản trên máy. Vì vậy:
-- `bundle-rust.py` gộp `src/` thành một file, và báo lỗi nếu vượt giới hạn ký tự;
+**Giới hạn của CodinGame:** chỉ nộp được 1 file nguồn, tối đa 100 000 ký tự (Hypersonic: 89 100 trước khi thu gọn, 45 100 sau), và rustc trên CodinGame cũ hơn bản trên máy. Vì vậy:
+- `bundle-rust.py` gộp `src/` thành một file, bỏ mọi comment (cả doc comment) và thu khoảng trắng ngoài literal, rồi báo lỗi nếu vượt giới hạn ký tự. `--plain` giữ nguyên comment để dễ đọc. Đã kiểm tra: LLVM IR của hai bản (`-Zlocation-detail=none`) trùng nhau, chỉ khác `!srcloc`;
 - tránh API mới như `is_none_or` hay `is_multiple_of`, và ghi chú lý do ngay tại chỗ;
 - không dùng crate ngoài, kể cả serde (frame JSON tự viết).
 
