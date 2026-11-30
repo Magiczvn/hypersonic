@@ -8,3 +8,7 @@ Legend 100%: rank 338/815 (25.17). v5 runs: 308, 346; depth 15 alone: 332. 110 b
   (41853193 v5: 0.33 / 0.91 / 1.21; 41841564 v5: 0.45 / 0.75 / 1.26)
 Reading: within the v5 spread at every player count. CodinGame gauntlet (37 of 60 pairs vs v5,
 fixed Legend opponents ranks 250-431): B - A 0.00 +- 0.15. Faster search + depth 15 is even.
+CodinGame gauntlet final (scripts/cg-gauntlet.py, logs/cg-gauntlet/v5-vs-fastd15.jsonl): 60 pairs,
+A = versions/v5/bot.rs, B = this bot, 16 fixed Legend opponents ranks 250-431, same seed/opponents/seat:
+  2p 20 pairs B - A -0.05 +- 0.17, 3p +0.05 +- 0.20, 4p +0.10 +- 0.37, all +0.03 +- 0.15 (18 vs 18 pairs).
+Agrees with Legend (338 vs v5 308/346): even. Gauntlet resolution at 60 pairs: ~+-0.15 avg position.
