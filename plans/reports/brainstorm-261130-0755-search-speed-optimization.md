@@ -113,4 +113,5 @@ Iterations vs the pre-leaf build (`same-and-speed` style run, 65 ms): 2p +21.3%,
 
 Net profile now (share of an iteration): 2p tree_select 24%, leaf 23% (potential 10, pending
 bombs 8, rays 5), act 12%, explode 10%, rollout_action 9%, danger_map 8%. 4p: leaf 24%
-(potential 14%), tree_select 23%, rollout_action 13%, act 11%, danger_map 11%, explode 10%.
+(potential 14%), tree_select 23%, rollout_action 13%, act 11%, danger_map 11%, explode 10%.Also tried, no gain (reverted): per-action mean cached in tree nodes (saves 9 divisions per select).
+Remaining candidates: game simulation (act 11-12%, explode 8-10%, leaf pending bombs 7%), rollout_action + danger_map (15-23%), tree_select (23-29%, compute-bound, no cheap identical change left).
