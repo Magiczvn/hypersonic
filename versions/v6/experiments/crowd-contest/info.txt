@@ -9,3 +9,9 @@ seed/opponents/seat, 16 fixed Legend opponents ranks 250-431. Avg position (0 be
   4p 15 pairs A 1.20 B 0.87  -0.33 +- 0.37 (B better 7, A better 4)
   all 30 pairs               -0.23 +- 0.24 (B better 14, A better 8)
 Reading: leans B (about 1 standard error), not conclusive at 30 pairs.bot.rs minified with scripts/bundle-rust.py minify (same program). Submitted as 41856514 (2026-11-30). Previous: v6 41854684 at 100% rank 338/815.
+
+Legend at 100% (2026-11-30): rank 297/816, score 26.50 (v6 41854684: 338/815, 25.17; v5 band 308-346).
+ 2p 34 games: win 65% avg rank 0.35 we die 24%   (v6: 59% 0.41 34%)
+ 3p 30 games: win 27% avg rank 1.07 we die 23%   (v6: 37% 0.95 29%)
+ 4p 46 games: win 52% avg rank 0.85 we die 13%   (v6: 31% 1.14  3%)
+Minified bundle compiled and played on CodinGame without errors.
