@@ -50,6 +50,15 @@ Script: scratchpad `worthless-bombs.py` (15 688 bombs, 268 4p games since v5; bl
 
 Verdict: B closed. Next is A.
 
+## Result A (2026-11-30)
+Leaf box mass (`box_mass`: each box reachable within `mass_radius`, worth 1/(d+2), x contest) on branch feat/leaf-mass
+(106f526, now deleted). Identical play when off. versions/v7/experiments/quad-mass:
+- CodinGame gauntlet 30 pairs 4p, quad.mass=0.2 vs v7: B-A -0.10 +- 0.25 (10 / 11).
+- Arena 4p sweep (logs/arena-quad-mass.txt): mass 0.1/0.2/0.4 and radius 6/16, means -0.08..+0.08, runs +-0.3: noise.
+
+Verdict: dropped (user, 2026-11-30). The search at depth 15 likely sees those boxes already; the expansion gap is
+elsewhere (opponent model, racing for contested boxes). Plan status: A and B closed, C (`quad.death`) open.
+
 ## Unresolved
 - Correlation vs cause: maps where our zone is cut off may explain part of the losses (zone box counts at t0 not measured).
 - Whether A also helps trio (3p shows the same away-box gap: 4.0 vs 7.1 per game).

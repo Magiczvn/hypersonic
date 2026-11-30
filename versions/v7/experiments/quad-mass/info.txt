@@ -4,3 +4,4 @@ worth 1/(d+2) (x contest if a rival gets next to it first), weight 0.2, so box-r
 Off: identical to main (48/48 replay positions, arena 2p/3p/4p). No arena screening (CPU busy with the trio GA):
 straight to the CodinGame gauntlet --only 4 vs versions/v7/bot.rs.Gauntlet v7-vs-quad-mass (30 pairs 4p, --pairs 90 --only 4; A = versions/v7/bot.rs, B = this): A pos 1.23, B pos 1.13, B-A -0.10 +- 0.25 (B better 10, A better 11). Within noise.
 Arena sweep 4p (logs/arena-quad-mass.txt, ms 55, 12 threads, seeds 7/11/13, gain of the variant vs v7): mass 0.1 -0.21/-0.06/+0.03 (mean -0.08); 0.2 +0.41/+0.14/-0.30 (+0.08); 0.4 -0.30/-0.01/+0.09 (-0.07); 0.2 radius 6 +0.04/-0.23/+0.00 (-0.06); 0.2 radius 16 +0.18/+0.14/-0.11 (+0.07). All within run-to-run noise (+-0.3); deaths unchanged.
+Verdict: dropped (user, 2026-11-30). Branch feat/leaf-mass (106f526) deleted.
