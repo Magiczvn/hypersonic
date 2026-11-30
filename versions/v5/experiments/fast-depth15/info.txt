@@ -1,1 +1,5 @@
 2026-11-30 bot.rs from commit d8b677b — fast search (leaf rays/BFS bitboards, b5f7fd0) + crowd.depth=15
+Why: the leaf rewrite (BoxRays bitboards, layered BFS with early stop) raised iterations without
+changing decisions: local 2p +21% / 3p +24% / 4p +45%; CodinGame test games 2p +27%, 4p +102%
+(plans/reports/brainstorm-261130-0755-search-speed-optimization.md). Depth 15 cost ~13% iterations.
+Submitted as 41854684. Previous: v5 resubmit 41853193 at 100% rank 346/815.
