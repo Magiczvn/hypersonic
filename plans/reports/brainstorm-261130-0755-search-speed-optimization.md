@@ -115,3 +115,9 @@ Net profile now (share of an iteration): 2p tree_select 24%, leaf 23% (potential
 bombs 8, rays 5), act 12%, explode 10%, rollout_action 9%, danger_map 8%. 4p: leaf 24%
 (potential 14%), tree_select 23%, rollout_action 13%, act 11%, danger_map 11%, explode 10%.Also tried, no gain (reverted): per-action mean cached in tree nodes (saves 9 divisions per select).
 Remaining candidates: game simulation (act 11-12%, explode 8-10%, leaf pending bombs 7%), rollout_action + danger_map (15-23%), tree_select (23-29%, compute-bound, no cheap identical change left).
+
+## CodinGame test games (2026-11-30): v5 vs fast build (b5f7fd0)
+Same seeds 11/22/33 and opponents (boss), 2p and 4p, 12 games. Median iterations per turn (our
+stderr), pooled: 2p 7 200 -> 9 120 (+27%), 4p 3 168 -> 6 400 (+102%; per game 2 288-4 112 ->
+5 312-7 328). No timeout of ours (the 3 timeouts were boss seats); max ms 65-82 in both builds.
+Results: 2p 3/3 wins both; 4p v5 2/3 wins, fast 3/3. One desync line in 931193635 (boss timeout).
