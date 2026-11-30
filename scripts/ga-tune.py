@@ -1,9 +1,8 @@
 """Genetic tuning of SearchConfig parameters with the local arena.
 
 Tunes one profile of the bot at a time (`--profile duel`: 2 players alive, `trio`: 3, `quad`: 4,
-`crowd`: trio and quad together). Runs start from the profile's current values (DUEL_DEFAULTS /
-CROWD_DEFAULTS). Each candidate (B, `--b trio.depth=...`) plays every `--vs` opponent (A: the
-default v7, or a past version as a config, see OPPONENTS) seat-swapped in batches of the
+`crowd`: trio and quad together). Runs start from the profile's current values (START). Each candidate (B, `--b trio.depth=...`) plays every `--vs` opponent (A: the
+default v8, or a past version as a config, see OPPONENTS) seat-swapped in batches of the
 profile's player counts (games turn into duels late). Fitness = mean of (A avg rank - B avg rank)
 / (players - 1) over every batch it played: > 0 means better than the opponents. All candidates of a generation
 use the same seed; survivors play again on each new generation's seed, so lucky
@@ -40,14 +39,20 @@ SPACE = {
     "contest": (0.4, 1.0, False, 1.0),
 }
 DUEL_DEFAULTS = {"item": 1.5, "death": 3.291, "contest": 0.75}
-# Current crowd / trio / quad profile (src/search_profiles.rs, v7): the start of crowd, trio and quad runs.
+# Current crowd / quad profile (src/search_profiles.rs, v8): the start of crowd and quad runs.
 CROWD_DEFAULTS = {"depth": 15, "gamma": 0.994, "ucb": 0.791, "item": 1.165, "death": 2.0, "win": 0.753,
                   "potential": 1.003, "bomb_odds": 7, "box_slope": 0.25, "box_lead": 0.0, "contest": 0.75}
+# Trio profile since v8 (GA candidate #3 of logs/ga-trio): the start of trio runs.
+TRIO_DEFAULTS = {"depth": 18, "gamma": 0.976, "ucb": 0.489, "item": 0.742, "death": 1.112, "win": 2.808,
+                 "potential": 1.319, "bomb_odds": 7, "box_slope": 0.02, "box_lead": -0.254, "contest": 0.789}
+START = {"duel": DUEL_DEFAULTS, "crowd": CROWD_DEFAULTS, "trio": TRIO_DEFAULTS, "quad": CROWD_DEFAULTS}
 PLAYERS = {"duel": [2], "crowd": [3, 4], "trio": [3], "quad": [4]}
 # Past versions as configs on today's engine (`--vs`): their decision rules, not their slower search.
 # Each line adds to the one before (versions/vN/info.txt "Contents").
-OPPONENTS = {"v7": ""}
-OPPONENTS["v6"] = "crowd.contest=1"
+OPPONENTS = {"v8": ""}
+OPPONENTS["v7"] = ("trio.depth=15,trio.gamma=0.994,trio.ucb=0.791,trio.bomb_item=1.165,trio.range_item=1.165,trio.death=2,"
+                   "trio.win=0.753,trio.potential=1.003,trio.box_slope=0.25,trio.box_lead=0,trio.contest=0.75")
+OPPONENTS["v6"] = OPPONENTS["v7"] + ",crowd.contest=1"
 OPPONENTS["v5"] = OPPONENTS["v6"] + ",crowd.depth=13"
 OPPONENTS["v4"] = OPPONENTS["v5"] + ",duel.contest=1"
 OPPONENTS["v3"] = OPPONENTS["v4"] + ",crowd.box_slope=0,crowd.item_void=false"
@@ -66,7 +71,7 @@ def clamp(name: str, value: float):
     return int(round(value)) if is_int else round(value, 3)
 
 
-def arena(genes: dict, players: int, seed: int, args, opponent: str = "v7") -> float:
+def arena(genes: dict, players: int, seed: int, args, opponent: str = "v8") -> float:
     """One batch of `genes` (B) against `opponent` (A); returns the normalised rank gain of `genes`."""
     cmd = ["cargo", "run", "-q", "--release", "--bin", "arena", "--", "--games", str(args.games),
            "--players", str(players), "--ms", str(args.ms), "--threads", str(args.threads),
@@ -144,7 +149,7 @@ def run_ga(args) -> None:
         log(f"resuming at generation {state['gen']}")
     else:
         default = {k: v[3] for k, v in SPACE.items()}
-        default.update({k: v for k, v in (DUEL_DEFAULTS if PROFILE == "duel" else CROWD_DEFAULTS).items() if k in SPACE})
+        default.update({k: v for k, v in START[PROFILE].items() if k in SPACE})
         pop = [new_individual(default)] + [new_individual(mutate(default, 1.0, rng)) for _ in range(args.pop - 1)]
         state = {"gen": 0, "pop": pop, "rng": None}
     while state["gen"] < args.gens:
@@ -192,7 +197,7 @@ def main() -> None:
     p.add_argument("--validate", help="config spec to check on fresh seeds instead of running the GA")
     p.add_argument("--seeds", type=int, default=5)
     p.add_argument("--genes", help="comma list: tune only these genes of SPACE")
-    p.add_argument("--vs", default="v7", help=f"comma list of opponents among {','.join(OPPONENTS)}")
+    p.add_argument("--vs", default="v8", help=f"comma list of opponents among {','.join(OPPONENTS)}")
     args = p.parse_args()
     args.vs = args.vs.split(",")
     if unknown := [v for v in args.vs if v not in OPPONENTS]:

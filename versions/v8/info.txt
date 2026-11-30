@@ -1,0 +1,15 @@
+v8 - submission 41860970 (2026-12-01), git tag v8. bot.rs is the minified file submitted.
+Base of every experiment in versions/v8/experiments/. Came from versions/v7/experiments/trio-ga.
+
+Contents (vs v7):
+- trio profile (exactly 3 alive) from the GA on 3p vs v7..v2 (logs/ga-trio, candidate #3, +0.097 over
+  30 batches): depth 18, gamma 0.976, ucb 0.489, bomb/range item 0.742, death 1.112, win 2.808,
+  potential 1.319, bomb_odds 7, box_slope 0.02, box_lead -0.254, contest 0.789; rest as crowd.
+- quad (4 alive) and duel profiles unchanged.
+
+Legend: rank 296/816 (26.71 points; v7 297, trio-death6 323). 111 battles.
+Per player count: games / win / avg rank (0 best) / we die
+  2p 40 / 65% / 0.35 / 30%   (v7: 34 / 65% / 0.35 / 24%)
+  3p 34 / 50% / 0.71 / 24%   (v7: 30 / 27% / 1.07 / 23%)
+  4p 37 / 49% / 0.97 / 14%   (v7: 46 / 52% / 0.85 / 13%)
+Watch: 3p gain is ~1.8 sd on 34 games; 3p deaths unchanged (trio-death6 halved them without more wins).

@@ -79,7 +79,25 @@ impl Default for Profiles {
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
         // trio and quad start as the same crowd config (one GA tuned it on 3p and 4p) and are
         // tuned apart from v7 on.
-        Profiles { trio: crowd, quad: crowd, duel, duel_no_boxes: true }
+        // v8 (versions/v7/experiments/trio-ga): GA on 3p vs v7..v2 (logs/ga-trio, candidate #3,
+        // +0.097 over 30 batches). Legend 296/816 (v7: 297); 3p wins 27% -> 50%, avg rank
+        // 1.07 -> 0.71. Death stays cheap (1.1): trio.death=6 halved deaths but not losses.
+        let trio = SearchConfig {
+            depth: 18,
+            gamma: 0.976,
+            ucb_c: 0.489,
+            bomb_item: 0.742,
+            range_item: 0.742,
+            death_value: 1.112,
+            win_value: 2.808,
+            potential_weight: 1.319,
+            bomb_odds: 7,
+            box_slope: 0.02,
+            box_lead: -0.254,
+            contest: 0.789,
+            ..crowd
+        };
+        Profiles { trio, quad: crowd, duel, duel_no_boxes: true }
     }
 }
 
@@ -135,7 +153,7 @@ mod tests {
     fn prefixes_pick_the_profile() {
         let pr = Profiles::parse("depth=12,duel.death=2.5,crowd.ucb=0.5,quad.death=7").unwrap();
         assert_eq!((pr.duel.depth, pr.trio.depth, pr.quad.depth), (12, 12, 12), "bare key sets all");
-        assert_eq!((pr.duel.death_value, pr.trio.death_value, pr.quad.death_value), (2.5, 2.0, 7.0));
+        assert_eq!((pr.duel.death_value, pr.trio.death_value, pr.quad.death_value), (2.5, 1.112, 7.0));
         assert_eq!((pr.duel.ucb_c, pr.trio.ucb_c, pr.quad.ucb_c), (0.618, 0.5, 0.5), "crowd sets trio and quad");
         let mut s = State::empty();
         s.boxes[0] = true;
@@ -144,14 +162,14 @@ mod tests {
         }
         assert_eq!(pr.for_root(&s).death_value, 2.5, "2 alive: duel");
         s.players[2].alive = true;
-        assert_eq!(pr.for_root(&s).death_value, 2.0, "3 alive: trio");
+        assert_eq!(pr.for_root(&s).death_value, 1.112, "3 alive: trio");
         s.players[3].alive = true;
         assert_eq!(pr.for_root(&s).death_value, 7.0, "4 alive: quad");
         s.boxes[0] = false;
         assert_eq!(pr.for_root(&s).death_value, 2.5, "no box left: duel");
         s.players[3].alive = false;
         let pr = Profiles::parse("duel.death=2.5,duel_no_boxes=false").unwrap();
-        assert_eq!(pr.for_root(&s).death_value, 2.0, "no box left, flag off: trio");
+        assert_eq!(pr.for_root(&s).death_value, 1.112, "no box left, flag off: trio");
         assert!(Profiles::parse("duel.nope=1").is_err());
         assert!(Profiles::parse("depth=99").is_err(), "depth over MAX_DEPTH");
     }
