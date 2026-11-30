@@ -16,6 +16,11 @@ struct Node {
     total: u32,
 }
 
+/// `(t as f32).ln()` for t below 8192: `Tree::select` takes one per call, most totals are small.
+pub fn ln_table() -> Vec<f32> {
+    (0..8192u32).map(|t| (t as f32).ln()).collect()
+}
+
 /// Node 0 is the root.
 pub struct Tree {
     nodes: Vec<Node>,
@@ -88,14 +93,16 @@ impl Tree {
     }
 
     /// UCB1 choice at `node` among the actions of `mask`; unvisited ones first, at random.
-    pub fn select(&self, node: u32, mask: u16, ucb_c: f32, rng: &mut Rng) -> usize {
+    /// `ln[t]` = `(t as f32).ln()` for small totals (`ln_table`), the same values as computing it.
+    pub fn select(&self, node: u32, mask: u16, ucb_c: f32, ln: &[f32], rng: &mut Rng) -> usize {
         let n = &self.nodes[node as usize];
         let unvisited = (0..ACTIONS).filter(|&a| mask & (1 << a) != 0 && n.visits[a] == 0);
         let unvisited_mask = unvisited.fold(0u16, |m, a| m | (1 << a));
         if unvisited_mask != 0 {
             return rng.pick(unvisited_mask);
         }
-        let log_total = (n.total.max(1) as f32).ln();
+        let t = n.total.max(1);
+        let log_total = ln.get(t as usize).copied().unwrap_or_else(|| (t as f32).ln());
         // Each score once; ties go to the last action, as `Iterator::max_by` with `total_cmp`.
         let (mut best, mut best_score) = (0, f32::NEG_INFINITY);
         for a in (0..ACTIONS).filter(|&a| mask & (1 << a) != 0) {

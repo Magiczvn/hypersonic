@@ -14,7 +14,7 @@ use crate::rollout::{danger_map, rollout_action, Policy};
 use crate::rollout_targets::{box_distance, FAR};
 use crate::search_config::{SearchConfig, MAX_DEPTH};
 use crate::search_profiles::Profiles;
-use crate::search_tree::{Tree, OUT};
+use crate::search_tree::{ln_table, Tree, OUT};
 use crate::turn_diff::{infer_action, same_round};
 use std::time::Instant;
 
@@ -65,6 +65,8 @@ pub struct Search {
     box_dist: [[u8; N]; P],
     /// Our player id (for `box_who`); 0 until `set_me`.
     me: usize,
+    /// `search_tree::ln_table`, shared by the trees.
+    ln: Vec<f32>,
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -80,7 +82,7 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0 }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table() }
     }
 
     /// Tells the search which player is ours (only `box_who` uses it).
@@ -256,7 +258,7 @@ impl Search {
             // `opp_noise`: an opponent in its tree sometimes plays a random legal move, so our
             // plan does not bet on a prediction that real opponents follow ~half the time.
             let noisy = p != self.me && cfg.opp_noise > 0.0 && unit(self.rng.next_u64()) < cfg.opp_noise;
-            let a = if noisy { self.rng.pick(mask) } else { self.trees[p].select(walk.node[p], mask, cfg.ucb_c, &mut self.rng) };
+            let a = if noisy { self.rng.pick(mask) } else { timed!(14, self.trees[p].select(walk.node[p], mask, cfg.ucb_c, &self.ln, &mut self.rng)) };
             acts[p] = a;
             walk.path[p][walk.len[p]] = (walk.node[p], a as u8);
             walk.len[p] += 1;

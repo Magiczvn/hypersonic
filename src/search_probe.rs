@@ -7,15 +7,15 @@
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 /// 0..=9 are the parts of an iteration, 10 the whole of it, 11..=13 parts of `leaf` (8),
-/// 14 the calibration slot.
-pub const NAMES: [&str; 15] = [
+/// 14 the UCB pick inside `tree_select` (5), 15 the calibration slot.
+pub const NAMES: [&str; 16] = [
     "clone", "explode", "tally_explosions", "danger_map", "rollout_action", "tree_select", "act", "tally_items", "leaf", "backup",
-    "iterate_total", "leaf.pending_bombs", "leaf.rays", "leaf.potential", "calibration",
+    "iterate_total", "leaf.pending_bombs", "leaf.rays", "leaf.potential", "tree_select.ucb", "calibration",
 ];
-const CAL: usize = 14;
+const CAL: usize = 15;
 
-static CYCLES: [AtomicU64; 15] = [const { AtomicU64::new(0) }; 15];
-static CALLS: [AtomicU64; 15] = [const { AtomicU64::new(0) }; 15];
+static CYCLES: [AtomicU64; 16] = [const { AtomicU64::new(0) }; 16];
+static CALLS: [AtomicU64; 16] = [const { AtomicU64::new(0) }; 16];
 
 #[inline(always)]
 pub fn now() -> u64 {
@@ -48,7 +48,8 @@ pub fn report() -> String {
     let (inside, full) = calibrate();
     let calls = |i: usize| CALLS[i].load(Relaxed) as f64;
     let nested = |i: usize| match i {
-        10 => (0..10).chain(11..14).map(calls).sum(),
+        10 => (0..10).chain(11..15).map(calls).sum(),
+        5 => calls(14),
         8 => (11..14).map(calls).sum(),
         _ => 0.0,
     };
