@@ -11,4 +11,4 @@ Base: fast search + crowd depth 15 (= 41854684). Arena on wall clock, --first-ms
 Reading: same failure as v3 tree-reuse (keep all visits: deaths 0.56 vs 0.12). Reused visits were
 gathered at a shorter horizon (a node k turns deep only saw depth - k rounds ahead) and over moves
 the others did not play; they outweigh the new 65 ms of search, so late threats (bombs, dead ends)
-are missed. The longer the reuse lasts (until_meet), the worse.
+are missed. The longer the reuse lasts (until_meet), the worse.Verdict: rejected (user, 2026-11-30). Code removed; last commits with it: 1a099d5, cb0969b.

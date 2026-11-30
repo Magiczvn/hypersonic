@@ -53,33 +53,6 @@ impl BoxRays {
     }
 }
 
-/// Whether two living players can walk to each other (walls, boxes and bombs block; a
-/// player's own cell counts as open, a bomb may lie under it).
-pub fn players_meet(s: &State) -> bool {
-    let mut open = ALL.minus(s.bomb_cells());
-    for c in (0..s.walls.len()).filter(|&c| s.walls[c] || s.boxes[c]) {
-        open = open.minus(Bits::one(c as u8));
-    }
-    let mut others = Bits::EMPTY;
-    for pl in s.players.iter().filter(|pl| pl.alive) {
-        open |= Bits::one(pl.pos);
-        others |= Bits::one(pl.pos);
-    }
-    let mut unseen = others;
-    while let Some(start) = unseen.iter().next() {
-        let mut seen = Bits::one(start);
-        let mut frontier = seen;
-        while !frontier.is_empty() {
-            frontier = (frontier.neighbors() & open).minus(seen);
-            seen |= frontier;
-        }
-        if !(seen & others).minus(Bits::one(start)).is_empty() {
-            return true;
-        }
-        unseen = unseen.minus(seen);
-    }
-    false
-}
 /// Bombing potential of every living player (0 for the others): max over the cells it reaches
 /// of `boxes_hit / (distance + 2)`, times `contest` (< 1) for a cell a rival reaches strictly
 /// sooner. Counts every box, so call it after pending bombs are resolved.
@@ -206,22 +179,8 @@ mod tests {
     }
 
     #[test]
-    fn players_meet_once_a_walk_connects_them() {
-        let mut s = State::empty();
-        s.players[0].pos = idx(0, 0);
-        s.players[1].pos = idx(4, 0);
-        for y in 0..11 {
-            s.boxes[idx(2, y) as usize] = true;
-        }
-        assert!(!players_meet(&s), "a column of boxes splits the map");
-        s.boxes[idx(2, 7) as usize] = false;
-        assert!(players_meet(&s), "one box gone opens a path");
-        s.add_bomb(Bomb { pos: idx(2, 7), owner: 0, timer: 5, range: 3 });
-        assert!(!players_meet(&s), "a bomb blocks it again");
-    }
-
-    #[test]
-    fn rays_and_potentials_match_the_plain_scans() {        let mut rng = crate::rng::Rng::new(7);
+    fn rays_and_potentials_match_the_plain_scans() {
+        let mut rng = crate::rng::Rng::new(7);
         for round in 0..400 {
             let mut s = State::empty();
             for c in 0..N {
