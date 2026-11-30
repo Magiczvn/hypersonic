@@ -121,3 +121,13 @@ Same seeds 11/22/33 and opponents (boss), 2p and 4p, 12 games. Median iterations
 stderr), pooled: 2p 7 200 -> 9 120 (+27%), 4p 3 168 -> 6 400 (+102%; per game 2 288-4 112 ->
 5 312-7 328). No timeout of ours (the 3 timeouts were boss seats); max ms 65-82 in both builds.
 Results: 2p 3/3 wins both; 4p v5 2/3 wins, fast 3/3. One desync line in 931193635 (boss timeout).
+## Step 4: UCB cost, ln table (4513ab6)
+New probe `tree_select.ucb` (the `Tree::select` call): 79-104 cycles per call, 16-22% of an
+iteration (one `ln` + per legal action a division and a `sqrt`). `search_tree::ln_table`
+(`(t as f32).ln()` for t < 8192, 32 KB, built once per `Search`) replaces the `ln`: identical
+values, +2.7% / +3.6% / +3.9% iterations (2p / 3p / 4p) vs 4e23057; same identity checks.
+Cumulative vs the pre-leaf build: about +25% / +29% / +51%.
+
+Left, each a few % at most with identical decisions: a lighter `leaf` pending-bomb loop (no
+`act` bookkeeping), `escape_moves` buffers, `act` loops. Bigger only with different rounding
+(not bit-identical, needs statistical checks): exploration term `sqrt(ln t) * inv_sqrt[v]`.
