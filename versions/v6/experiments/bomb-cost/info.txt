@@ -1,0 +1,2 @@
+2026-11-30 bot.rs from commit f8ec237 (with uncommitted src changes) — bomb_cost=0.15 in both profiles (v4 arena: 0.15 least bad, 0.3 worse)
+Idea: v4's bomb_cost (versions/v4/experiments/bomb-cost: arena rejected it, but self-play cannot see waste that only we do; half our Legend bombs reach no fresh box, opponents' 23-29%). Code restored in f8ec237, off by default; identical decisions with it off (48/48 positions, arena). To judge on the CodinGame gauntlet vs versions/v6/bot.rs.

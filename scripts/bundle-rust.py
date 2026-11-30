@@ -25,7 +25,8 @@ def inline_module(match: re.Match) -> str:
     path = SRC / f"{name}.rs"
     if not path.is_file():
         sys.exit(f"bundle: missing module file {path}")
-    body = TEST_MODULE.sub("", TEST_INCLUDE.sub("", path.read_text(encoding="utf-8")))
+    text = path.read_text(encoding="utf-8-sig")  # a BOM mid-bundle would not compile
+    body = TEST_MODULE.sub("", TEST_INCLUDE.sub("", text))
     return f"mod {name} {{\n{body.rstrip()}\n}}\n"
 
 
