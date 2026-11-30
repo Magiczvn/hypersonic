@@ -1,0 +1,1 @@
+2026-11-30 bot.rs from commit d8b677b — fast search (leaf rays/BFS bitboards, b5f7fd0) + crowd.depth=15
