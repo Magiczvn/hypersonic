@@ -1,0 +1,15 @@
+Experiment: trap_veto (b1c5500, off by default): our root move skips actions after which one
+opponent within Manhattan 6 can leave us no way out by dropping a bomb this round, next round
+(where it steps to) or both (escape::trapped_mask; includes the stand-still seal check). Idea from
+the Hypersonic 2nd's "forbidden initial moves". Cost ~2% iterations; changes our move on 7 of 100
+real positions. Base: fast search + crowd depth 15.
+Arena on wall clock (--ms 33/45/55), 40 games per run, seeds 7/11/13, 6 threads, gain of B
+(current) over A (positive = A worse), logs/arena-trap-veto.txt:
+  2p +0.60 +0.45 +0.31   3p +0.32 +0.55 +0.15   4p +1.05 +1.18 +1.15
+  deaths/seat A vs B: 2p 0.15-0.22 vs 0.20-0.28, 3p 0.08-0.17 vs 0.25-0.37, 4p 0.08-0.11 vs 0.17-0.21
+  boxes/seat A vs B:  2p 21.5-22.5 vs 24.4-26.2, 3p 13.2-14.1 vs 17.1-18.9, 4p 8.9-10.4 vs 15.3-16.4
+Reading: half the deaths, but far fewer boxes: almost every bomb drop near an opponent is
+trappable in theory, so the bot stops bombing where the boxes are (worst in 4p: someone is always
+within reach). The 2016 contest's top bots did not search opponents at all; ours models them, and
+a worst-case veto on top of that is far too cautious.
+Status: rejected as is.
