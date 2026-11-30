@@ -29,3 +29,6 @@ Arena ahead on most runs, no extra deaths; Legend avg rank not worse at any play
 ## Unresolved
 - Gate: fixed turn count vs distance to the nearest opponent.
 - Whether opponents' trees should be kept too (their predictions feed our tree's rollouts).
+
+## Result (2026-11-30)
+Option A lost in the arena (versions/v5/experiments/opening-reuse): opening_turns=10 2p -0.13, until-meet 2p -0.40 with 3x the deaths. Same flaw as v3 tree-reuse: stale visits from a shorter horizon outweigh the new search.

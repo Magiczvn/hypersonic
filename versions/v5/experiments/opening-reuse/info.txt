@@ -1,0 +1,14 @@
+Experiment: reuse the trees of turn 0 (900 ms, ~134k iterations) through the opening, whatever the
+others played (plans/261130-0818-first-turn-time-use, option A). Code: 1a099d5 (opening_turns=N),
+cb0969b (opening_until_meet: until two living players can walk to each other). Off by default.
+Base: fast search + crowd depth 15 (= 41854684). Arena on wall clock, --first-ms 900, --ms 33/45/55,
+40 games per run, seeds 7/11/13. Avg-rank gain of B (current) over A (positive = A worse):
+  opening_turns=10:        2p +0.15 -0.03 +0.27 (mean +0.13), 3p +0.30 -0.07 -0.10 (+0.04),
+                           4p +0.15 +0.09 -0.20 (+0.01)          logs/arena-opening.txt
+  opening_until_meet=true: 2p +0.32 +0.37 +0.52 (+0.40), deaths/seat A 0.50-0.60 vs 0.10-0.20,
+                           3p +0.35 +0.15 +0.02 (+0.17), 4p +0.08 +0.21 +0.27 (+0.19)
+                           logs/arena-opening-meet.txt
+Reading: same failure as v3 tree-reuse (keep all visits: deaths 0.56 vs 0.12). Reused visits were
+gathered at a shorter horizon (a node k turns deep only saw depth - k rounds ahead) and over moves
+the others did not play; they outweigh the new 65 ms of search, so late threats (bombs, dead ends)
+are missed. The longer the reuse lasts (until_meet), the worse.
