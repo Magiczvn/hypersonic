@@ -2,7 +2,7 @@
 
 usage:
   python scripts/cg-gauntlet.py pool [--from 250 --to 450 --size 16]   -> logs/cg-gauntlet/pool.json
-  python scripts/cg-gauntlet.py run NAME --a FILE --b FILE [--pairs 60]   (resumes; logs/cg-gauntlet/NAME.jsonl)
+  python scripts/cg-gauntlet.py run NAME --a FILE --b FILE [--pairs 60] [--only 3 4]   (resumes; logs/cg-gauntlet/NAME.jsonl)
   python scripts/cg-gauntlet.py report NAME
 
 Pair i: 2, 3 or 4 players (i % 3), opponents drawn from the pool with seed i, game seed
@@ -66,6 +66,8 @@ def run(args):
         if i in done:
             continue
         players = 2 + i % 3
+        if args.only and players not in args.only:
+            continue
         rng = random.Random(i)
         opponents = [o["agent_id"] for o in rng.sample(pool, players - 1)]
         seed = args.seed_base + i
@@ -101,6 +103,8 @@ def main():
     p.add_argument("--a")
     p.add_argument("--b")
     p.add_argument("--pairs", type=int, default=60)
+    p.add_argument("--only", type=int, nargs="+", choices=[2, 3, 4],
+                   help="run: play only the pairs with these player counts (pair indices are kept)")
     p.add_argument("--seed-base", type=int, default=1000)
     p.add_argument("--from", dest="lo", type=int, default=250)
     p.add_argument("--to", dest="hi", type=int, default=450)
