@@ -1,6 +1,7 @@
 //! Score bookkeeping of one search iteration: what every simulated player earned
 //! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
 
+use crate::free_quadrant;
 use crate::game::{State, ITEM_BOMB, P};
 use crate::heuristic::{potentials, BoxRays};
 use crate::search_config::SearchConfig;
@@ -116,6 +117,12 @@ impl Tally {
         let potential = potentials(&s, &rays, cfg.contest);
         for p in (0..P).filter(|&p| s.players[p].alive) {
             self.score[p] += self.discount * per_box[p] * cfg.potential_weight * potential[p];
+        }
+        if cfg.free_weight > 0.0 {
+            let reach = free_quadrant::reach(&s, &rays, cfg.door_cost, cfg.contest);
+            for p in (0..P).filter(|&p| s.players[p].alive) {
+                self.score[p] += self.discount * per_box[p] * cfg.free_weight * reach[p];
+            }
         }
         #[cfg(feature = "profile")]
         crate::search::probe::add(13, t);

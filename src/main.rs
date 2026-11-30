@@ -6,6 +6,7 @@
 mod bitboard;
 mod escape;
 mod game;
+mod free_quadrant;
 mod heuristic;
 mod reward;
 mod rng;

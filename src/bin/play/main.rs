@@ -23,6 +23,8 @@ mod escape;
 mod frame_json;
 #[path = "../../game.rs"]
 mod game;
+#[path = "../../free_quadrant.rs"]
+mod free_quadrant;
 #[path = "../../heuristic.rs"]
 mod heuristic;
 #[path = "../arena/map_gen.rs"]

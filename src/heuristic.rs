@@ -16,7 +16,7 @@ const MAX_STEPS: usize = W as usize - 1;
 /// item or bomb stops it, a wall stops it before). Built once per leaf for every player.
 pub struct BoxRays {
     pub walkable: Bits,
-    boxes: Bits,
+    pub boxes: Bits,
     hit: [[Bits; 4]; MAX_STEPS + 1],
 }
 

@@ -19,6 +19,8 @@ mod frame_json;
 #[path = "../../game.rs"]
 mod game;
 mod game_log;
+#[path = "../../free_quadrant.rs"]
+mod free_quadrant;
 #[path = "../../heuristic.rs"]
 mod heuristic;
 #[path = "../../reward.rs"]

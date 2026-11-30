@@ -26,6 +26,8 @@ mod bitboard;
 mod escape;
 #[path = "../../game.rs"]
 mod game;
+#[path = "../../free_quadrant.rs"]
+mod free_quadrant;
 #[path = "../../heuristic.rs"]
 mod heuristic;
 mod map_gen;

@@ -67,6 +67,11 @@ pub struct SearchConfig {
     /// Factor on a leaf bombing spot that a rival reaches strictly sooner (1 = off): with
     /// boxes scarce mid-game, a spot someone else gets to first is not ours.
     pub contest: f32,
+    /// Weight of the leaf "free quadrant" term (`free_quadrant::reach`, 0 = off): boxes in the spawn
+    /// quadrant of a player out of the game or dead, over the steps to get there.
+    pub free_weight: f32,
+    /// With `free_weight`: extra steps a box on the way costs (its bomb and the wait).
+    pub door_cost: u8,
     /// Chance that an opponent (not `Search::set_me`'s player) in its tree plays a random legal
     /// move instead of its UCB pick (0 = off). The opponent model predicts real Legend moves only
     /// ~50% of the time and is overconfident (versions/v5/experiments/opponent-model).
@@ -126,6 +131,8 @@ impl Default for SearchConfig {
             box_lead: 0.0,
             potential_weight: 0.768, // GA, was 0.5
             contest: 1.0,
+            free_weight: 0.0,
+            door_cost: 3,
             opp_noise: 0.0,
             seal_veto: false,
             seal_trade: false,
@@ -177,6 +184,8 @@ impl SearchConfig {
             "win" => c.win_value = num(key, value)?,
             "potential" => c.potential_weight = num(key, value)?,
             "contest" => c.contest = num(key, value)?,
+            "free" => c.free_weight = num(key, value)?,
+            "door" => c.door_cost = num(key, value)?,
             "opp_noise" => c.opp_noise = num(key, value)?,
             "box_slope" => c.box_slope = num(key, value)?,
             "box_lead" => c.box_lead = num(key, value)?,
@@ -212,6 +221,9 @@ impl SearchConfig {
         }
         if !(0.0..=4.0).contains(&self.item_scarcity) {
             return Err("item_scarcity must be 0..=4".into());
+        }
+        if self.free_weight < 0.0 || self.door_cost > 20 {
+            return Err("free must be >= 0 and door 0..=20".into());
         }
         if self.box_share > 4 || self.box_who > 2 {
             return Err("box_share must be 0..=4 and box_who 0..=2".into());

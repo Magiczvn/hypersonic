@@ -41,6 +41,10 @@ impl Bits {
         self.0 == [0; 3]
     }
 
+    pub fn count(&self) -> u32 {
+        self.0.iter().map(|w| w.count_ones()).sum()
+    }
+
     /// Cells of `self` not in `o`.
     pub fn minus(self, o: Bits) -> Bits {
         Bits([self.0[0] & !o.0[0], self.0[1] & !o.0[1], self.0[2] & !o.0[2]])
