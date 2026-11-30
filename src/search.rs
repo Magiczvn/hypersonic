@@ -82,7 +82,7 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.crowd, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table() }
+        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.quad, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table() }
     }
 
     /// Tells the search which player is ours (only `box_who` uses it).

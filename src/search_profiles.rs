@@ -8,8 +8,10 @@ use crate::search_config::{num, SearchConfig};
 /// other trade-offs than crowded boards (Legend: risk wins duels, loses 4p games).
 #[derive(Clone, Copy, Debug)]
 pub struct Profiles {
-    /// 3 or more players alive.
-    pub crowd: SearchConfig,
+    /// 3 players alive (from the start of a 3p game, or after one death in a 4p one).
+    pub trio: SearchConfig,
+    /// 4 players alive.
+    pub quad: SearchConfig,
     /// 2 or fewer players alive (from the start of a 2p game, or late in a 3-4p one).
     pub duel: SearchConfig,
     /// Also play `duel` once no box is left: boxes can no longer change, only
@@ -75,7 +77,9 @@ impl Default for Profiles {
             ..base
         };
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
-        Profiles { crowd, duel, duel_no_boxes: true }
+        // trio and quad start as the same crowd config (one GA tuned it on 3p and 4p) and are
+        // tuned apart from v7 on.
+        Profiles { trio: crowd, quad: crowd, duel, duel_no_boxes: true }
     }
 }
 
@@ -83,15 +87,17 @@ impl Profiles {
     /// The profile for a search from `root`.
     pub fn for_root(&self, root: &State) -> SearchConfig {
         let no_boxes = self.duel_no_boxes && !root.boxes.iter().any(|&b| b);
-        if root.alive_count() <= 2 || no_boxes {
-            self.duel
-        } else {
-            self.crowd
+        match root.alive_count() {
+            _ if no_boxes => self.duel,
+            0..=2 => self.duel,
+            3 => self.trio,
+            _ => self.quad,
         }
     }
 
-    /// Default profiles with overrides like `death=15,duel.depth=12,crowd.ucb=0.5`:
-    /// a bare key sets both profiles, a `duel.` or `crowd.` prefix only that one.
+    /// Default profiles with overrides like `death=15,duel.depth=12,trio.ucb=0.5`:
+    /// a bare key sets every profile, `duel.`, `trio.` or `quad.` only that one, and
+    /// `crowd.` both trio and quad.
     #[allow(dead_code)] // used by the arena and replay binaries
     pub fn parse(spec: &str) -> Result<Profiles, String> {
         let mut pr = Profiles::default();
@@ -101,15 +107,22 @@ impl Profiles {
                 pr.duel_no_boxes = num(key, value)?;
             } else if let Some(k) = key.strip_prefix("duel.") {
                 pr.duel.set(k, value)?;
+            } else if let Some(k) = key.strip_prefix("trio.") {
+                pr.trio.set(k, value)?;
+            } else if let Some(k) = key.strip_prefix("quad.") {
+                pr.quad.set(k, value)?;
             } else if let Some(k) = key.strip_prefix("crowd.") {
-                pr.crowd.set(k, value)?;
+                pr.trio.set(k, value)?;
+                pr.quad.set(k, value)?;
             } else {
                 pr.duel.set(key, value)?;
-                pr.crowd.set(key, value)?;
+                pr.trio.set(key, value)?;
+                pr.quad.set(key, value)?;
             }
         }
         pr.duel.check()?;
-        pr.crowd.check()?;
+        pr.trio.check()?;
+        pr.quad.check()?;
         Ok(pr)
     }
 }
@@ -120,10 +133,10 @@ mod tests {
 
     #[test]
     fn prefixes_pick_the_profile() {
-        let pr = Profiles::parse("depth=12,duel.death=2.5,crowd.ucb=0.5").unwrap();
-        assert_eq!((pr.duel.depth, pr.crowd.depth), (12, 12), "bare key sets both");
-        assert_eq!((pr.duel.death_value, pr.crowd.death_value), (2.5, 2.0));
-        assert_eq!((pr.duel.ucb_c, pr.crowd.ucb_c), (0.618, 0.5));
+        let pr = Profiles::parse("depth=12,duel.death=2.5,crowd.ucb=0.5,quad.death=7").unwrap();
+        assert_eq!((pr.duel.depth, pr.trio.depth, pr.quad.depth), (12, 12, 12), "bare key sets all");
+        assert_eq!((pr.duel.death_value, pr.trio.death_value, pr.quad.death_value), (2.5, 2.0, 7.0));
+        assert_eq!((pr.duel.ucb_c, pr.trio.ucb_c, pr.quad.ucb_c), (0.618, 0.5, 0.5), "crowd sets trio and quad");
         let mut s = State::empty();
         s.boxes[0] = true;
         for pl in s.players.iter_mut().skip(2) {
@@ -131,11 +144,14 @@ mod tests {
         }
         assert_eq!(pr.for_root(&s).death_value, 2.5, "2 alive: duel");
         s.players[2].alive = true;
-        assert_eq!(pr.for_root(&s).death_value, 2.0, "3 alive: crowd");
+        assert_eq!(pr.for_root(&s).death_value, 2.0, "3 alive: trio");
+        s.players[3].alive = true;
+        assert_eq!(pr.for_root(&s).death_value, 7.0, "4 alive: quad");
         s.boxes[0] = false;
         assert_eq!(pr.for_root(&s).death_value, 2.5, "no box left: duel");
+        s.players[3].alive = false;
         let pr = Profiles::parse("duel.death=2.5,duel_no_boxes=false").unwrap();
-        assert_eq!(pr.for_root(&s).death_value, 2.0, "no box left, flag off: crowd");
+        assert_eq!(pr.for_root(&s).death_value, 2.0, "no box left, flag off: trio");
         assert!(Profiles::parse("duel.nope=1").is_err());
         assert!(Profiles::parse("depth=99").is_err(), "depth over MAX_DEPTH");
     }

@@ -48,7 +48,7 @@ Silver và Gold không thêm luật mới so với Bronze (đã so sánh stateme
 | `bin/arena/` | Arena local: sinh bản đồ, chơi ván, thống kê (mục 7) |
 | `turn_input.rs` | Đọc stdin → `State` |
 | `search.rs` | Smitsimax (MCTS tách đôi): vòng lặp search, chọn nước mỗi lượt mô phỏng, chọn nước ở gốc |
-| `search_profiles.rs` | `Profiles`: hai bộ tham số bot thật sự chơi (`crowd`, `duel`), chọn bộ theo thế cờ (`for_root`), parse spec của arena/replay |
+| `search_profiles.rs` | `Profiles`: ba bộ tham số bot thật sự chơi (`duel` khi còn ≤2 người hoặc hết hộp, `trio` khi còn 3, `quad` khi còn 4), chọn theo số người còn sống ở gốc (`for_root`; tiền tố `crowd.` đặt cả trio và quad), parse spec của arena/replay |
 | `search_tree.rs` | `Tree`: cây của một người chơi — chọn theo UCB1, mở rộng, cộng thưởng, thống kê gốc, giữ cây con giữa hai lượt |
 | `reward.rs` | `Tally`: sổ điểm của một lượt lặp — hộp, item, phạt chết / cùng chết / thưởng sống sót, heuristic ở lá, và phần thưởng trả về cho từng người |
 | `rng.rs` | Bộ sinh số ngẫu nhiên xorshift của search, chọn bit thứ k (dùng chung với rollout) |
@@ -230,7 +230,7 @@ Thưởng phủ ô của chuỗi bom (`chain`, mỗi ô phủ bởi các chuỗi
 
 Bot có hai bộ tham số (`Profiles` trong `src/search_config.rs`): `duel` khi còn ≤ 2 người sống (từ đầu trận 2 người, hoặc cuối trận 3–4 người) và `crowd` khi còn ≥ 3 người. Mỗi lượt `Search::run` chọn bộ theo số người sống ở gốc. Trong spec của arena, khoá không tiền tố đặt cả hai bộ, `duel.x=v` / `crowd.x=v` chỉ đặt một bộ. GA dò từng bộ riêng: `--profile duel` đấu 2 người, `--profile crowd` đấu 3 và 4 người (khi trận còn 2 người thì cả hai bên dùng bộ `duel` mặc định, nên chỉ bộ `crowd` được đánh giá). Lần chạy GA đầu tiên (`logs/ga/`) dò một bộ chung cho cả hai.
 
-`python scripts/ga-tune.py --profile duel|crowd [--pop 12] [--elite 3] [--gens 8] [--games 120] [--ms 20] [--players ...] [--out logs/ga-<profile>]` dò 8 tham số (`depth`, `gamma`, `ucb`, `item`, `death`, `win`, `potential`, `bomb_odds`; miền và giá trị mặc định ở `SPACE` đầu file) bằng arena:
+`python scripts/ga-tune.py --profile duel|crowd|trio|quad [--pop 12] [--elite 3] [--gens 8] [--games 120] [--ms 20] [--players ...] [--out logs/ga-<profile>]` dò 8 tham số (`depth`, `gamma`, `ucb`, `item`, `death`, `win`, `potential`, `bomb_odds`; miền và giá trị mặc định ở `SPACE` đầu file) bằng arena:
 
 - Mỗi cá thể đấu bản mặc định (`--b <cá thể>`, có đổi ghế) ở 2 và 4 người. Fitness = trung bình `(hạng TB của A − hạng TB của B) / (số người − 1)` qua mọi lượt đấu; > 0 là hơn bản mặc định.
 - Mọi cá thể trong một thế hệ dùng cùng seed. Cá thể giữ lại (`--elite`) đấu lại ở seed của thế hệ mới, nên điểm "gặp may" một lần bị pha loãng. Thế hệ 0 có bản mặc định làm mốc (fitness ≈ 0).

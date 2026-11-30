@@ -102,7 +102,7 @@ pub trait RolloutPolicy<G: Game> {
 
 ### 3.3 Config và profile
 - `SearchConfig` là struct phẳng `Copy`. Mỗi trường có doc comment ghi lý do và thử nghiệm đã đặt giá trị đó.
-- Có parser `key=value,key=value`, với tiền tố theo profile (`duel.`, `crowd.`), và `check()` kiểm khoảng giá trị.
+- Có parser `key=value,key=value`, với tiền tố theo profile (`duel.` cho 2 người còn sống, `trio.` cho 3, `quad.` cho 4, và `crowd.` đặt cho cả trio lẫn quad), và `check()` kiểm khoảng giá trị.
 - Arena, replay, GA và benchmark dùng chung parser này qua `--cfg`.
 
 ### 3.4 Arena (`bin/arena`)
