@@ -1,1 +1,11 @@
 2026-11-30 bot.rs from commit 2d07b88 (with uncommitted src changes) — crowd.contest=0.75 (duel profile's value) on v6
+Idea: the duel profile's contest (a leaf bombing spot the nearest other living player reaches
+strictly sooner is worth 0.75) also in the crowd profile (3+ players alive). Never tested on
+Legend in crowds; arena on v4 was within noise.
+CodinGame gauntlet (logs/cg-gauntlet/v6-vs-crowd-contest.jsonl): A = versions/v6/bot.rs, B = this
+bot, 30 pairs in 3p/4p only (--pairs 45 --only 3 4; 2p plays the duel profile, identical), same
+seed/opponents/seat, 16 fixed Legend opponents ranks 250-431. Avg position (0 best), B - A:
+  3p 15 pairs A 0.93 B 0.80  -0.13 +- 0.31 (B better 7, A better 4)
+  4p 15 pairs A 1.20 B 0.87  -0.33 +- 0.37 (B better 7, A better 4)
+  all 30 pairs               -0.23 +- 0.24 (B better 14, A better 8)
+Reading: leans B (about 1 standard error), not conclusive at 30 pairs.
