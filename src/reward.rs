@@ -1,7 +1,7 @@
 //! Score bookkeeping of one search iteration: what every simulated player earned
 //! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
 
-use crate::game::{State, ITEM_BOMB, P};
+use crate::game::{State, BOMB_TIMER, ITEM_BOMB, P};
 use crate::heuristic::{potentials, BoxRays};
 use crate::search_config::SearchConfig;
 
@@ -72,6 +72,15 @@ impl Tally {
             let worth = self.discount * item_worth(cfg, s, p, picked[p]);
             self.score[p] += worth;
             self.picked[p] += worth;
+        }
+    }
+
+    /// Charges `cfg.bomb_cost` for every bomb `State::act` just placed (timer still full).
+    pub fn bombs(&mut self, cfg: &SearchConfig, s: &State) {
+        if cfg.bomb_cost > 0.0 {
+            for b in s.bombs().iter().filter(|b| b.timer == BOMB_TIMER) {
+                self.score[b.owner as usize] -= self.discount * cfg.bomb_cost;
+            }
         }
     }
 
@@ -323,6 +332,22 @@ mod tests {
         };
         assert_eq!(score_after_pick_and_death(false), 1.0 - 2.0);
         assert_eq!(score_after_pick_and_death(true), -2.0, "the item no longer counts");
+    }
+
+    #[test]
+    fn placing_a_bomb_costs_bomb_cost() {
+        let cfg = SearchConfig { bomb_cost: 0.25, ..Default::default() };
+        let mut s = State::empty();
+        s.players[1].bombs_left = 1;
+        s.act([0, 5, 0, 0]);
+        let mut tally = Tally::new();
+        tally.bombs(&cfg, &s);
+        assert_eq!(tally.score[..2], [0.0, -0.25]);
+        s.explode(); // the timer runs down: the same bomb is not charged twice
+        tally.bombs(&cfg, &s);
+        assert_eq!(tally.score[1], -0.25);
+        tally.bombs(&SearchConfig::default(), &s);
+        assert_eq!(tally.score[1], -0.25, "free when off");
     }
 
     #[test]

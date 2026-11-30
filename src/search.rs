@@ -210,6 +210,7 @@ impl Search {
             let picked = timed!(6, s.act(acts));
             timed!(7, {
                 tally.items(&cfg, &s, &picked);
+                tally.bombs(&cfg, &s);
                 tally.end_round(&cfg);
             });
         }
