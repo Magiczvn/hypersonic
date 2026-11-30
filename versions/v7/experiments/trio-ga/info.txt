@@ -1,0 +1,1 @@
+2026-11-30 bot.rs from commit eb74ac3 (with uncommitted src changes) — trio = GA candidate #3 (logs/ga-trio, +0.097 over 30 batches vs v7..v2): depth 18 gamma 0.976 ucb 0.489 item 0.742 death 1.112 win 2.808 potential 1.319 bomb_odds 7 box_slope 0.02 box_lead -0.254 contest 0.789; quad and duel as v7
