@@ -33,14 +33,12 @@ pub fn sealed_mask(root: &State, p: usize, allow_won_trades: bool) -> u16 {
     mask
 }
 
-/// Opponents farther than this (Manhattan) from `p` are not checked by `trapped_mask`.
-const TRAP_REACH: i32 = 6;
-
-/// Mask of the legal root actions of `p` that leave it no way out when one nearby opponent
+/// Mask of the legal root actions of `p` that leave it no way out when one opponent within
+/// Manhattan `reach` (with `predicted`: playing its predicted move this round)
 /// drops a bomb now, next round, or both (where it stands now and where it steps to), the
 /// others standing still. Includes `sealed_mask`'s case (nobody drops anything), without
 /// trades. The 2nd of the Hypersonic contest forbade such first moves (2-move brute force).
-pub fn trapped_mask(root: &State, p: usize) -> u16 {
+pub fn trapped_mask(root: &State, p: usize, reach: i32, predicted: Option<[usize; P]>) -> u16 {
     let after = {
         let mut s = root.clone();
         s.explode();
@@ -52,7 +50,7 @@ pub fn trapped_mask(root: &State, p: usize) -> u16 {
         .filter(|&q| q != p && root.players[q].alive)
         .filter(|&q| {
             let (qx, qy) = xy(root.players[q].pos);
-            (qx - px).abs() + (qy - py).abs() <= TRAP_REACH
+            (qx - px).abs() + (qy - py).abs() <= reach
         })
         .collect();
     let mut mask = 0u16;
@@ -64,7 +62,8 @@ pub fn trapped_mask(root: &State, p: usize) -> u16 {
         let mut trapped = doomed(&world, p);
         for &q in &near {
             let q_legal = after.legal_mask(q);
-            for qa in (0..ACTIONS).filter(|&qa| q_legal & (1 << qa) != 0) {
+            let only = predicted.map(|acts| acts[q]);
+            for qa in (0..ACTIONS).filter(|&qa| q_legal & (1 << qa) != 0 && (only.is_none() || only == Some(qa))) {
                 if trapped {
                     break;
                 }
@@ -216,10 +215,16 @@ mod tests {
         s.players[1].pos = idx(4, 0);
         let (right_bomb, stay) = (1 + 5, 0);
         assert_eq!(sealed_mask(&s, 0, false) & (1 << right_bomb), 0, "nobody bombs: we get out");
-        let mask = trapped_mask(&s, 0);
+        let mask = trapped_mask(&s, 0, 6, None);
         assert!(mask & (1 << right_bomb) != 0, "the opponent can close the corridor: {mask:#b}");
         assert_eq!(mask & (1 << stay), 0, "no bomb of ours: its blast alone misses (0,0)");
+        let mut predicted = [0; P];
+        predicted[1] = 2; // steps left to (3,0), then bombs there
+        assert!(trapped_mask(&s, 0, 6, Some(predicted)) & (1 << right_bomb) != 0, "predicted trap");
+        predicted[1] = 4; // up: blocked by a box, so never checked
+        assert_eq!(trapped_mask(&s, 0, 6, Some(predicted)) & (1 << right_bomb), 0, "illegal prediction");
+        assert_eq!(trapped_mask(&s, 0, 3, None) & (1 << right_bomb), 0, "opponent at 4 > reach 3");
         s.players[1].pos = idx(12, 0);
-        assert_eq!(trapped_mask(&s, 0) & (1 << right_bomb), 0, "opponent too far to matter");
+        assert_eq!(trapped_mask(&s, 0, 6, None) & (1 << right_bomb), 0, "opponent too far to matter");
     }
 }

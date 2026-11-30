@@ -80,6 +80,10 @@ pub struct SearchConfig {
     /// true: our root move also skips actions after which a nearby opponent's bomb now or next
     /// round leaves us no way out (`escape::trapped_mask`), when another action is safe.
     pub trap_veto: bool,
+    /// With `trap_veto`: opponents within this Manhattan distance are checked.
+    pub trap_reach: i32,
+    /// With `trap_veto`: only an opponent's predicted move (its most visited root action).
+    pub trap_predicted: bool,
     /// Above 0: the root move is the best mean among the actions with at least this share
     /// of the top visit count (`Tree::choose_root_action`). 0 = most visited.
     pub pick_share: f32,
@@ -133,6 +137,8 @@ impl Default for SearchConfig {
             seal_veto: false,
             seal_trade: false,
             trap_veto: false,
+            trap_reach: 6,
+            trap_predicted: false,
             rollout_escape: false,
             rollout_boxes: false,
             box_odds: 2,
@@ -187,6 +193,8 @@ impl SearchConfig {
             "seal_veto" => c.seal_veto = num(key, value)?,
             "seal_trade" => c.seal_trade = num(key, value)?,
             "trap_veto" => c.trap_veto = num(key, value)?,
+            "trap_reach" => c.trap_reach = num(key, value)?,
+            "trap_predicted" => c.trap_predicted = num(key, value)?,
             "rollout_escape" => c.rollout_escape = num(key, value)?,
             "rollout_boxes" => c.rollout_boxes = num(key, value)?,
             "box_odds" => c.box_odds = num(key, value)?,

@@ -110,14 +110,8 @@ impl Search {
                 self.box_dist[p] = box_distance(root, root.players[p].range, &danger);
             }
         }
-        let sealed: [u16; P] = std::array::from_fn(|p| {
-            let mut veto = if cfg.seal_veto && in_game[p] { sealed_mask(root, p, cfg.seal_trade) } else { 0 };
-            // Ours only: it costs a few ms, and opponents' trees are predictions anyway.
-            if cfg.trap_veto && in_game[p] && p == self.me {
-                veto |= trapped_mask(root, p);
-            }
-            veto
-        });
+        let sealed: [u16; P] = std::array::from_fn(|p| if cfg.seal_veto && in_game[p] { sealed_mask(root, p, cfg.seal_trade) } else { 0 });
+
         let mut iterations = 0u32;
         loop {
             let done = match budget {
@@ -132,8 +126,15 @@ impl Search {
             timed!(10, self.iterate(root, &in_game));
             iterations += 1;
         }
-        let actions = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
-        self.last = actions;
+        let mut actions: [usize; P] = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
+        // `trap_veto`, ours only (a few ms, after the search so that the others' predicted
+        // moves are known for `trap_predicted`).
+        let me = self.me;
+        if cfg.trap_veto && in_game[me] {
+            let predicted = cfg.trap_predicted.then_some(actions);
+            let trapped = trapped_mask(root, me, cfg.trap_reach, predicted);
+            actions[me] = self.trees[me].choose_root_action(sealed[me] | trapped, self.cfg.pick_share);
+        }        self.last = actions;
         SearchResult { actions, iterations }
     }
 
