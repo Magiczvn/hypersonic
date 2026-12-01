@@ -58,3 +58,16 @@ leaf_box -0.010, potential -0.004, free -0.007.
 - 2 seeds x 10 000 iterations per action leave per-position noise around +-0.15; the aggregate over 60 positions is
   the signal, not single rows.
 - Sample is v10 only, conditioned on positions where we bombed (twin-better cases where we did not bomb are not in it).
+
+## Option (b) arena (2026-12-02, logs/arena-spare.txt)
+`spare=M` vs v10, 3 seeds x 100 games per cell, gain = normalised avg rank (> 0: spare better):
+
+| spare | 2p | 3p | 4p |
+|---|---|---|---|
+| 0.05 | -0.010 | +0.045 (3/3 >= 0) | +0.018 |
+| 0.1 | +0.063 (one +0.24 seed) | +0.028 | -0.006 |
+| 0.2 | +0.007 | -0.003 | +0.051 (3/3 > 0) |
+| 1 | -0.060 (3/3 < 0, deaths 0.12 -> 0.17) | +0.020 | +0.002 |
+
+Overall +0.013: noise, except that always sparing hurts duels (empty bombs there are pressure). Crowd-only margins
+lean slightly positive, within arena noise.
