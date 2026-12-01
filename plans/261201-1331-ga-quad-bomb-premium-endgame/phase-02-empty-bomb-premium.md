@@ -43,6 +43,7 @@ path, per-component sums for the searching player, averaged per root action. Bun
 - [x] reward breakdown in replay (feature `breakdown`, plus `--force` to price root actions with equal effort)
 - [x] aggregate and classify: (c) search allocation, no reward defect
 - [x] report + options: plans/reports/analysis-261202-0316-empty-bomb-premium.md
+- [x] option (b) `spare` arena sweep: noise, hurts 2p when always on; dropped by the user (key stays, off)
 
 ## Success
 The premium is attributed to named components in at least 80% of positions; a go/no-go for a fix.

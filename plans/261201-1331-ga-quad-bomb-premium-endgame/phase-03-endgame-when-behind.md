@@ -41,9 +41,9 @@ rank lost. One config weight, 0 = off. Uses `scored`, alive flags and boxes left
 5. If go: implement off by default, off-equals-base, arena per player count, gauntlet, Legend.
 
 ## Todo
-- [ ] window script and tables
-- [ ] replay sample
-- [ ] report + options
+- [x] window script and tables
+- [x] replay sample
+- [x] report + options: plans/reports/analysis-261202-0351-endgame-when-behind.md
 - [ ] (go) implementation and tests
 
 ## Success
