@@ -39,10 +39,10 @@ path, per-component sums for the searching player, averaged per root action. Bun
 6. If a fix: off-equals-base check, arena 2p/3p/4p, gauntlet, Legend (plan rules).
 
 ## Todo
-- [ ] position list
-- [ ] reward breakdown in replay
-- [ ] aggregate and classify
-- [ ] report + options
+- [x] position list
+- [x] reward breakdown in replay (feature `breakdown`, plus `--force` to price root actions with equal effort)
+- [x] aggregate and classify: (c) search allocation, no reward defect
+- [x] report + options: plans/reports/analysis-261202-0316-empty-bomb-premium.md
 
 ## Success
 The premium is attributed to named components in at least 80% of positions; a go/no-go for a fix.
