@@ -1,0 +1,2 @@
+2026-12-01 bot.rs from commit cbea57c (with uncommitted src changes) — quad profile = GA candidate c1 of logs/ga-quad-v8 (win 3.668, box_slope 0.43, contest 0.911, gamma 1.0, ucb 0.812, item 1.137, death 2.04, bomb_odds 6, box_lead -0.104). Validation vs v9, 5 fresh seeds x 60 4p games: +0.029 normalised (+0.09 avg rank), 4/5 seeds ahead. Trio and duel unchanged.
+Submitted as 41868008 (2026-12-01).
