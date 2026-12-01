@@ -56,6 +56,7 @@ Silver và Gold không thêm luật mới so với Bronze (đã so sánh stateme
 | `bin/play/` | Ván chơi theo lượt giữa người (ghế 0) và bot cho `viewer/play.html`: lệnh `new`/`step` qua stdin, trả khung JSON (`frame_json.rs`, dùng chung với `replay <log> json`) |
 | `bin/replay/` | Dựng lại một trận từ log: `main.rs` (thế cờ + search ở một lượt), `predict.rs` (`replay <thư mục|log> predict`: chấm dự đoán nước đi đối thủ trên log Legend, log-p của nước thật theo tỉ lệ lượt thăm ở gốc cây đối thủ, so với đoán đều), `timeline.rs` (diễn biến và thói quen đặt bom), `game_log.rs` (đọc log), `export_json.rs` (xuất JSON cho `viewer/replay-viewer.html`) |
 | `heuristic.rs` | Heuristic ở lá: tiềm năng vị trí (thuật toán tham lam cũ), diện tích phủ của chuỗi bom |
+| `free_quadrant.rs` | Heuristic ở lá cho "góc trống" (từ v9, chỉ bật ở `trio`): góc xuất phát của người không có trong ván hoặc đã chết; giá trị = số thùng trong đó / (số bước + 2), mỗi thùng chắn đường tính thêm `door` bước (`free`, `door`) |
 | `sync_check.rs` | So mô phỏng với game thật + đo độ chính xác dự đoán đối thủ (stderr) |
 | `main.rs` | Vòng lặp, quản lý thời gian, in lệnh |
 

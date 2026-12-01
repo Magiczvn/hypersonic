@@ -1,0 +1,16 @@
+v9 - submission 41865068 (2026-12-01), git tag v9. bot.rs is the minified file submitted.
+Base of every experiment in versions/v9/experiments/. Came from versions/v8/experiments/free-corner.
+
+Contents (vs v8):
+- trio profile (exactly 3 alive): free quadrant leaf term, free 0.5, door 6 (src/free_quadrant.rs). The spawn
+  quadrant of a player out of the game or dead is worth its boxes / (steps + 2), a box on the way costing 6 extra
+  steps, x contest when a rival gets in sooner. Plan: plans/261201-0637-trio-empty-corner.
+- quad (4 alive) and duel profiles unchanged.
+
+Legend: rank 306/817 (26.26 points; v8 296, 26.71). 116 battles.
+Per player count: games / win / avg rank (0 best) / we die
+  2p 36 / 47% / 0.53 / 14%   (v8: 40 / 65% / 0.35 / 30%)
+  3p 40 / 55% / 0.60 / 30%   (v8: 34 / 50% / 0.71 / 24%)
+  4p 40 / 28% / 1.40 / 20%   (v8: 37 / 49% / 0.97 / 14%)
+3p evidence vs v8: arena +0.08 (3/3 seeds), gauntlet 30 pairs -0.10 +- 0.19, Legend 0.71 -> 0.60. Small, same side.
+2p and 4p run the same profiles as v8: their drop is submission noise (adopted by the user on the 3p signal).

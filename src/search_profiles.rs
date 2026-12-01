@@ -95,6 +95,11 @@ impl Default for Profiles {
             box_slope: 0.02,
             box_lead: -0.254,
             contest: 0.789,
+            // v9 (versions/v8/experiments/free-corner): the quadrant no living player spawned in,
+            // priced through the boxes on the way (`free_quadrant.rs`). 3p vs v8: arena +0.08,
+            // gauntlet -0.10 +- 0.19, Legend avg rank 0.71 -> 0.60 (all small, same side).
+            free_weight: 0.5,
+            door_cost: 6,
             ..crowd
         };
         Profiles { trio, quad: crowd, duel, duel_no_boxes: true }
