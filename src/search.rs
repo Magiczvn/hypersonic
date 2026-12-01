@@ -8,6 +8,7 @@
 
 use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, N, P};
+use crate::heuristic::BoxRays;
 use crate::reward::Tally;
 use crate::rng::Rng;
 use crate::rollout::{danger_map, rollout_action, Policy};
@@ -145,9 +146,35 @@ impl Search {
             timed!(10, self.iterate(root, &in_game));
             iterations += 1;
         }
-        let actions = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
+        let mut actions: [usize; P] = std::array::from_fn(|p| self.trees[p].choose_root_action(sealed[p], self.cfg.pick_share));
+        if cfg.spare_margin > 0.0 && in_game[self.me] {
+            actions[self.me] = self.spare_empty_bomb(root, actions[self.me], sealed[self.me]);
+        }
         self.last = actions;
         SearchResult { actions, iterations }
+    }
+
+    /// `spare_margin`: our root bomb `a` that reaches no box becomes the same move without the
+    /// bomb when that move is legal, not banned and its mean is within the margin. Forced-root
+    /// replays priced such bombs like their twin; the free search favours the action it settled
+    /// on (plans/reports/analysis-261202-0316-empty-bomb-premium.md).
+    fn spare_empty_bomb(&self, root: &State, a: usize, banned: u16) -> usize {
+        const BOMB: usize = 5;
+        if a < BOMB {
+            return a;
+        }
+        let twin = a - BOMB;
+        let pl = &root.players[self.me];
+        if root.legal_mask(self.me) & !banned & (1 << twin) == 0 || BoxRays::new(root).boxes_hit(pl.pos, pl.range) > 0 {
+            return a;
+        }
+        let stats = self.trees[self.me].root_stats();
+        let ((twin_visits, twin_mean), (_, mean)) = (stats[twin], stats[a]);
+        if twin_visits > 0 && twin_mean >= mean - self.cfg.spare_margin {
+            twin
+        } else {
+            a
+        }
     }
 
     /// Moves every tree to the subtree of the action its player really played since the
