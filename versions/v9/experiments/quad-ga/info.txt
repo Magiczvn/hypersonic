@@ -1,2 +1,5 @@
 2026-12-01 bot.rs from commit cbea57c (with uncommitted src changes) — quad profile = GA candidate c1 of logs/ga-quad-v8 (win 3.668, box_slope 0.43, contest 0.911, gamma 1.0, ucb 0.812, item 1.137, death 2.04, bomb_odds 6, box_lead -0.104). Validation vs v9, 5 fresh seeds x 60 4p games: +0.029 normalised (+0.09 avg rank), 4/5 seeds ahead. Trio and duel unchanged.
 Submitted as 41868008 (2026-12-01).
+Legend 41868008 at 100%: rank 358/817 (23.78 points; v9 306). 112 battles.
+  2p 49 / 61% / 0.39 / 45%   3p 37 / 38% / 0.92 / 22%   4p 26 / 23% / 1.35 / 31%
+  (games / win / avg rank / we die; v9 4p: 40 / 28% / 1.40 / 20%). 4p not better, more deaths: not adopted.
