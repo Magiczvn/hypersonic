@@ -1,2 +1,6 @@
 2026-12-01 bot.rs from commit 93f20b0 (with uncommitted src changes) — duel profile = dTop of logs/ga-duel-v9 (GA vs v9,v4,v2): depth 14, gamma 0.976, ucb 0.589, item 0.749, death 1.746 (mutual stays 3.291), win 0.907, potential 0.671, bomb_odds 10, box_slope 0.229, box_lead -0.257, contest 0.866. Validation vs v9, 5 fresh seeds x 100 2p games: +0.216 (all 5 seeds +0.17..+0.28; dA +0.110, dA with mutual=death +0.094). Trio and quad unchanged (v9).
 Submitted as 41869569 (2026-12-01).
+Legend 41869569 at 100%: rank 307/819 (26.23 points; v9 306, 26.26).
+  2p 38 / 61% / 0.39 / 34%   3p 30 / 43% / 0.67 / 37%   4p 42 / 24% / 1.40 / 12%   (games / win / avg rank / we die)
+  2p with v9's duel profile on three submissions: 47% / 0.53 (v9), 65% / 0.35 (v8), 61% / 0.39 (quad-ga):
+  duel-ga's 2p sits inside that spread. Inconclusive.
