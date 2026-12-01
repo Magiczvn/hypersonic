@@ -1,0 +1,61 @@
+== players 3 seed 7 ms 55 A: current | B: trio.free=0.25
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 111s, avg 95 turns
+A: outright wins 18 (45.0%/game) | avg rank 1.88 | boxes/seat 15.8 | deaths/seat 0.27
+B: outright wins 19 (47.5%/game) | avg rank 1.95 | boxes/seat 15.6 | deaths/seat 0.25
+== players 3 seed 11 ms 55 A: current | B: trio.free=0.25
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 110s, avg 96 turns
+A: outright wins 19 (47.5%/game) | avg rank 2.03 | boxes/seat 16.7 | deaths/seat 0.20
+B: outright wins 20 (50.0%/game) | avg rank 1.92 | boxes/seat 16.8 | deaths/seat 0.20
+== players 3 seed 13 ms 55 A: current | B: trio.free=0.25
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 114s, avg 98 turns
+A: outright wins 22 (55.0%/game) | avg rank 1.83 | boxes/seat 15.1 | deaths/seat 0.20
+B: outright wins 14 (35.0%/game) | avg rank 1.92 | boxes/seat 16.4 | deaths/seat 0.18
+== players 3 seed 7 ms 55 A: current | B: trio.free=0.5
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 111s, avg 92 turns
+A: outright wins 20 (50.0%/game) | avg rank 1.88 | boxes/seat 15.9 | deaths/seat 0.23
+B: outright wins 19 (47.5%/game) | avg rank 1.98 | boxes/seat 16.0 | deaths/seat 0.27
+== players 3 seed 11 ms 55 A: current | B: trio.free=0.5
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 107s, avg 96 turns
+A: outright wins 19 (47.5%/game) | avg rank 1.83 | boxes/seat 16.6 | deaths/seat 0.25
+B: outright wins 16 (40.0%/game) | avg rank 1.98 | boxes/seat 15.9 | deaths/seat 0.20
+== players 3 seed 13 ms 55 A: current | B: trio.free=0.5
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 103s, avg 92 turns
+A: outright wins 18 (45.0%/game) | avg rank 1.83 | boxes/seat 14.6 | deaths/seat 0.25
+B: outright wins 14 (35.0%/game) | avg rank 1.88 | boxes/seat 15.5 | deaths/seat 0.25
+== players 3 seed 7 ms 55 A: current | B: trio.free=1
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 104s, avg 89 turns
+A: outright wins 19 (47.5%/game) | avg rank 1.88 | boxes/seat 15.1 | deaths/seat 0.28
+B: outright wins 15 (37.5%/game) | avg rank 1.92 | boxes/seat 15.2 | deaths/seat 0.22
+== players 3 seed 11 ms 55 A: current | B: trio.free=1
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 108s, avg 96 turns
+A: outright wins 20 (50.0%/game) | avg rank 1.85 | boxes/seat 17.0 | deaths/seat 0.28
+B: outright wins 16 (40.0%/game) | avg rank 2.03 | boxes/seat 15.2 | deaths/seat 0.20
+== players 3 seed 13 ms 55 A: current | B: trio.free=1
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 112s, avg 99 turns
+A: outright wins 19 (47.5%/game) | avg rank 1.92 | boxes/seat 15.6 | deaths/seat 0.25
+B: outright wins 15 (37.5%/game) | avg rank 1.88 | boxes/seat 15.6 | deaths/seat 0.18
+== players 3 seed 7 ms 55 A: current | B: trio.free=0.5,trio.door=1
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 111s, avg 96 turns
+A: outright wins 21 (52.5%/game) | avg rank 1.88 | boxes/seat 16.0 | deaths/seat 0.20
+B: outright wins 16 (40.0%/game) | avg rank 1.92 | boxes/seat 15.9 | deaths/seat 0.20
+== players 3 seed 11 ms 55 A: current | B: trio.free=0.5,trio.door=1
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 106s, avg 93 turns
+A: outright wins 22 (55.0%/game) | avg rank 1.93 | boxes/seat 15.3 | deaths/seat 0.25
+B: outright wins 17 (42.5%/game) | avg rank 1.95 | boxes/seat 15.4 | deaths/seat 0.25
+== players 3 seed 13 ms 55 A: current | B: trio.free=0.5,trio.door=1
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 113s, avg 100 turns
+A: outright wins 19 (47.5%/game) | avg rank 1.90 | boxes/seat 15.7 | deaths/seat 0.27
+B: outright wins 16 (40.0%/game) | avg rank 1.93 | boxes/seat 16.4 | deaths/seat 0.20
+== players 3 seed 7 ms 55 A: current | B: trio.free=0.5,trio.door=6
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 108s, avg 96 turns
+A: outright wins 19 (47.5%/game) | avg rank 1.95 | boxes/seat 15.5 | deaths/seat 0.37
+B: outright wins 15 (37.5%/game) | avg rank 1.87 | boxes/seat 15.5 | deaths/seat 0.27
+== players 3 seed 11 ms 55 A: current | B: trio.free=0.5,trio.door=6
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 120s, avg 100 turns
+A: outright wins 15 (37.5%/game) | avg rank 2.00 | boxes/seat 16.7 | deaths/seat 0.23
+B: outright wins 19 (47.5%/game) | avg rank 1.88 | boxes/seat 16.8 | deaths/seat 0.13
+== players 3 seed 13 ms 55 A: current | B: trio.free=0.5,trio.door=6
+40 games, 3 players, 6000/6000 iters/move (A/B), 55 ms/move (0 = iters), 108s, avg 92 turns
+A: outright wins 19 (47.5%/game) | avg rank 1.90 | boxes/seat 15.0 | deaths/seat 0.23
+B: outright wins 17 (42.5%/game) | avg rank 1.85 | boxes/seat 14.6 | deaths/seat 0.23
+DONE

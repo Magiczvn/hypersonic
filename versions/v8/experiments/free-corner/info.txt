@@ -1,0 +1,5 @@
+2026-12-01 bot.rs from commit 1b085a4 (with uncommitted src changes) — trio.free=0.5,trio.door=6 (free quadrant leaf term, branch feat/free-corner); quad and duel as v8
+Idea: plans/261201-0637-trio-empty-corner (option B). Arena 3p vs v8: +0.08/+0.12/+0.05, the only variant ahead. Next: CodinGame gauntlet --only 3 (30 pairs) vs versions/v8/bot.rs.
+Gauntlet v8-vs-free-corner (30 3p pairs, fresh pool ranks 250..431; A = versions/v8/bot.rs, B = this; mean position, 0 = 1st): A 0.73 B 0.63, B-A -0.10 +- 0.19 (B better 10, A better 8). Leans B, within one sd.
+Submitted to Legend as 41865068 (2026-12-01); v8 = 41860970 (296/816).
+Legend 100% (2026-12-01): rank 306/817 score 26.26 (v8 296, 26.71). 3p (40 games): win 55% avg rank 0.60, we die 30% (lost while dead 12%) vs v8 (34) 50% / 0.71 / 24% (18%). 2p 36: win 47% avg rank 0.53; 4p 40: win 28% avg rank 1.40 (same profiles as v8: 65% / 0.35 and 49% / 0.97, so noise).

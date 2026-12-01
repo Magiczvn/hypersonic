@@ -60,6 +60,25 @@ Report: plans/reports/analysis-261201-0637-empty-corner-access.md.
 Verdict: B, reshaped: a leaf term for free-quadrant boxes reached through boxes (0-1 BFS, crossing cost), so door boxes
 carry the corner's value. Evaluate on games where our door is longer.
 
+## B progress (2026-12-01)
+Branch feat/free-corner (worktree ../BomberMan-corner, 1b085a4): `src/free_quadrant.rs`, keys `free` (weight, 0 =
+off) and `door` (extra steps per box crossed, default 3). Free cells = spawn quadrants of players not alive (spawns by
+id: 0 (0,0), 1 (12,10), 2 (12,0), 3 (0,10), checked on 111 Legend logs). Leaf adds
+`per_box x free x boxes_in_free / (steps + 2)`, x contest when a rival gets in sooner; steps by bucketed bitboard BFS.
+Off = v8 (48/48 replay positions, arena 2p/3p/4p identical); `trio.free=0.5` changes 8/48 positions; no measurable
+slowdown. Arena sweep 3p (logs/arena-trio-free.txt, ms 55, 6 threads, gain of the variant vs v8, seeds 7/11/13):
+
+| variant | gains | mean |
+|---|---|---|
+| free 0.25 | -0.07 / +0.11 / -0.09 | -0.02 |
+| free 0.5 | -0.10 / -0.15 / -0.05 | -0.10 |
+| free 1 | -0.04 / -0.18 / +0.04 | -0.06 |
+| free 0.5 door 1 | -0.04 / -0.02 / -0.03 | -0.03 |
+| free 0.5 door 6 | +0.08 / +0.12 / +0.05 | +0.08 (deaths 0.21 vs 0.28) |
+
+All within run noise (+-0.3) except a hint for a high door cost. Self-play caveat: the arena rival is v8 itself, not
+a Legend bot that heads for the corner early.
+
 ## Unresolved
 - Correlation vs cause: losing the race may follow a weak opening at home, not target choice.
 - v8's numbers rest on 34 games; the race gain may already be most of what B could add.
