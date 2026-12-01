@@ -10,9 +10,25 @@ const REWARD_SCALE: f32 = 0.2;
 /// `died_at` of a player that was not eliminated.
 const ALIVE: u8 = u8::MAX;
 
+/// Sources of the score, for the debug breakdown (feature `breakdown`, `replay`).
+pub const BOXES: usize = 0;
+pub const DEATH: usize = 1;
+pub const WIN: usize = 2;
+pub const ITEMS: usize = 3;
+pub const LEAF_BOXES: usize = 4;
+pub const POTENTIAL: usize = 5;
+pub const FREE: usize = 6;
+#[allow(dead_code)]
+pub const TRADED: usize = 7;
+#[allow(dead_code)]
+pub const PARTS: [&str; 8] = ["boxes", "death", "win", "items", "leaf_box", "potential", "free", "traded"];
+
 pub struct Tally {
     /// Per-player score in boxes: boxes + items - death penalty, discounted by turn.
     score: [f32; P],
+    /// `score` split by source (`BOXES`..`FREE`).
+    #[cfg(feature = "breakdown")]
+    parts: [[f32; P]; 7],
     /// Round of elimination (`ALIVE` if none) and its discounted penalty, for `cfg.trade`.
     died_at: [u8; P],
     penalty: [f32; P],
@@ -23,7 +39,25 @@ pub struct Tally {
 
 impl Tally {
     pub fn new() -> Tally {
-        Tally { score: [0.0; P], died_at: [ALIVE; P], penalty: [0.0; P], picked: [0.0; P], discount: 1.0 }
+        Tally {
+            score: [0.0; P],
+            #[cfg(feature = "breakdown")]
+            parts: [[0.0; P]; 7],
+            died_at: [ALIVE; P],
+            penalty: [0.0; P],
+            picked: [0.0; P],
+            discount: 1.0,
+        }
+    }
+
+    /// Adds `v` to the score of `p`, from source `_part`.
+    #[inline(always)]
+    fn credit(&mut self, _part: usize, p: usize, v: f32) {
+        self.score[p] += v;
+        #[cfg(feature = "breakdown")]
+        {
+            self.parts[_part][p] += v;
+        }
     }
 
     /// Credits what `State::explode` just did in `round`: boxes (`gains`), eliminations
@@ -37,16 +71,17 @@ impl Tally {
         for p in 0..P {
             if gains[p] != 0 {
                 let per_box = box_value(cfg, alive, behind_leader(&before, was_alive, p));
-                self.score[p] += discount * per_box * gains[p] as f32;
+                self.credit(BOXES, p, discount * per_box * gains[p] as f32);
             }
             if died(&p) {
-                self.score[p] -= discount * cfg.death_value;
+                self.credit(DEATH, p, -(discount * cfg.death_value));
                 self.died_at[p] = round as u8;
                 self.penalty[p] = discount * cfg.death_value;
                 if cfg.item_void {
                     // A dead player gets no use of its items: without this, items on the
                     // way to a dead end paid for the death (game 929854019, turn 46).
-                    self.score[p] -= self.picked[p];
+                    // Booked as an item loss (with `ITEMS`): the death itself is `DEATH`.
+                    self.credit(ITEMS, p, -self.picked[p]);
                     self.picked[p] = 0.0;
                 }
             }
@@ -56,13 +91,13 @@ impl Tally {
             // their death penalties cancel out and trading lives looks free when behind.
             let best = (0..P).filter(died).map(|p| s.scored[p]).max().unwrap_or(0);
             for p in (0..P).filter(died).filter(|&p| s.scored[p] < best) {
-                self.score[p] -= discount * cfg.mutual_value;
+                self.credit(DEATH, p, -(discount * cfg.mutual_value));
             }
         }
         if s.alive_count() <= 1 && was_alive.iter().filter(|&&a| a).count() > 1 {
             // The last elimination: the one left standing wins the real game.
             for p in (0..P).filter(|&p| s.players[p].alive) {
-                self.score[p] += discount * cfg.win_value;
+                self.credit(WIN, p, discount * cfg.win_value);
             }
         }
     }
@@ -71,7 +106,7 @@ impl Tally {
     pub fn items(&mut self, cfg: &SearchConfig, s: &State, picked: &[u8; P]) {
         for p in (0..P).filter(|&p| picked[p] != 0) {
             let worth = self.discount * item_worth(cfg, s, p, picked[p]);
-            self.score[p] += worth;
+            self.credit(ITEMS, p, worth);
             self.picked[p] += worth;
         }
     }
@@ -98,7 +133,7 @@ impl Tally {
             }
             let gains = s.explode();
             for p in 0..P {
-                self.score[p] += self.discount * per_box[p] * gains[p] as f32;
+                self.credit(LEAF_BOXES, p, self.discount * per_box[p] * gains[p] as f32);
             }
             s.act([0; P]);
         }
@@ -116,12 +151,12 @@ impl Tally {
         // `contest` < 1: spots a rival reaches first are worth less (versions/v4/experiments/contest).
         let potential = potentials(&s, &rays, cfg.contest);
         for p in (0..P).filter(|&p| s.players[p].alive) {
-            self.score[p] += self.discount * per_box[p] * cfg.potential_weight * potential[p];
+            self.credit(POTENTIAL, p, self.discount * per_box[p] * cfg.potential_weight * potential[p]);
         }
         if cfg.free_weight > 0.0 {
             let reach = free_quadrant::reach(&s, &rays, cfg.door_cost, cfg.contest);
             for p in (0..P).filter(|&p| s.players[p].alive) {
-                self.score[p] += self.discount * per_box[p] * cfg.free_weight * reach[p];
+                self.credit(FREE, p, self.discount * per_box[p] * cfg.free_weight * reach[p]);
             }
         }
         #[cfg(feature = "profile")]
@@ -145,6 +180,20 @@ impl Tally {
             };
             REWARD_SCALE * (self.score[p] - (total + traded - self.score[p]) / (players - 1.0))
         })
+    }
+
+    /// `rewards(cfg, in_game)[me]` split by source (`PARTS`): the parts add up to it.
+    #[cfg(feature = "breakdown")]
+    pub fn reward_parts(&self, cfg: &SearchConfig, in_game: &[bool; P], me: usize) -> [f32; 8] {
+        let others = in_game.iter().filter(|&&g| g).count().max(2) as f32 - 1.0;
+        let mut out = [0.0; 8];
+        for (k, part) in self.parts.iter().enumerate() {
+            let rest: f32 = (0..P).filter(|&q| q != me && in_game[q]).map(|q| part[q]).sum();
+            out[k] = REWARD_SCALE * (part[me] - rest / others);
+        }
+        let reward = self.rewards(cfg, in_game)[me];
+        out[TRADED] = reward - out[..TRADED].iter().sum::<f32>();
+        out
     }
 }
 

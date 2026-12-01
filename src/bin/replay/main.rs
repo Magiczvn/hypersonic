@@ -174,6 +174,12 @@ fn main() {
     let cfg = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
     let mut search = Search::new(opt("--seed", 1), cfg);
     search.set_me(log.me);
+    // `--force up+bomb` (feature `breakdown`): our root plays only that action, if legal.
+    #[cfg(feature = "breakdown")]
+    if let Some(name) = args.iter().position(|a| a == "--force").and_then(|i| args.get(i + 1)) {
+        let a = (0..game::ACTIONS).find(|&a| action_name(a) == *name).unwrap_or_else(|| panic!("--force: unknown action {name}"));
+        search.force_root(Some(a));
+    }
     // `--ms N`: wall-clock budget instead of a fixed iteration count (speed measurements).
     let budget = match opt("--ms", 0) {
         0 => Budget::Iterations(opt("--iters", 20_000) as u32),
@@ -187,6 +193,16 @@ fn main() {
     print!("{}", search::probe::report());
     for (a, (v, mean)) in stats {
         println!("  {:<11} {v:>7} {mean:>8.3}", action_name(a));
+    }
+    #[cfg(feature = "breakdown")]
+    {
+        println!("mean reward by source (all iterations of our first action):");
+        println!("  {:<11} {}", "", reward::PARTS.map(|n| format!("{n:>9}")).join(""));
+        for (a, parts) in search.reward_parts().iter().enumerate() {
+            if let Some(parts) = parts {
+                println!("  {:<11} {}", action_name(a), parts.map(|v| format!("{v:>9.4}")).join(""));
+            }
+        }
     }
     let preds: Vec<String> = (0..log.players).filter(|&p| p != log.me).map(|p| format!("{p}:{}", action_name(result.actions[p]))).collect();
     println!("predicted opponents: {}", preds.join(" "));

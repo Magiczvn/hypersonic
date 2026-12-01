@@ -67,6 +67,12 @@ pub struct Search {
     me: usize,
     /// `search_tree::ln_table`, shared by the trees.
     ln: Vec<f32>,
+    /// Feature `breakdown`: our reward split by source (`reward::PARTS`), summed per root action, and the count.
+    #[cfg(feature = "breakdown")]
+    breakdown: [([f64; 8], u32); ACTIONS],
+    /// Feature `breakdown`: our only root action (if legal), to price actions with equal effort.
+    #[cfg(feature = "breakdown")]
+    force: Option<usize>,
 }
 
 /// Where each player stands in its tree during one iteration.
@@ -82,7 +88,21 @@ struct Walk {
 impl Search {
     pub fn new(seed: u64, profiles: Profiles) -> Search {
         let trees = std::array::from_fn(|_| Tree::new());
-        Search { trees, rng: Rng::new(seed), profiles, cfg: profiles.quad, prev: None, last: [0; P], box_dist: [[FAR; N]; P], me: 0, ln: ln_table() }
+        Search {
+            trees,
+            rng: Rng::new(seed),
+            profiles,
+            cfg: profiles.quad,
+            prev: None,
+            last: [0; P],
+            box_dist: [[FAR; N]; P],
+            me: 0,
+            ln: ln_table(),
+            #[cfg(feature = "breakdown")]
+            breakdown: [([0.0; 8], 0); ACTIONS],
+            #[cfg(feature = "breakdown")]
+            force: None,
+        }
     }
 
     /// Tells the search which player is ours (only `box_who` uses it).
@@ -163,6 +183,18 @@ impl Search {
         self.trees[p].root_stats()
     }
 
+    /// Feature `breakdown`: our mean reward per root action split by source (`reward::PARTS`),
+    /// over the iterations of every `run` so far (`None`: action never played).
+    #[cfg(feature = "breakdown")]
+    pub fn force_root(&mut self, action: Option<usize>) {
+        self.force = action;
+    }
+
+    #[cfg(feature = "breakdown")]
+    pub fn reward_parts(&self) -> [Option<[f64; 8]>; ACTIONS] {
+        self.breakdown.map(|(sum, n)| (n > 0).then(|| sum.map(|v| v / n as f64)))
+    }
+
     /// One iteration; players with `in_game[p] == false` (dead at the root) get no
     /// tree and no reward.
     fn iterate(&mut self, root: &State, in_game: &[bool; P]) {
@@ -211,6 +243,14 @@ impl Search {
         #[cfg(feature = "profile")]
         let t_backup = probe::now();
         let rewards = tally.rewards(&cfg, in_game);
+        #[cfg(feature = "breakdown")]
+        if in_game[self.me] && walk.len[self.me] > 0 {
+            let slot = &mut self.breakdown[walk.path[self.me][0].1 as usize];
+            for (sum, part) in slot.0.iter_mut().zip(tally.reward_parts(&cfg, in_game, self.me)) {
+                *sum += part as f64;
+            }
+            slot.1 += 1;
+        }
         for p in (0..P).filter(|&p| in_game[p]) {
             let path = &walk.path[p][..walk.len[p]];
             if cfg.tree_reuse {
@@ -255,6 +295,11 @@ impl Search {
             #[cfg(feature = "profile")]
             let t_select = probe::now();
             let mask = s.legal_mask(p);
+            #[cfg(feature = "breakdown")]
+            let mask = match self.force {
+                Some(f) if p == self.me && walk.len[p] == 0 && mask & (1 << f) != 0 => 1 << f,
+                _ => mask,
+            };
             // `opp_noise`: an opponent in its tree sometimes plays a random legal move, so our
             // plan does not bet on a prediction that real opponents follow ~half the time.
             let noisy = p != self.me && cfg.opp_noise > 0.0 && unit(self.rng.next_u64()) < cfg.opp_noise;
