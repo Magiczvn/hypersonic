@@ -1,0 +1,17 @@
+v10 - submission 41869569 (2026-12-02), git tag v10. bot.rs is the minified file submitted.
+Base of every experiment in versions/v10/experiments/. Came from versions/v9/experiments/duel-ga.
+
+Contents (vs v9):
+- duel profile (2 or fewer alive, or no box left) = dTop of logs/ga-duel-v9 (GA on 2p vs v9, v4, v2): depth 14,
+  gamma 0.976, ucb 0.589, item 0.749, death 1.746, win 0.907, potential 0.671, bomb_odds 10, box_slope 0.229,
+  box_lead -0.257, contest 0.866. mutual stays 3.291 (mutual = death: +0.094 vs dTop's +0.216).
+- trio and quad profiles unchanged (v9). quad-ga (41868008, rank 358) was not adopted.
+
+Arena validation vs v9: +0.216 over 5 fresh seeds x 100 2p games, every seed ahead (+0.17..+0.28).
+Legend: rank 307/819 (26.23 points; v9 306, 26.26).
+Per player count: games / win / avg rank (0 best) / we die
+  2p 38 / 61% / 0.39 / 34%   (v9: 36 / 47% / 0.53 / 14%)
+  3p 30 / 43% / 0.67 / 37%   (v9: 40 / 55% / 0.60 / 30%)
+  4p 42 / 24% / 1.40 / 12%   (v9: 42 / 26% / 1.48 / 24%)
+The old duel profile scored 2p 47-65% wins over three submissions: Legend does not separate them. Adopted by the user
+on the arena signal with Legend even.

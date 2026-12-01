@@ -58,10 +58,21 @@ impl Default for Profiles {
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
         // (depth 13, gamma 0.99, item 0.389, death 2.662, ...) ranked ~460 on Legend (41828857).
+        // v10 (versions/v9/experiments/duel-ga): GA on 2p vs v9, v4, v2 (logs/ga-duel-v9, dTop): +0.216 on 5
+        // fresh seeds vs v9 (all ahead). Legend 307/819 (v9: 306); 2p 61% wins, inside the 47-65% spread of the
+        // old duel profile. Mutual stays 3.291 (mutual = death was weaker in the arena).
         let duel = SearchConfig {
-            bomb_item: 1.5,
-            range_item: 1.5,
-            death_value: 3.291,
+            depth: 14,
+            gamma: 0.976,
+            ucb_c: 0.589,
+            bomb_item: 0.749,
+            range_item: 0.749,
+            death_value: 1.746,
+            win_value: 0.907,
+            potential_weight: 0.671,
+            bomb_odds: 10,
+            box_slope: 0.229,
+            box_lead: -0.257,
             // Trading lives in a duel is fine, but the one with fewer total boxes
             // loses the tie: as bad as dying alone.
             trade: true,
@@ -72,8 +83,8 @@ impl Default for Profiles {
             range_cap: 5,
             // Experiment (versions/v4/experiments/contest): leaf bombing spots the opponent
             // reaches first are worth 0.75. Arena 2p vs v4: 7 ahead, 1 even over 8 seeds
-            // (+0.062 on 5 fresh ones); crowd within noise then, on since v7.
-            contest: 0.75,
+            // (+0.062 on 5 fresh ones); crowd within noise then, on since v7. 0.866 since v10.
+            contest: 0.866,
             ..base
         };
         // Arena 3p/4p, 3 seeds each: +0.18/+0.02/+0.06 and +0.04/+0.13/+0.18 avg rank, fewer deaths.
@@ -159,7 +170,7 @@ mod tests {
         let pr = Profiles::parse("depth=12,duel.death=2.5,crowd.ucb=0.5,quad.death=7").unwrap();
         assert_eq!((pr.duel.depth, pr.trio.depth, pr.quad.depth), (12, 12, 12), "bare key sets all");
         assert_eq!((pr.duel.death_value, pr.trio.death_value, pr.quad.death_value), (2.5, 1.112, 7.0));
-        assert_eq!((pr.duel.ucb_c, pr.trio.ucb_c, pr.quad.ucb_c), (0.618, 0.5, 0.5), "crowd sets trio and quad");
+        assert_eq!((pr.duel.ucb_c, pr.trio.ucb_c, pr.quad.ucb_c), (0.589, 0.5, 0.5), "crowd sets trio and quad");
         let mut s = State::empty();
         s.boxes[0] = true;
         for pl in s.players.iter_mut().skip(2) {
