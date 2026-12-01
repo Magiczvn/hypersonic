@@ -1,0 +1,2 @@
+2026-12-01 bot.rs from commit 60f711b (with uncommitted src changes) — trio.death=6 on v8's GA trio profile (3 alive only; quad and duel as v8)
+Idea: v7's trio-death6 halved 3p deaths (23% -> 12%) without more wins; v8's GA trio wins more (50%) but dies as often (24%). Combine. Submitted to Legend as 41864006 (2026-12-01); v8 = 41860970 (296/816).
