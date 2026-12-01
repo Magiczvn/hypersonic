@@ -10,7 +10,7 @@ in versions/v9/experiments/ and are compared with versions/v9/bot.rs.
 ## Phases
 | # | Phase | Status | CPU | File |
 |---|---|---|---|---|
-| 1 | GA `quad`, then `duel`, vs v8..v2 | in progress (quad GA done, validating) | 12 threads, overnight each | [phase-01](phase-01-ga-quad-then-duel.md) |
+| 1 | GA `quad`, then `duel`, vs v8..v2 | completed: quad-ga not adopted (Legend 358); duel-ga adopted as v10 (41869569) | 12 threads, overnight each | [phase-01](phase-01-ga-quad-then-duel.md) |
 | 2 | Source of the empty-bomb premium | pending | replay only | [phase-02](phase-02-empty-bomb-premium.md) |
 | 3 | Endgame when behind on boxes | pending | replay only, then worktree | [phase-03](phase-03-endgame-when-behind.md) |
 
