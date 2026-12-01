@@ -4,12 +4,13 @@ status: pending
 # After v8: GA per profile, empty-bomb premium, endgame when behind
 
 Context: plans/reports/brainstorm-261201-1331-bot-improvement-ideas.md (user picked A, C, D). Base: v8 (41860970,
-tag v8, rank 296/816). Pending on Legend: free-corner 41865068.
+tag v8, rank 296/816) when written; v9 since 2026-12-01 (free-corner 41865068, rank 306/817): experiments now go
+in versions/v9/experiments/ and are compared with versions/v9/bot.rs.
 
 ## Phases
 | # | Phase | Status | CPU | File |
 |---|---|---|---|---|
-| 1 | GA `quad`, then `duel`, vs v8..v2 | pending | 12 threads, overnight each | [phase-01](phase-01-ga-quad-then-duel.md) |
+| 1 | GA `quad`, then `duel`, vs v8..v2 | in progress (quad GA done, validating) | 12 threads, overnight each | [phase-01](phase-01-ga-quad-then-duel.md) |
 | 2 | Source of the empty-bomb premium | pending | replay only | [phase-02](phase-02-empty-bomb-premium.md) |
 | 3 | Endgame when behind on boxes | pending | replay only, then worktree | [phase-03](phase-03-endgame-when-behind.md) |
 

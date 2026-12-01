@@ -1,5 +1,5 @@
 ---
-status: pending
+status: completed
 ---
 # 3 players: claim the empty corner
 
@@ -78,6 +78,10 @@ slowdown. Arena sweep 3p (logs/arena-trio-free.txt, ms 55, 6 threads, gain of th
 
 All within run noise (+-0.3) except a hint for a high door cost. Self-play caveat: the arena rival is v8 itself, not
 a Legend bot that heads for the corner early.
+
+## Result B (2026-12-01)
+free 0.5 door 6: gauntlet 30 3p pairs -0.10 +- 0.19; Legend 41865068 rank 306/817, 3p 40 games win 55%, avg rank
+0.60 (v8: 50%, 0.71). Adopted by the user as v9 (tag v9, versions/v9/info.txt).
 
 ## Unresolved
 - Correlation vs cause: losing the race may follow a weak opening at home, not target choice.
