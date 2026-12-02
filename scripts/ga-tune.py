@@ -52,8 +52,8 @@ START = {"duel": DUEL_DEFAULTS, "crowd": CROWD_DEFAULTS, "trio": TRIO_DEFAULTS, 
 PLAYERS = {"duel": [2], "crowd": [3, 4], "trio": [3], "quad": [4]}
 # Past versions as configs on today's engine (`--vs`): their decision rules, not their slower search.
 # Each line adds to the one before (versions/vN/info.txt "Contents").
-OPPONENTS = {"v10": ""}
-OPPONENTS["v9"] = ("duel.depth=15,duel.gamma=0.975,duel.ucb=0.618,duel.item=1.5,duel.death=3.291,duel.win=0,"
+OPPONENTS = {"endgame-press": "", "v10": "fearless=false,press=0"}
+OPPONENTS["v9"] = OPPONENTS["v10"] + (",duel.depth=15,duel.gamma=0.975,duel.ucb=0.618,duel.item=1.5,duel.death=3.291,duel.win=0,"
                    "duel.potential=0.768,duel.bomb_odds=12,duel.box_slope=0,duel.box_lead=0,duel.contest=0.75")
 OPPONENTS["v8"] = OPPONENTS["v9"] + ",trio.free=0"
 OPPONENTS["v7"] = (OPPONENTS["v8"] + ",trio.depth=15,trio.gamma=0.994,trio.ucb=0.791,trio.bomb_item=1.165,trio.range_item=1.165,trio.death=2,"

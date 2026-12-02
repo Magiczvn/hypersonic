@@ -24,7 +24,9 @@ impl Default for Profiles {
         // Experiment (versions/v2/experiments/rollout-escape): rollout players in danger step
         // toward safety. Arena 2p vs v2 +0.23..+0.25 on 3 seeds. Seal veto/trade (seal-veto,
         // seal-trade) stay off: they cost most of that 2p gain in self-play.
-        let base = SearchConfig { rollout_escape: true, ..SearchConfig::default() };
+        // Experiment (versions/v10/experiments/endgame-press): locked last, our death is free and the leaf
+        // pays for distance to the nearest rival. Arena vs v10: noise (-0.014 over 36 runs); Legend decides.
+        let base = SearchConfig { rollout_escape: true, fearless: true, press: 1.0, ..SearchConfig::default() };
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
         let crowd = SearchConfig {
