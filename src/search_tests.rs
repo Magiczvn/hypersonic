@@ -1,11 +1,13 @@
 use super::*;
 use crate::game::idx;
 
+/// Default profiles on Smitsimax (the default plays the beam planner, which has no trees).
 fn profiles(reuse: bool) -> Profiles {
     let mut p = Profiles::default();
-    p.trio.tree_reuse = reuse;
-    p.quad.tree_reuse = reuse;
-    p.duel.tree_reuse = reuse;
+    for cfg in [&mut p.trio, &mut p.quad, &mut p.duel] {
+        cfg.tree_reuse = reuse;
+        cfg.beam.enabled = false;
+    }
     p
 }
 

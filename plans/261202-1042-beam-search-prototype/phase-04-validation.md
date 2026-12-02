@@ -50,9 +50,24 @@ to depth 15 and an undiscounted state value give no urgency to bomb), while the 
 almost every game. Not separated yet: beam alone vs opponent prediction vs root mask (`beam_opp_ms=0`,
 `beam_kill_cap=0`).
 
+## Beam in every profile (logs/arena-beam-duel.txt)
+B = `beam=true` (duel too), A = crowd beam only. `--ms 65`, 6 threads.
+
+| run | gain (B) | wins B / A | boxes/seat B / A | deaths/seat B / A |
+|---|---|---|---|---|
+| 2p 921 (100 games) | +0.76 | 86 / 10 | 26.9 / 20.8 | 0.13 / 0.15 |
+| 2p 922 (100) | +0.75 | 85 / 10 | 26.5 / 20.7 | 0.13 / 0.15 |
+| 2p 923 (100) | +0.74 | 84 / 10 | 25.5 / 20.5 | 0.09 / 0.14 |
+| 3p 921 (60) | -0.01 | 25 / 28 | 19.1 / 18.5 | 0.02 / 0.09 |
+| 4p 921 (60) | +0.04 | 21 / 20 | 14.5 / 14.3 | 0.04 / 0.06 |
+
+Default since then: beam in every profile (versions/v10/experiments/beam-all). The 2p worry (no kill or win term
+in the beam evaluation, Legend duels won by risk) did not show in self-play.
+
 ## Todo
 - [x] arena 3p/4p
 - [x] ablation evaluation vs algorithm
+- [x] beam in every profile: arena
 - [ ] knob sweep (if warranted)
 - [ ] gauntlet
 - [ ] Legend (user decides)

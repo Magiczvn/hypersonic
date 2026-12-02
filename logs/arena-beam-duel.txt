@@ -1,0 +1,22 @@
+﻿
+== beam all profiles 2p seed 921
+100 games, 2 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 234s, avg 111 turns
+A: outright wins 10 (10.0%/game) | avg rank 1.86 | boxes/seat 20.8 | deaths/seat 0.15
+B: outright wins 86 (86.0%/game) | avg rank 1.10 | boxes/seat 26.9 | deaths/seat 0.13
+== beam all profiles 2p seed 922
+100 games, 2 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 237s, avg 114 turns
+A: outright wins 10 (10.0%/game) | avg rank 1.85 | boxes/seat 20.7 | deaths/seat 0.15
+B: outright wins 85 (85.0%/game) | avg rank 1.10 | boxes/seat 26.5 | deaths/seat 0.13
+== beam all profiles 2p seed 923
+100 games, 2 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 241s, avg 112 turns
+A: outright wins 10 (10.0%/game) | avg rank 1.84 | boxes/seat 20.5 | deaths/seat 0.14
+B: outright wins 84 (84.0%/game) | avg rank 1.10 | boxes/seat 25.5 | deaths/seat 0.09
+== beam all profiles 3p seed 921
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 183s, avg 100 turns
+A: outright wins 28 (46.7%/game) | avg rank 1.91 | boxes/seat 18.5 | deaths/seat 0.09
+B: outright wins 25 (41.7%/game) | avg rank 1.92 | boxes/seat 19.1 | deaths/seat 0.02
+== beam all profiles 4p seed 921
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 216s, avg 89 turns
+A: outright wins 20 (33.3%/game) | avg rank 2.25 | boxes/seat 14.3 | deaths/seat 0.06
+B: outright wins 21 (35.0%/game) | avg rank 2.21 | boxes/seat 14.5 | deaths/seat 0.04
+DONE
