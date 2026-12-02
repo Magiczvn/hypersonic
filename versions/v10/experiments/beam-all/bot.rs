@@ -438,7 +438,7 @@ use crate::beam_opponents::{predict, root_mask};
 use crate::game::{State, P};
 use crate::search::Budget;
 const NODES_PER_ITERATION: u32 = 3;
-const FINISH_MARGIN: Duration = Duration::from_millis(6);
+const FINISH_MARGIN: Duration = Duration::from_millis(12);
 pub fn decide(root: &State, me: usize, cfg: &BeamConfig, budget: Budget) -> ([usize; P], u32) {
 let lines = match budget {
 Budget::Until(_) => predict(root, me, cfg, || Budget::Until(Instant::now() + Duration::from_millis(cfg.opp_ms))),
