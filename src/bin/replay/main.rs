@@ -45,6 +45,7 @@ mod doom;
 mod export_json;
 mod predict;
 mod predict_report;
+mod speed;
 mod timeline;
 
 use game::{idx, neighbor, xy, State, H, P, W};
@@ -164,6 +165,13 @@ fn main() {
     let log = game_log::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
     println!("{} players, me = {}, {} rounds in the log", log.players, log.me, log.rounds.len());
     let s = rebuild(&log, turn);
+    if args.iter().any(|a| a == "--speed") {
+        let spec = args.iter().position(|a| a == "--cfg").and_then(|i| args.get(i + 1)).map_or("", String::as_str);
+        let profiles = Profiles::parse(spec).unwrap_or_else(|e| panic!("--cfg: {e}"));
+        let boxes = s.boxes.iter().filter(|&&b| b).count();
+        println!("turn {turn}: {} alive, {boxes} boxes", s.alive_count());
+        return speed::speed(&s, log.me, profiles, opt("--ms", 500), opt("--width", 500) as usize);
+    }
     println!("== turn {turn} (state before round {turn})");
     print_state(&s, log.players);
     if let Some(r) = log.rounds.get(turn) {
