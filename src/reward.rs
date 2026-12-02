@@ -2,7 +2,7 @@
 //! (boxes, items, eliminations, leaf heuristics) and the reward backed up from it.
 
 use crate::free_quadrant;
-use crate::game::{State, ITEM_BOMB, P};
+use crate::game::{State, H, ITEM_BOMB, P, W};
 use crate::heuristic::{potentials, BoxRays};
 use crate::search_config::SearchConfig;
 
@@ -18,17 +18,51 @@ pub const ITEMS: usize = 3;
 pub const LEAF_BOXES: usize = 4;
 pub const POTENTIAL: usize = 5;
 pub const FREE: usize = 6;
+pub const PRESS: usize = 7;
 #[allow(dead_code)]
-pub const TRADED: usize = 7;
+pub const TRADED: usize = 8;
 #[allow(dead_code)]
-pub const PARTS: [&str; 8] = ["boxes", "death", "win", "items", "leaf_box", "potential", "free", "traded"];
+pub const PARTS: [&str; 9] = ["boxes", "death", "win", "items", "leaf_box", "potential", "free", "press", "traded"];
+/// Largest Manhattan distance on the map (`SearchConfig::press` scale).
+const MAX_DIST: f32 = (W - 1 + H - 1) as f32;
+
+/// Root state where our player `me` is locked last: every living rival leads by more than
+/// the boxes left, so only deaths can change the ranking and our own death changes nobody's
+/// place. `target`: the rival nearest to us at the root.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Chase {
+    pub me: usize,
+    pub target: usize,
+}
+
+impl Chase {
+    pub fn at(root: &State, me: usize) -> Option<Chase> {
+        if !root.players[me].alive {
+            return None;
+        }
+        let left = root.boxes.iter().filter(|&&b| b).count() as i32;
+        let rivals = || (0..P).filter(move |&q| q != me && root.players[q].alive);
+        if rivals().any(|q| root.scored[q] - root.scored[me] <= left) {
+            return None;
+        }
+        let target = rivals().min_by_key(|&q| distance(root.players[me].pos, root.players[q].pos))?;
+        Some(Chase { me, target })
+    }
+}
+
+fn distance(a: u8, b: u8) -> i32 {
+    let (a, b) = (a as i32, b as i32);
+    (a % W - b % W).abs() + (a / W - b / W).abs()
+}
 
 pub struct Tally {
     /// Per-player score in boxes: boxes + items - death penalty, discounted by turn.
     score: [f32; P],
     /// `score` split by source (`BOXES`..`FREE`).
     #[cfg(feature = "breakdown")]
-    parts: [[f32; P]; 7],
+    parts: [[f32; P]; TRADED],
+    /// Set when we are locked last at the root (`fearless`, `press`).
+    chase: Option<Chase>,
     /// Round of elimination (`ALIVE` if none) and its discounted penalty, for `cfg.trade`.
     died_at: [u8; P],
     penalty: [f32; P],
@@ -42,12 +76,23 @@ impl Tally {
         Tally {
             score: [0.0; P],
             #[cfg(feature = "breakdown")]
-            parts: [[0.0; P]; 7],
+            parts: [[0.0; P]; TRADED],
+            chase: None,
             died_at: [ALIVE; P],
             penalty: [0.0; P],
             picked: [0.0; P],
             discount: 1.0,
         }
+    }
+
+    pub fn with_chase(mut self, chase: Option<Chase>) -> Tally {
+        self.chase = chase;
+        self
+    }
+
+    /// `fearless`: `p` is our player locked last, whose death costs nothing.
+    fn spared(&self, cfg: &SearchConfig, p: usize) -> bool {
+        cfg.fearless && matches!(self.chase, Some(c) if c.me == p)
     }
 
     /// Adds `v` to the score of `p`, from source `_part`.
@@ -68,15 +113,17 @@ impl Tally {
         let alive = was_alive.iter().filter(|&&a| a).count();
         // Box counts before this explosion: `explode` has already added `gains`.
         let before: [i32; P] = std::array::from_fn(|p| s.scored[p] - gains[p]);
+        let spared: [bool; P] = std::array::from_fn(|p| self.spared(cfg, p));
         for p in 0..P {
             if gains[p] != 0 {
                 let per_box = box_value(cfg, alive, behind_leader(&before, was_alive, p));
                 self.credit(BOXES, p, discount * per_box * gains[p] as f32);
             }
             if died(&p) {
-                self.credit(DEATH, p, -(discount * cfg.death_value));
+                let penalty = if spared[p] { 0.0 } else { discount * cfg.death_value };
+                self.credit(DEATH, p, -penalty);
                 self.died_at[p] = round as u8;
-                self.penalty[p] = discount * cfg.death_value;
+                self.penalty[p] = penalty;
                 if cfg.item_void {
                     // A dead player gets no use of its items: without this, items on the
                     // way to a dead end paid for the death (game 929854019, turn 46).
@@ -90,11 +137,13 @@ impl Tally {
             // Players eliminated in the same round are ranked by boxes: without this
             // their death penalties cancel out and trading lives looks free when behind.
             let best = (0..P).filter(died).map(|p| s.scored[p]).max().unwrap_or(0);
-            for p in (0..P).filter(died).filter(|&p| s.scored[p] < best) {
+            for p in (0..P).filter(died).filter(|&p| s.scored[p] < best && !spared[p]) {
                 self.credit(DEATH, p, -(discount * cfg.mutual_value));
             }
         }
-        if s.alive_count() <= 1 && was_alive.iter().filter(|&&a| a).count() > 1 {
+        // The rival left when our spared player dies wins on boxes anyway: no bonus for it.
+        let spared_died = (0..P).filter(died).any(|p| spared[p]);
+        if s.alive_count() <= 1 && was_alive.iter().filter(|&&a| a).count() > 1 && !spared_died {
             // The last elimination: the one left standing wins the real game.
             for p in (0..P).filter(|&p| s.players[p].alive) {
                 self.credit(WIN, p, discount * cfg.win_value);
@@ -159,6 +208,10 @@ impl Tally {
                 self.credit(FREE, p, self.discount * per_box[p] * cfg.free_weight * reach[p]);
             }
         }
+        if let Some(c) = self.chase.filter(|c| cfg.press > 0.0 && s.players[c.me].alive && s.players[c.target].alive) {
+            let gap = distance(s.players[c.me].pos, s.players[c.target].pos) as f32;
+            self.credit(PRESS, c.me, -self.discount * cfg.press * gap / MAX_DIST);
+        }
         #[cfg(feature = "profile")]
         crate::search::probe::add(13, t);
     }
@@ -184,9 +237,9 @@ impl Tally {
 
     /// `rewards(cfg, in_game)[me]` split by source (`PARTS`): the parts add up to it.
     #[cfg(feature = "breakdown")]
-    pub fn reward_parts(&self, cfg: &SearchConfig, in_game: &[bool; P], me: usize) -> [f32; 8] {
+    pub fn reward_parts(&self, cfg: &SearchConfig, in_game: &[bool; P], me: usize) -> [f32; PARTS.len()] {
         let others = in_game.iter().filter(|&&g| g).count().max(2) as f32 - 1.0;
-        let mut out = [0.0; 8];
+        let mut out = [0.0; PARTS.len()];
         for (k, part) in self.parts.iter().enumerate() {
             let rest: f32 = (0..P).filter(|&q| q != me && in_game[q]).map(|q| part[q]).sum();
             out[k] = REWARD_SCALE * (part[me] - rest / others);
@@ -387,5 +440,52 @@ mod tests {
         assert_eq!(two_die_together(true), [-0.5, -0.5, 1.0, 0.0]);
         // Without, the opponent that died with us counts as alive for us.
         assert_eq!(two_die_together(false), [-1.0, -1.0, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn locked_last_needs_every_rival_out_of_reach() {
+        let mut s = State::empty();
+        s.boxes[..2].fill(true);
+        s.players[1].pos = 3 * W as u8 + 2;
+        s.scored = [3, 6, 0, 0];
+        assert_eq!(Chase::at(&s, 0), Some(Chase { me: 0, target: 1 }), "3 ahead, 2 boxes left");
+        assert_eq!(Chase::at(&s, 1), None, "the leader");
+        s.scored[1] = 5;
+        assert_eq!(Chase::at(&s, 0), None, "2 ahead, 2 boxes left: still open");
+        s.scored = [3, 9, 4, 0];
+        s.players[2].alive = true;
+        s.players[2].pos = 1;
+        assert_eq!(Chase::at(&s, 0), None, "player 2 is within reach");
+        s.scored[2] = 6;
+        assert_eq!(Chase::at(&s, 0), Some(Chase { me: 0, target: 2 }), "nearest rival");
+        s.players[0].alive = false;
+        assert_eq!(Chase::at(&s, 0), None, "dead");
+    }
+
+    #[test]
+    fn fearless_drops_our_death_and_the_rivals_win() {
+        let duel_death = |fearless: bool| {
+            let cfg = SearchConfig { death_value: 2.0, win_value: 1.0, mutual_value: 3.0, fearless, ..Default::default() };
+            let mut s = State::empty();
+            s.players[0].alive = false;
+            let mut tally = Tally::new().with_chase(Some(Chase { me: 0, target: 1 }));
+            tally.explosions(&cfg, &s, &[true, true, false, false], &[0; P], 0);
+            [tally.score[0], tally.score[1]]
+        };
+        assert_eq!(duel_death(false), [-2.0, 1.0]);
+        assert_eq!(duel_death(true), [0.0, 0.0]);
+    }
+
+    #[test]
+    fn press_costs_the_distance_to_the_target() {
+        let leaf_score = |press: f32| {
+            let cfg = SearchConfig { press, ..Default::default() };
+            let mut s = State::empty();
+            s.players[1].pos = 2 * W as u8 + 3;
+            let mut tally = Tally::new().with_chase(Some(Chase { me: 0, target: 1 }));
+            tally.leaf(&cfg, s);
+            tally.score[0]
+        };
+        assert!((leaf_score(0.0) - leaf_score(1.1) - 1.1 * 5.0 / MAX_DIST).abs() < 1e-6);
     }
 }

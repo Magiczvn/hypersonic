@@ -88,6 +88,13 @@ pub struct SearchConfig {
     /// Above 0: a root bomb whose blast reaches no box is replaced by the same move without
     /// it when that move's mean is at most this much lower (`Search::spare_empty_bomb`). 0 = off.
     pub spare_margin: f32,
+    /// When we are locked last at the root (every living rival leads by more than the boxes
+    /// left, `reward::Chase`): our death costs nothing (no death, mutual or win terms), since
+    /// we finish last either way (plans/reports/analysis-261202-0351-endgame-when-behind.md).
+    pub fearless: bool,
+    /// Locked last: leaf penalty per cell of distance to the target rival, over the map's
+    /// largest distance. 0 = off.
+    pub press: f32,
     /// true: a rollout player in danger with no safe neighbor steps toward the nearest
     /// safe cell (`rollout::escape_moves`) instead of at random.
     pub rollout_escape: bool,
@@ -148,6 +155,8 @@ impl Default for SearchConfig {
             reuse_keep: 1.0,
             pick_share: 0.0,
             spare_margin: 0.0,
+            fearless: false,
+            press: 0.0,
             bomb_odds: 12, // GA, was 8
         }
     }
@@ -204,6 +213,8 @@ impl SearchConfig {
             "reuse_keep" => c.reuse_keep = num(key, value)?,
             "pick_share" => c.pick_share = num(key, value)?,
             "spare" => c.spare_margin = num(key, value)?,
+            "fearless" => c.fearless = num(key, value)?,
+            "press" => c.press = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
             _ => return Err(format!("unknown key `{key}`")),
         }
@@ -227,8 +238,8 @@ impl SearchConfig {
         if !(0.0..=4.0).contains(&self.item_scarcity) {
             return Err("item_scarcity must be 0..=4".into());
         }
-        if self.spare_margin < 0.0 {
-            return Err("spare must be >= 0".into());
+        if self.spare_margin < 0.0 || self.press < 0.0 {
+            return Err("spare and press must be >= 0".into());
         }
         if self.free_weight < 0.0 || self.door_cost > 20 {
             return Err("free must be >= 0 and door 0..=20".into());

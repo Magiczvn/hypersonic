@@ -9,7 +9,9 @@
 use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, N, P};
 use crate::heuristic::BoxRays;
-use crate::reward::Tally;
+use crate::reward::{Chase, Tally};
+#[cfg(feature = "breakdown")]
+use crate::reward::PARTS;
 use crate::rng::Rng;
 use crate::rollout::{danger_map, rollout_action, Policy};
 use crate::rollout_targets::{box_distance, FAR};
@@ -64,13 +66,15 @@ pub struct Search {
     last: [usize; P],
     /// With `rollout_boxes`: each player's `box_distance` map at the root.
     box_dist: [[u8; N]; P],
-    /// Our player id (for `box_who`); 0 until `set_me`.
+    /// Our player id (for `box_who`, `fearless`, `press`); 0 until `set_me`.
     me: usize,
+    /// With `fearless` or `press`: set when we are locked last at the root of this `run`.
+    chase: Option<Chase>,
     /// `search_tree::ln_table`, shared by the trees.
     ln: Vec<f32>,
     /// Feature `breakdown`: our reward split by source (`reward::PARTS`), summed per root action, and the count.
     #[cfg(feature = "breakdown")]
-    breakdown: [([f64; 8], u32); ACTIONS],
+    breakdown: [([f64; PARTS.len()], u32); ACTIONS],
     /// Feature `breakdown`: our only root action (if legal), to price actions with equal effort.
     #[cfg(feature = "breakdown")]
     force: Option<usize>,
@@ -98,9 +102,10 @@ impl Search {
             last: [0; P],
             box_dist: [[FAR; N]; P],
             me: 0,
+            chase: None,
             ln: ln_table(),
             #[cfg(feature = "breakdown")]
-            breakdown: [([0.0; 8], 0); ACTIONS],
+            breakdown: [([0.0; PARTS.len()], 0); ACTIONS],
             #[cfg(feature = "breakdown")]
             force: None,
         }
@@ -124,6 +129,7 @@ impl Search {
             }
         }
         self.cfg = cfg;
+        self.chase = if cfg.fearless || cfg.press > 0.0 { Chase::at(root, self.me) } else { None };
         self.prev = cfg.tree_reuse.then(|| (root.clone(), in_game));
         if cfg.rollout_boxes {
             let danger = danger_map(root);
@@ -218,7 +224,7 @@ impl Search {
     }
 
     #[cfg(feature = "breakdown")]
-    pub fn reward_parts(&self) -> [Option<[f64; 8]>; ACTIONS] {
+    pub fn reward_parts(&self) -> [Option<[f64; PARTS.len()]>; ACTIONS] {
         self.breakdown.map(|(sum, n)| (n > 0).then(|| sum.map(|v| v / n as f64)))
     }
 
@@ -235,7 +241,7 @@ impl Search {
             };
             (root.clone(), walk)
         });
-        let mut tally = Tally::new();
+        let mut tally = Tally::new().with_chase(self.chase);
         // See `SearchConfig::play_on`.
         let play_on = cfg.play_on && root.alive_count() <= 2;
         let mut game_over = false;
