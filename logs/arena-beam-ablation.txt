@@ -1,0 +1,34 @@
+﻿
+== eval: smitsimax+beam-eval vs smitsimax 3p seed 911
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 245s, avg 124 turns
+A: outright wins 52 (86.7%/game) | avg rank 1.44 | boxes/seat 22.1 | deaths/seat 0.13
+B: outright wins 5 (8.3%/game) | avg rank 2.49 | boxes/seat 10.8 | deaths/seat 0.04
+== eval: smitsimax+beam-eval vs smitsimax 4p seed 911
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 264s, avg 103 turns
+A: outright wins 49 (81.7%/game) | avg rank 1.76 | boxes/seat 16.7 | deaths/seat 0.16
+B: outright wins 4 (6.7%/game) | avg rank 3.09 | boxes/seat 8.7 | deaths/seat 0.06
+== eval: smitsimax+beam-eval vs smitsimax 3p seed 912
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 249s, avg 119 turns
+A: outright wins 55 (91.7%/game) | avg rank 1.46 | boxes/seat 22.2 | deaths/seat 0.14
+B: outright wins 4 (6.7%/game) | avg rank 2.50 | boxes/seat 10.0 | deaths/seat 0.01
+== eval: smitsimax+beam-eval vs smitsimax 4p seed 912
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 261s, avg 99 turns
+A: outright wins 51 (85.0%/game) | avg rank 1.62 | boxes/seat 16.8 | deaths/seat 0.09
+B: outright wins 2 (3.3%/game) | avg rank 3.21 | boxes/seat 8.3 | deaths/seat 0.04
+== algo: beam vs smitsimax+beam-eval 3p seed 911
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 221s, avg 113 turns
+A: outright wins 1 (1.7%/game) | avg rank 2.62 | boxes/seat 9.7 | deaths/seat 0.02
+B: outright wins 56 (93.3%/game) | avg rank 1.31 | boxes/seat 23.9 | deaths/seat 0.03
+== algo: beam vs smitsimax+beam-eval 4p seed 911
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 251s, avg 97 turns
+A: outright wins 0 (0.0%/game) | avg rank 3.38 | boxes/seat 7.9 | deaths/seat 0.01
+B: outright wins 54 (90.0%/game) | avg rank 1.47 | boxes/seat 17.6 | deaths/seat 0.01
+== algo: beam vs smitsimax+beam-eval 3p seed 912
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 217s, avg 110 turns
+A: outright wins 0 (0.0%/game) | avg rank 2.64 | boxes/seat 9.6 | deaths/seat 0.06
+B: outright wins 59 (98.3%/game) | avg rank 1.33 | boxes/seat 23.4 | deaths/seat 0.02
+== algo: beam vs smitsimax+beam-eval 4p seed 912
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 249s, avg 93 turns
+A: outright wins 0 (0.0%/game) | avg rank 3.41 | boxes/seat 7.6 | deaths/seat 0.06
+B: outright wins 52 (86.7%/game) | avg rank 1.46 | boxes/seat 17.5 | deaths/seat 0.02
+DONE

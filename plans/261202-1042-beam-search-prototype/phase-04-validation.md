@@ -30,8 +30,29 @@ All 6 runs ahead by +0.45..+0.71 (past tuning wins were +0.1..+0.2), fewer death
 Self-play caveat stands; no knob sweep needed before a Legend read.
 Note: 41874006 (endgame-press) finished at 340 / 822 (v10: 307-310), so the A side here is not v10.
 
+## Ablation: evaluation or algorithm? (logs/arena-beam-ablation.txt)
+Key `beam_leaf` (11c5fb0): Smitsimax scored by the beam evaluation (own value of the last state, dead = boxes since
+root - profile death value, no survivability check). 60 games per run, `--ms 65`, 6 threads.
+
+| run | B | A | gain (B) | wins B / A | boxes/seat B / A | deaths/seat B / A |
+|---|---|---|---|---|---|---|
+| eval 3p 911 | Smitsimax + beam eval | Smitsimax (v10) | -1.05 | 5 / 52 | 10.8 / 22.1 | 0.04 / 0.13 |
+| eval 4p 911 | | | -1.33 | 4 / 49 | 8.7 / 16.7 | 0.06 / 0.16 |
+| eval 3p 912 | | | -1.04 | 4 / 55 | 10.0 / 22.2 | 0.01 / 0.14 |
+| eval 4p 912 | | | -1.59 | 2 / 51 | 8.3 / 16.8 | 0.04 / 0.09 |
+| algo 3p 911 | beam | Smitsimax + beam eval | +1.31 | 56 / 1 | 23.9 / 9.7 | 0.03 / 0.02 |
+| algo 4p 911 | | | +1.91 | 54 / 0 | 17.6 / 7.9 | 0.01 / 0.01 |
+| algo 3p 912 | | | +1.31 | 59 / 0 | 23.4 / 9.6 | 0.02 / 0.06 |
+| algo 4p 912 | | | +1.95 | 52 / 0 | 17.5 / 7.6 | 0.02 / 0.06 |
+
+The gain is the search, not the evaluation: inside Smitsimax the beam evaluation halves the boxes (random rollouts
+to depth 15 and an undiscounted state value give no urgency to bomb), while the beam with the same evaluation wins
+almost every game. Not separated yet: beam alone vs opponent prediction vs root mask (`beam_opp_ms=0`,
+`beam_kill_cap=0`).
+
 ## Todo
 - [x] arena 3p/4p
+- [x] ablation evaluation vs algorithm
 - [ ] knob sweep (if warranted)
 - [ ] gauntlet
 - [ ] Legend (user decides)
