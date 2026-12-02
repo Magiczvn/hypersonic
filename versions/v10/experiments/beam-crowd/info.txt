@@ -1,0 +1,2 @@
+2026-12-02 bot.rs from commit 64573f2 — crowd.beam=true on v10 base (fearless/press off). Arena vs endgame-press default: +0.45..+0.71 avg rank 3p/4p (logs/arena-beam.txt). CG test games 932627992, 932628500: no timeouts, median 60 ms, max 75 ms.
+Submitted 2026-12-02 as 41874877. Compare with v10 (41869569: 307/819) and endgame-press (41874006: 340/822).
