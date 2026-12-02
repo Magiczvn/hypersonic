@@ -110,3 +110,52 @@ fn same_input_same_line_and_dead_players_stay() {
     s.players[0].alive = false;
     assert_eq!(run(&s, u16::MAX, Budget::Iterations(100)).first, 0);
 }
+
+/// Dead-end corridor x = 0..=3 on row 5 (walls above and below), open from x = 4 on;
+/// player 1 at `rival` with range 6.
+fn corridor(me: (i32, i32), rival: (i32, i32)) -> State {
+    let mut s = State::empty();
+    for x in 0..=3 {
+        s.walls[idx(x, 4) as usize] = true;
+        s.walls[idx(x, 6) as usize] = true;
+    }
+    s.players[0].pos = idx(me.0, me.1);
+    s.players[1].pos = idx(rival.0, rival.1);
+    s.players[1].range = 6;
+    s
+}
+
+#[test]
+fn entering_a_dead_end_next_to_a_rival_is_killable() {
+    // Bombs appear after the moves of their round: from (3, 5) we can still step onto the
+    // mouth (4, 5) as the rival bombs it, but not from (2, 5). With a bomb of ours on (3, 5)
+    // (bomb+left) we survive on (0, 5): ours sets the rival's off and shields the blast.
+    let s = corridor((3, 5), (5, 5));
+    let killable = crate::beam_opponents::killable_mask(&s, 0, s.legal_mask(0), 100_000);
+    assert_eq!(killable, 1 << 2, "only left walks into the trap: {killable:#b}");
+    let mask = crate::beam_opponents::root_mask(&s, 0, &BeamConfig::default());
+    assert_eq!(mask & (1 << 2), 0);
+}
+
+#[test]
+fn when_every_action_is_killable_none_is_removed() {
+    // Without bombs of our own (one could shield us from the blast) every move is a trap.
+    let mut s = corridor((1, 5), (4, 5));
+    s.players[0].bombs_left = 0;
+    let legal = s.legal_mask(0);
+    assert_eq!(crate::beam_opponents::killable_mask(&s, 0, legal, 100_000), legal);
+    assert_eq!(crate::beam_opponents::root_mask(&s, 0, &BeamConfig::default()), legal);
+    assert_eq!(crate::beam_opponents::killable_mask(&s, 0, legal, 0), 0, "cap 0 = off");
+}
+
+#[test]
+fn a_rival_between_boxes_is_predicted_to_bomb() {
+    let mut s = State::empty();
+    s.players[0].pos = idx(0, 0);
+    s.players[1].pos = idx(6, 5);
+    s.boxes[idx(6, 4) as usize] = true;
+    s.boxes[idx(6, 6) as usize] = true;
+    let lines = crate::beam_opponents::predict(&s, 0, &BeamConfig::default(), || Budget::Iterations(20_000));
+    assert!(lines[0].is_empty() && lines[2].is_empty());
+    assert!(lines[1].iter().take(3).any(|&a| a >= 5), "line {:?}", lines[1]);
+}

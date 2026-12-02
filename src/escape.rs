@@ -69,6 +69,9 @@ pub fn can_escape(mut world: State, p: usize) -> bool {
         for &c in &cells {
             let mut probe = world.clone();
             probe.players[p].pos = c;
+            // `world` keeps `p` on its start cell, where an earlier blast may have killed
+            // it: the path to `c` survived, so the probe's `p` is alive.
+            probe.players[p].alive = true;
             probe.explode();
             if !probe.players[p].alive {
                 continue;
@@ -135,5 +138,17 @@ mod tests {
         assert_eq!(sealed_mask(&s, 0, true) & (1 << up_bomb), 0, "doomed opponent, we end ahead");
         s.scored[1] = 5;
         assert!(sealed_mask(&s, 0, true) & (1 << up_bomb) != 0, "behind on boxes: vetoed");
+    }
+
+    #[test]
+    fn an_early_blast_on_the_start_cell_does_not_end_the_escape() {
+        // The first bomb hits (4,5) while a later one still ticks far away: one step down
+        // is safe from both. The world's player, left on (4,5), dies in the first blast.
+        let mut s = State::empty();
+        s.players[0].pos = idx(4, 5);
+        s.players[1].pos = idx(12, 0);
+        s.add_bomb(Bomb { pos: idx(3, 5), owner: 1, timer: 2, range: 3 });
+        s.add_bomb(Bomb { pos: idx(9, 9), owner: 1, timer: 6, range: 2 });
+        assert!(can_escape(s, 0));
     }
 }

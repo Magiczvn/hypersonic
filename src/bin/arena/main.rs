@@ -26,6 +26,8 @@ mod beam;
 mod beam_config;
 #[path = "../../beam_eval.rs"]
 mod beam_eval;
+#[path = "../../beam_opponents.rs"]
+mod beam_opponents;
 #[path = "../../bitboard.rs"]
 mod bitboard;
 #[path = "../../escape.rs"]

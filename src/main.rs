@@ -9,6 +9,8 @@ mod beam;
 mod beam_config;
 #[allow(dead_code)]
 mod beam_eval;
+#[allow(dead_code)]
+mod beam_opponents;
 mod bitboard;
 mod escape;
 mod game;

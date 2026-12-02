@@ -23,6 +23,13 @@ pub struct BeamConfig {
     pub box_dist: f32,
     /// Cost of a state from which we cannot escape the bombs on the map (paper: SC).
     pub unsafe_cost: f32,
+    /// Opponent prediction (paper: OP): a beam per living opponent, the others standing
+    /// still, for `opp_ms` with `opp_width` states per level. 0 ms = opponents stand still.
+    pub opp_ms: u64,
+    pub opp_width: usize,
+    /// Root trap check (paper: can_kill): most `can_escape` calls per turn (~3 us each);
+    /// past it the remaining actions count as safe. 0 = off.
+    pub kill_cap: u32,
 }
 
 impl Default for BeamConfig {
@@ -40,6 +47,9 @@ impl Default for BeamConfig {
             centre: 0.04,
             box_dist: 0.1,
             unsafe_cost: 500.0,
+            opp_ms: 5,
+            opp_width: 100,
+            kill_cap: 3000,
         }
     }
 }
@@ -63,14 +73,17 @@ impl BeamConfig {
             "beam_centre" => c.centre = num(key, value)?,
             "beam_box_dist" => c.box_dist = num(key, value)?,
             "beam_unsafe" => c.unsafe_cost = num(key, value)?,
+            "beam_opp_ms" => c.opp_ms = num(key, value)?,
+            "beam_opp_width" => c.opp_width = num(key, value)?,
+            "beam_kill_cap" => c.kill_cap = num(key, value)?,
             _ => return Err(format!("unknown key `{key}`")),
         }
         Ok(())
     }
 
     pub fn check(&self) -> Result<(), String> {
-        if self.width == 0 || self.local == 0 {
-            return Err("beam_width and beam_local must be >= 1".into());
+        if self.width == 0 || self.local == 0 || self.opp_width == 0 {
+            return Err("beam_width, beam_local and beam_opp_width must be >= 1".into());
         }
         if !(0.0..=1.0).contains(&self.decay) {
             return Err("beam_decay must be 0..=1".into());

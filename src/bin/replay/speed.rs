@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::beam;
+use crate::{beam, beam_opponents};
 use crate::frame_json::action_name;
 use crate::game::{State, ACTIONS, P};
 use crate::reward::Tally;
@@ -72,11 +72,20 @@ pub fn speed(root: &State, me: usize, profiles: Profiles, ms: u64, width: usize)
     let t = Instant::now();
     let total: f32 = (0..100_000).map(|_| eval.evaluate(&cfg.beam, std::hint::black_box(root), me)).sum();
     println!("beam eval        : {:.0} ns per call ({total:.0})", t.elapsed().as_nanos() as f64 / 1e5);
-    // The beam as the bot would run it: opponents standing still until phase 2 predicts them.
-    let still: [Vec<usize>; P] = std::array::from_fn(|_| Vec::new());
+    // The beam as the bot would run it: predicted opponents, filtered root actions.
+    let names = |line: &[usize]| line.iter().take(12).map(|&a| action_name(a)).collect::<Vec<_>>().join(" ");
+    let t = Instant::now();
+    let lines = beam_opponents::predict(root, me, &cfg.beam, || Budget::Until(Instant::now() + Duration::from_millis(cfg.beam.opp_ms)));
+    let predict_ms = t.elapsed().as_secs_f64() * 1e3;
+    let t = Instant::now();
+    let mask = beam_opponents::root_mask(root, me, &cfg.beam);
+    let mask_ms = t.elapsed().as_secs_f64() * 1e3;
+    println!("beam opponents   : predicted in {predict_ms:.1} ms, root mask {mask:#012b} of {:#012b} in {mask_ms:.2} ms", root.legal_mask(me));
+    for (q, line) in lines.iter().enumerate().filter(|(_, l)| !l.is_empty()) {
+        println!("  {q} predicted    : {}", names(line));
+    }
     for ms in [50, ms] {
-        let plan = beam::plan(root, me, u16::MAX, &still, &cfg.beam, Budget::Until(Instant::now() + Duration::from_millis(ms)));
-        let line: Vec<String> = plan.line.iter().take(12).map(|&a| action_name(a)).collect();
-        println!("beam {ms:>4} ms     : {:>9} nodes, {} levels, score {:.2}, line {}", plan.nodes, plan.levels, plan.score, line.join(" "));
+        let plan = beam::plan(root, me, mask, &lines, &cfg.beam, Budget::Until(Instant::now() + Duration::from_millis(ms)));
+        println!("beam {ms:>4} ms     : {:>9} nodes, {} levels, score {:.2}, line {}", plan.nodes, plan.levels, plan.score, names(&plan.line));
     }
 }
