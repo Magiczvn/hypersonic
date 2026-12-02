@@ -1,0 +1,1 @@
+2026-12-02 bot.rs from commit 9c07bc6 — beam=true in every profile on v10 base. Arena vs crowd-only beam: 2p +0.74..+0.76 (85% wins), 3p -0.01, 4p +0.04 (logs/arena-beam-duel.txt). CG test 932709028: median 61 ms, max 63, no timeout. Not submitted yet (41874877 at 75%).
