@@ -2,10 +2,12 @@
 //! position, in the unit of the beam search paper (arXiv 2203.09608): "actions" = one
 //! clone + simulated round of a child state, in a beam where only we branch and the
 //! opponents stand still. Also the same with our `Tally::leaf` per child, and the
-//! Smitsimax search's own rounds in the same wall time.
+//! Smitsimax search's own rounds in the same wall time, and the beam planner's line.
 
 use std::time::{Duration, Instant};
 
+use crate::beam;
+use crate::frame_json::action_name;
 use crate::game::{State, ACTIONS, P};
 use crate::reward::Tally;
 use crate::search::{Budget, Search};
@@ -65,4 +67,16 @@ pub fn speed(root: &State, me: usize, profiles: Profiles, ms: u64, width: usize)
     let result = search.run(root, Budget::Until(Instant::now() + budget));
     let rounds = result.iterations as u64 * cfg.depth as u64;
     println!("smitsimax        : {:>9} iterations x depth {} = {rounds} rounds (all players move)", result.iterations, cfg.depth);
+    println!("smitsimax picks  : {}", action_name(result.actions[me]));
+    let eval = crate::beam_eval::Eval::new(&cfg.beam, root);
+    let t = Instant::now();
+    let total: f32 = (0..100_000).map(|_| eval.evaluate(&cfg.beam, std::hint::black_box(root), me)).sum();
+    println!("beam eval        : {:.0} ns per call ({total:.0})", t.elapsed().as_nanos() as f64 / 1e5);
+    // The beam as the bot would run it: opponents standing still until phase 2 predicts them.
+    let still: [Vec<usize>; P] = std::array::from_fn(|_| Vec::new());
+    for ms in [50, ms] {
+        let plan = beam::plan(root, me, u16::MAX, &still, &cfg.beam, Budget::Until(Instant::now() + Duration::from_millis(ms)));
+        let line: Vec<String> = plan.line.iter().take(12).map(|&a| action_name(a)).collect();
+        println!("beam {ms:>4} ms     : {:>9} nodes, {} levels, score {:.2}, line {}", plan.nodes, plan.levels, plan.score, line.join(" "));
+    }
 }

@@ -52,7 +52,7 @@ fn won_trade(mut world: State, p: usize) -> bool {
 
 /// Whether some sequence of moves of `p` (no more bombs, the others standing still)
 /// survives until the bombs on the map have gone off.
-fn can_escape(mut world: State, p: usize) -> bool {
+pub fn can_escape(mut world: State, p: usize) -> bool {
     // Floor items stop blasts, but `p` may pick them up on its way (game 929580861).
     for c in 0..world.items.len() {
         if !world.boxes[c] {

@@ -20,6 +20,12 @@
 // The bot modules are shared with the real bot; the arena uses only part of them.
 #![allow(dead_code)]
 
+#[path = "../../beam.rs"]
+mod beam;
+#[path = "../../beam_config.rs"]
+mod beam_config;
+#[path = "../../beam_eval.rs"]
+mod beam_eval;
 #[path = "../../bitboard.rs"]
 mod bitboard;
 #[path = "../../escape.rs"]

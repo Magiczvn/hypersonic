@@ -49,10 +49,19 @@ Priority high, status pending. Single-agent beam for player `me`; opponents foll
 4. `replay <log> <turn> --beam`: print first action, line, levels, nodes for manual checks on Legend positions.
 
 ## Todo
-- [ ] branch
-- [ ] beam_eval + tests
-- [ ] beam loop + tests
-- [ ] replay --beam
+- [x] branch
+- [x] beam_eval + tests (src/beam_eval.rs, keys in src/beam_config.rs)
+- [x] beam loop + tests (src/beam.rs, src/beam_tests.rs)
+- [x] replay: `--speed` prints the beam line at 50 ms and `--ms` (instead of a separate `--beam`)
+
+## Results (2026-12-02, local, opponents standing still)
+- Survivability check (`escape::can_escape`, ~3 us) was 90% of the time when run on every child: now run lazily
+  in selection order only. Eval without it: 125-220 ns per state.
+- 9 bench positions (logs/battles/41869569, turns 5/40/90): 50 ms reaches 25-40 levels (23-61 k nodes); 40 levels
+  in 200 ms everywhere. Success criterion (>= 15) met.
+- Root position term uses the root's boxes (`Eval::place` table), not each state's.
+- Lines dither (`stay stay right left ...`): the eval has no time preference, so equal final states tie and the
+  first action is arbitrary among them. Candidate fix if it shows in the arena: a small per-level discount.
 
 ## Success
 `cargo test` green; on the 9 bench positions, levels reached at 50 ms >= 15 locally.

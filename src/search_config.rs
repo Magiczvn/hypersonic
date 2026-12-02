@@ -1,6 +1,8 @@
 //! Tunable search parameters. The sets the bot really plays are in
 //! `search_profiles.rs`; `Default` here is their common base.
 
+use crate::beam_config::BeamConfig;
+
 /// Upper bound for `depth` (sizes the per-iteration path buffers).
 pub const MAX_DEPTH: usize = 24;
 
@@ -114,6 +116,8 @@ pub struct SearchConfig {
     pub reuse_keep: f32,
     /// Rollouts place a bomb 1 time in `bomb_odds` (when legal).
     pub bomb_odds: u64,
+    /// Beam planner settings, `beam_*` keys (`beam.rs`).
+    pub beam: BeamConfig,
 }
 
 impl Default for SearchConfig {
@@ -158,6 +162,7 @@ impl Default for SearchConfig {
             fearless: false,
             press: 0.0,
             bomb_odds: 12, // GA, was 8
+            beam: BeamConfig::default(),
         }
     }
 }
@@ -216,6 +221,7 @@ impl SearchConfig {
             "fearless" => c.fearless = num(key, value)?,
             "press" => c.press = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
+            k if k.starts_with("beam_") => c.beam.set(k, value)?,
             _ => return Err(format!("unknown key `{key}`")),
         }
         Ok(())
@@ -247,6 +253,6 @@ impl SearchConfig {
         if self.box_share > 4 || self.box_who > 2 {
             return Err("box_share must be 0..=4 and box_who 0..=2".into());
         }
-        Ok(())
+        self.beam.check()
     }
 }
