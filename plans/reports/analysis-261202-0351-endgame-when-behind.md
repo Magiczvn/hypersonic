@@ -44,6 +44,24 @@ every approach costs `death` (1.746) in the simulated lines where the leader cat
 - (c) Nothing: Legend leaders bomb little (0.09/round in 2p) and stay safe; kills in open endgames may be rare.
   Upper bound: 36% / 38% / 54% of games enter a behind window, 0 / 1 / 1 are won today.
 
+## Option (b) arena (2026-12-02, logs/arena-press.txt, branch feat/endgame-press 2162634)
+Gate `reward::Chase`: locked last (every living rival leads by more than the boxes left; stricter than the
+"behind" window in 3p/4p, where dying would still cost places). `fearless`: our death, mutual and the rival's win
+terms 0. `press`: leaf penalty, distance to the nearest rival / 22. B vs v10, 3 seeds x 100 games, gain = avg rank:
+
+| B | 2p | 3p | 4p | deaths/seat A -> B (2p) |
+|---|---|---|---|---|
+| fearless | +0.037 | -0.010 | -0.040 | 0.40 -> 0.47 |
+| + press 0.5 | -0.037 | -0.043 | +0.093 (3/3 > 0) | 0.35 -> 0.53 |
+| + press 1 | +0.007 | -0.037 | -0.080 (one -0.32) | 0.34 -> 0.49 |
+| + press 2 | -0.057 | -0.003 | -0.003 | 0.35 -> 0.53 |
+
+Overall -0.014 over 36 runs: noise. More deaths, as intended (deaths in lost positions cost nothing), and no gain:
+in self-play the leader escapes as well as we attack. Replay 932202049 turn 110 (2p, 8 behind): v10 `up` (bomb
+actions 12% of visits) -> fearless + press 1 `up+bomb` 59%, press 3 93%: the behaviour changes as designed.
+Legend is the only real test; metric there: games won or improved from a behind window (`endgame-window.py`),
+today 2p 0/58, 3p 1/54, 4p 1/80.
+
 ## Unresolved
 - How often Legend bots die when pressed in an open endgame: unknown until tried (no data with an aggressive us).
 - 2p "ahead" windows show our death in 9 of 22 games yet all 22 won: likely deaths in the last round (same-round

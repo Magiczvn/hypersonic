@@ -1,4 +1,4 @@
-# Phase 3: endgame when behind on boxes
+﻿# Phase 3: endgame when behind on boxes
 
 ## Context
 - Rule (docs/bot-strategy.md, section 1): the game ends at round 200, or 20 rounds after the last box, or after 20
@@ -44,7 +44,11 @@ rank lost. One config weight, 0 = off. Uses `scored`, alive flags and boxes left
 - [x] window script and tables
 - [x] replay sample
 - [x] report + options: plans/reports/analysis-261202-0351-endgame-when-behind.md
-- [ ] (go) implementation and tests
+- [x] (go, option b) implementation and tests: `fearless` (bool) and `press` (f32) keys, gate `reward::Chase`
+  (locked last: every living rival leads by more than the boxes left; target = nearest rival). Off = base
+  (replay identical on 3 turns). Branch feat/endgame-press, 2162634.
+- [x] arena sweep (logs/arena-press.txt): noise everywhere (-0.014 overall), more deaths, see report
+- [ ] gauntlet, Legend
 
 ## Success
 Analysis: sizes of the "behind" and "ahead" windows and the upper bound of games that could flip. Code (if go):
