@@ -12,6 +12,9 @@ use crate::search::Budget;
 /// Fixed iteration budgets (local arena) in beam nodes: a Smitsimax iteration costs about
 /// as much as 3 beam nodes (bench: ~15 k iterations vs ~50 k nodes in 65 ms, 4p).
 const NODES_PER_ITERATION: u32 = 3;
+/// The beam stops expanding this long before the deadline: the last level's sort, clones
+/// and survivability checks run after it (CodinGame test 932627992: 67-73 ms on a 65 ms budget).
+const FINISH_MARGIN: Duration = Duration::from_millis(6);
 
 /// Our action and each opponent's predicted first action, plus the beam nodes evaluated.
 pub fn decide(root: &State, me: usize, cfg: &BeamConfig, budget: Budget) -> ([usize; P], u32) {
@@ -26,7 +29,7 @@ pub fn decide(root: &State, me: usize, cfg: &BeamConfig, budget: Budget) -> ([us
     let mask = root_mask(root, me, cfg);
     let ours = match budget {
         Budget::Iterations(n) => Budget::Iterations(n.saturating_mul(NODES_PER_ITERATION)),
-        until => until,
+        Budget::Until(deadline) => Budget::Until(deadline - FINISH_MARGIN),
     };
     let best = plan(root, me, mask, &lines, cfg, ours);
     let mut actions: [usize; P] = std::array::from_fn(|q| lines[q].first().copied().unwrap_or(0));

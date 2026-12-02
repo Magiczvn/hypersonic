@@ -1,6 +1,7 @@
 //! The bot's search configs: one per game phase. `Default` is what the submitted bot
 //! plays; the arena and replay tools override fields from `key=value` lists.
 
+use crate::beam_config::BeamConfig;
 use crate::game::State;
 use crate::search_config::{num, SearchConfig};
 
@@ -24,9 +25,8 @@ impl Default for Profiles {
         // Experiment (versions/v2/experiments/rollout-escape): rollout players in danger step
         // toward safety. Arena 2p vs v2 +0.23..+0.25 on 3 seeds. Seal veto/trade (seal-veto,
         // seal-trade) stay off: they cost most of that 2p gain in self-play.
-        // Experiment (versions/v10/experiments/endgame-press): locked last, our death is free and the leaf
-        // pays for distance to the nearest rival. Arena vs v10: noise (-0.014 over 36 runs); Legend decides.
-        let base = SearchConfig { rollout_escape: true, fearless: true, press: 1.0, ..SearchConfig::default() };
+        // Off (versions/v10/experiments/endgame-press): fearless + press 1 ranked 340 / 822 on Legend (v10: 307-310).
+        let base = SearchConfig { rollout_escape: true, ..SearchConfig::default() };
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.
         let crowd = SearchConfig {
@@ -56,6 +56,10 @@ impl Default for Profiles {
             contest: 0.75,
             // Off on Legend: opp_noise 0.3 (rank 360 vs v5's 294), item_curve with caps 4/5 and
             // item_scarcity (41847719, 347 at 60%), seal_veto (41848501, 336 vs 308).
+            // Experiment (versions/v10/experiments/beam-crowd): 3-4 players play the beam planner
+            // (arXiv 2203.09608, plans/261202-1042-beam-search-prototype) instead of Smitsimax.
+            // Arena vs the default: +0.45..+0.71 avg rank on 6 runs, fewer deaths. The duel keeps Smitsimax.
+            beam: BeamConfig { enabled: true, ..BeamConfig::default() },
             ..base
         };
         // GA (logs/ga): death 3.291 won duels 43% -> 68% on Legend. The logs/ga-duel best
