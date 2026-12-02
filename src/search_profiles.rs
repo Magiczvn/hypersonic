@@ -26,10 +26,11 @@ impl Default for Profiles {
         // toward safety. Arena 2p vs v2 +0.23..+0.25 on 3 seeds. Seal veto/trade (seal-veto,
         // seal-trade) stay off: they cost most of that 2p gain in self-play.
         // Off (versions/v10/experiments/endgame-press): fearless + press 1 ranked 340 / 822 on Legend (v10: 307-310).
-        // Experiment (versions/v10/experiments/beam-all): every profile plays the beam planner (arXiv 2203.09608,
+        // v11 (versions/v10/experiments/beam-all): every profile plays the beam planner (arXiv 2203.09608,
         // plans/261202-1042-beam-search-prototype) instead of Smitsimax; the Smitsimax fields below stay for
         // `beam=false`. Arena: crowd beam vs Smitsimax +0.45..+0.71 avg rank (6 runs, logs/arena-beam.txt, Legend
         // 41874877); duel beam on top +0.74..+0.76 in 2p (85% wins), 3p/4p even (logs/arena-beam-duel.txt).
+        // Legend 41877039: rank 40 / 825 (v10: 307).
         let base = SearchConfig { rollout_escape: true, beam: BeamConfig { enabled: true, ..BeamConfig::default() }, ..SearchConfig::default() };
         // GA (logs/ga-crowd, 3p+4p): +0.207 on 5 fresh seeds; with death=5 kept it was -0.06,
         // so the gain is the lower death penalty. Self-play favours risk: check Legend deaths.

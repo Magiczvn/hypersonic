@@ -1,0 +1,16 @@
+v11 - submission 41877039 (2026-12-02), git tag v11. bot.rs is the minified file submitted (source commit 937504d).
+Base of every experiment in versions/v11/experiments/. Came from versions/v10/experiments/beam-all.
+
+Contents (vs v10):
+- Every profile plays the beam planner (arXiv 2203.09608) instead of Smitsimax: width 500, 12 states per cell,
+  paper evaluation, one beam per opponent for prediction (5 ms each), root trap mask, stops 12 ms before the deadline.
+  Smitsimax profiles stay in src/ under beam=false. Plan: plans/261202-1042-beam-search-prototype.
+- Ablation: the gain is the search, not the evaluation (Smitsimax + beam eval lost -1.04..-1.59 to Smitsimax).
+
+Arena: crowd beam vs Smitsimax +0.45..+0.71 avg rank (3p/4p, 6 runs); duel beam on top 2p +0.74..+0.76.
+Legend: rank 40/825 (30.43 points; v10 307, 26.23; crowd-only beam 41874877: 170, 28.55).
+Per player count: games / win / avg rank (0 best) / we die
+  2p 40 / 62% / 0.38 /  2%   (v10: 38 / 61% / 0.39 / 34%)
+  3p 38 / 55% / 0.71 /  5%   (v10: 30 / 43% / 0.67 / 37%)
+  4p 45 / 49% / 0.93 /  9%   (v10: 42 / 24% / 1.40 / 12%)
+Own timeouts 2 of 123 games (turn ms median 54, p99 62, max 109: CodinGame stalls).
