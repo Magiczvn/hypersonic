@@ -3,6 +3,8 @@
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BeamConfig {
+    /// Key `beam`: the bot plays the beam planner instead of Smitsimax (`beam_turn.rs`).
+    pub enabled: bool,
     /// States kept per level, and at most `local` of them per cell of our player.
     pub width: usize,
     pub local: usize,
@@ -35,6 +37,7 @@ pub struct BeamConfig {
 impl Default for BeamConfig {
     fn default() -> BeamConfig {
         BeamConfig {
+            enabled: false,
             width: 500,
             local: 12,
             decay: 0.95,

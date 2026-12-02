@@ -6,6 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
+use crate::beam_turn;
 use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, N, P};
 use crate::heuristic::BoxRays;
@@ -121,6 +122,17 @@ impl Search {
     pub fn run(&mut self, root: &State, budget: Budget) -> SearchResult {
         let cfg = self.profiles.for_root(root);
         let in_game: [bool; P] = std::array::from_fn(|p| root.players[p].alive);
+        if cfg.beam.enabled {
+            // Stateless planner: no tree survives it, so a later Smitsimax turn starts clean.
+            for tree in &mut self.trees {
+                tree.reset();
+            }
+            self.cfg = cfg;
+            self.prev = None;
+            let (actions, iterations) = beam_turn::decide(root, self.me, &cfg.beam, budget);
+            self.last = actions;
+            return SearchResult { actions, iterations };
+        }
         // Computed first so that their cost comes out of the budget.
         let reused = cfg.tree_reuse && self.reroot(root, &in_game, &cfg);
         if !reused {

@@ -27,9 +27,15 @@ Priority high, status pending.
 3. Off = base replay check; on: one arena game per player count runs without panic or timeout.
 
 ## Todo
-- [ ] key + dispatch
-- [ ] bins + bundle
-- [ ] off = base, smoke games
+- [x] key + dispatch (`beam=true`, `crowd.beam=true`; src/beam_turn.rs; `Search::run` resets the trees on beam turns)
+- [x] bins + bundle (bundled bot compiles, 65 k of 100 k characters)
+- [x] off = base, smoke games
+
+## Results (2026-12-02)
+- Off = base: replay of 3 positions (`--iters 20000`) byte-identical to feat/endgame-press.
+- `Budget::Iterations(n)`: our beam gets 3n nodes, each predicted opponent 3n x opp_ms / 65.
+- Smoke arena (4 games each, `--ms 65`, beam=true vs default; noise-level samples): 2p 4/4 wins, 3p avg rank
+  1.83 vs 2.17, 4p 2.25 vs 2.62; no panic. Worst-case overrun before the beam starts: prediction + mask ~26 ms.
 
 ## Success
 All bins build, tests green, bundled bot compiles, off = base.

@@ -3,14 +3,11 @@
 //! Source is split in modules; `scripts/bundle-rust.py` inlines them into the
 //! single file CodinGame needs (`submission/hypersonic-bot.rs`).
 
-#[allow(dead_code)] // planner wired into Search in phase 3 (plans/261202-1042-beam-search-prototype)
 mod beam;
-#[allow(dead_code)]
 mod beam_config;
-#[allow(dead_code)]
 mod beam_eval;
-#[allow(dead_code)]
 mod beam_opponents;
+mod beam_turn;
 mod bitboard;
 mod escape;
 mod game;

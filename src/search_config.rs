@@ -221,6 +221,7 @@ impl SearchConfig {
             "fearless" => c.fearless = num(key, value)?,
             "press" => c.press = num(key, value)?,
             "bomb_odds" => c.bomb_odds = num(key, value)?,
+            "beam" => c.beam.enabled = num(key, value)?,
             k if k.starts_with("beam_") => c.beam.set(k, value)?,
             _ => return Err(format!("unknown key `{key}`")),
         }
