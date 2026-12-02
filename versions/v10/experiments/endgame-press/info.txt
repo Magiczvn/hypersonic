@@ -1,0 +1,2 @@
+2026-12-02 bot.rs from commit cfab0cf — fearless=true,press=1 in every profile (locked last only)
+Submitted 2026-12-02 as 41874006 (v10 final: 310/822). Metric: games won/improved from a behind window (scratchpad endgame-window.py), v10-era base 2p 0/58, 3p 1/54, 4p 1/80.
