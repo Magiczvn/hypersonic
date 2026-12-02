@@ -6,6 +6,7 @@
 //! reward: its score minus the mean score of the others (zero-sum for 2 players).
 //! Each opponent's most visited root action is our prediction of its move.
 
+use crate::beam_eval::Eval;
 use crate::beam_turn;
 use crate::escape::sealed_mask;
 use crate::game::{State, ACTIONS, N, P};
@@ -71,6 +72,8 @@ pub struct Search {
     me: usize,
     /// With `fearless` or `press`: set when we are locked last at the root of this `run`.
     chase: Option<Chase>,
+    /// With `beam_leaf`: the beam evaluation of this run's root, scoring the iterations.
+    leaf_eval: Option<Eval>,
     /// `search_tree::ln_table`, shared by the trees.
     ln: Vec<f32>,
     /// Feature `breakdown`: our reward split by source (`reward::PARTS`), summed per root action, and the count.
@@ -104,6 +107,7 @@ impl Search {
             box_dist: [[FAR; N]; P],
             me: 0,
             chase: None,
+            leaf_eval: None,
             ln: ln_table(),
             #[cfg(feature = "breakdown")]
             breakdown: [([0.0; PARTS.len()], 0); ACTIONS],
@@ -143,6 +147,7 @@ impl Search {
         self.cfg = cfg;
         self.chase = if cfg.fearless || cfg.press > 0.0 { Chase::at(root, self.me) } else { None };
         self.prev = cfg.tree_reuse.then(|| (root.clone(), in_game));
+        self.leaf_eval = cfg.beam.leaf.then(|| Eval::new(&cfg.beam, root));
         if cfg.rollout_boxes {
             let danger = danger_map(root);
             for p in (0..P).filter(|&p| in_game[p]) {
@@ -282,12 +287,16 @@ impl Search {
                 tally.end_round(&cfg);
             });
         }
-        if !game_over {
-            timed!(8, tally.leaf(&cfg, s));
-        }
+        let rewards = if let Some(eval) = &self.leaf_eval {
+            eval.leaf_rewards(&cfg.beam, &s, in_game, cfg.death_value)
+        } else {
+            if !game_over {
+                timed!(8, tally.leaf(&cfg, s));
+            }
+            tally.rewards(&cfg, in_game)
+        };
         #[cfg(feature = "profile")]
         let t_backup = probe::now();
-        let rewards = tally.rewards(&cfg, in_game);
         #[cfg(feature = "breakdown")]
         if in_game[self.me] && walk.len[self.me] > 0 {
             let slot = &mut self.breakdown[walk.path[self.me][0].1 as usize];

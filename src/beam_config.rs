@@ -5,6 +5,9 @@
 pub struct BeamConfig {
     /// Key `beam`: the bot plays the beam planner instead of Smitsimax (`beam_turn.rs`).
     pub enabled: bool,
+    /// Key `beam_leaf`: Smitsimax keeps searching but scores its iterations with this
+    /// evaluation (`Eval::leaf_rewards`) instead of `reward::Tally`. Ignored with `enabled`.
+    pub leaf: bool,
     /// States kept per level, and at most `local` of them per cell of our player.
     pub width: usize,
     pub local: usize,
@@ -38,6 +41,7 @@ impl Default for BeamConfig {
     fn default() -> BeamConfig {
         BeamConfig {
             enabled: false,
+            leaf: false,
             width: 500,
             local: 12,
             decay: 0.95,
@@ -64,6 +68,7 @@ impl BeamConfig {
         use crate::search_config::num;
         let c = self;
         match key {
+            "beam_leaf" => c.leaf = num(key, value)?,
             "beam_width" => c.width = num(key, value)?,
             "beam_local" => c.local = num(key, value)?,
             "beam_decay" => c.decay = num(key, value)?,

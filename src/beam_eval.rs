@@ -109,7 +109,20 @@ impl Eval {
     pub fn trapped(&self, cfg: &BeamConfig, s: &State, me: usize) -> bool {
         cfg.unsafe_cost > 0.0 && in_danger(s, me) && !can_escape(s.clone(), me)
     }
+
+    /// Smitsimax rewards from this evaluation (key `beam_leaf`): each player's own value of
+    /// the last state of the iteration, as the beam scores its states. A dead player keeps its
+    /// boxes since the root and loses `death` (the profile's death value: the beam's -1000
+    /// would swamp the tree means). No survivability check: ~3 us per player and leaf.
+    pub fn leaf_rewards(&self, cfg: &BeamConfig, s: &State, in_game: &[bool; P], death: f32) -> [f32; P] {
+        std::array::from_fn(|p| match (in_game[p], s.players[p].alive) {
+            (false, _) => 0.0,
+            (true, false) => (s.scored[p] - self.root_scored[p]) as f32 - death,
+            (true, true) => self.evaluate(cfg, s, p),
+        })
+    }
 }
+
 /// Whether `me` stands in the blast of a bomb on the map (chains ignored): only then can
 /// the bombs already placed trap it.
 fn in_danger(s: &State, me: usize) -> bool {
