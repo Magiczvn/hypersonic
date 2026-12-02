@@ -41,3 +41,7 @@ opponents ignored inside the search, plus a separate shallow safety pass against
 ## Unresolved
 - Whether the current Legend top (2026) still uses beam: no recent write-ups found.
 - Width N vs our per-node cost (`Tally::leaf` is the expensive part; theirs used a cheaper score).
+
+## Decision (2026-12-02)
+reCurse's planner not tried: reCurse ranks about level with us on today's Legend board, so the method is no edge.
+
