@@ -1,0 +1,26 @@
+﻿
+== beam 3p seed 901
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 163s, avg 83 turns
+A: outright wins 14 (23.3%/game) | avg rank 2.30 | boxes/seat 13.3 | deaths/seat 0.64
+B: outright wins 40 (66.7%/game) | avg rank 1.59 | boxes/seat 16.4 | deaths/seat 0.51
+== beam 4p seed 901
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 222s, avg 86 turns
+A: outright wins 18 (30.0%/game) | avg rank 2.62 | boxes/seat 12.2 | deaths/seat 0.47
+B: outright wins 30 (50.0%/game) | avg rank 2.09 | boxes/seat 13.2 | deaths/seat 0.41
+== beam 3p seed 902
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 164s, avg 81 turns
+A: outright wins 17 (28.3%/game) | avg rank 2.13 | boxes/seat 13.5 | deaths/seat 0.62
+B: outright wins 37 (61.7%/game) | avg rank 1.68 | boxes/seat 15.7 | deaths/seat 0.51
+== beam 4p seed 902
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 212s, avg 83 turns
+A: outright wins 13 (21.7%/game) | avg rank 2.70 | boxes/seat 11.5 | deaths/seat 0.47
+B: outright wins 39 (65.0%/game) | avg rank 2.01 | boxes/seat 12.9 | deaths/seat 0.30
+== beam 3p seed 903
+60 games, 3 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 173s, avg 86 turns
+A: outright wins 16 (26.7%/game) | avg rank 2.24 | boxes/seat 14.9 | deaths/seat 0.69
+B: outright wins 41 (68.3%/game) | avg rank 1.69 | boxes/seat 17.8 | deaths/seat 0.53
+== beam 4p seed 903
+60 games, 4 players, 6000/6000 iters/move (A/B), 65 ms/move (0 = iters), 210s, avg 84 turns
+A: outright wins 11 (18.3%/game) | avg rank 2.61 | boxes/seat 12.9 | deaths/seat 0.50
+B: outright wins 34 (56.7%/game) | avg rank 2.03 | boxes/seat 14.0 | deaths/seat 0.46
+DONE
