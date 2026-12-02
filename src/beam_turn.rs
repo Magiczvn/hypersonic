@@ -14,7 +14,8 @@ use crate::search::Budget;
 const NODES_PER_ITERATION: u32 = 3;
 /// The beam stops expanding this long before the deadline: the last level's sort, clones
 /// and survivability checks run after it (CodinGame test 932627992: 67-73 ms on a 65 ms budget).
-const FINISH_MARGIN: Duration = Duration::from_millis(6);
+/// 12 since 41874877 timed out in 2 of 113 Legend games with 6, both 4p (3 predictions + root mask).
+const FINISH_MARGIN: Duration = Duration::from_millis(12);
 
 /// Our action and each opponent's predicted first action, plus the beam nodes evaluated.
 pub fn decide(root: &State, me: usize, cfg: &BeamConfig, budget: Budget) -> ([usize; P], u32) {
